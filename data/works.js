@@ -429,6 +429,63 @@ window.SITE_DATA = (function () {
                       "full": "assets/img/milo-study-3-full.jpg"
                     }
                   ]
+                },
+                {
+                  "id": "relief-study",
+                  "title": "Relief study",
+                  "year": 2026,
+                  "category": "Drawing exercise",
+                  "size": "medium",
+                  "blurb": "Two figures from a baroque relief, copied in charcoal from a photograph.",
+                  "intro": "A copy in charcoal after a photograph of a baroque marble relief, where the figures are read as masses of light rather than as outlines. The sheet is worked from a dark ground back into the light, so the drawing is made as much by taking charcoal off as by putting it on.",
+                  "process": "The composition was squared up first and the two torsos laid in as flat shapes, before the darks between them were pushed far enough back for the lit edges to come forward on their own.",
+                  "materials": [
+                    "Charcoal"
+                  ],
+                  "images": {
+                    "medium": "assets/img/relief-study-medium.webp",
+                    "w": 600,
+                    "h": 801,
+                    "full": "assets/img/relief-study-full.jpg"
+                  },
+                  "gallery": [
+                    {
+                      "type": "image",
+                      "pos": [
+                        1,
+                        1
+                      ],
+                      "caption": "An earlier stage.",
+                      "medium": "assets/img/relief-study-2-medium.webp",
+                      "w": 600,
+                      "h": 800,
+                      "full": "assets/img/relief-study-2-full.jpg"
+                    },
+                    {
+                      "type": "image",
+                      "pos": [
+                        1,
+                        2
+                      ],
+                      "caption": "The reference.",
+                      "medium": "assets/img/relief-study-3-medium.webp",
+                      "w": 600,
+                      "h": 600,
+                      "full": "assets/img/relief-study-3-full.jpg"
+                    },
+                    {
+                      "type": "image",
+                      "pos": [
+                        2,
+                        1
+                      ],
+                      "caption": "Finished, on the board beside the plate.",
+                      "medium": "assets/img/relief-study-4-medium.webp",
+                      "w": 600,
+                      "h": 800,
+                      "full": "assets/img/relief-study-4-full.jpg"
+                    }
+                  ]
                 }
               ]
             }
