@@ -389,11 +389,11 @@ window.SITE_DATA = (function () {
               "works": [
                 {
                   "id": "milo-study",
-                  "title": "Milo of Croton",
+                  "title": "Drawing 1",
                   "year": 2026,
                   "category": "Drawing exercise",
                   "size": "medium",
-                  "blurb": "Copied in pencil from a plate after Puget's Milo of Croton.",
+                  "blurb": "Pencil, from a photograph.",
                   "intro": "",
                   "process": "",
                   "materials": [],
@@ -410,7 +410,6 @@ window.SITE_DATA = (function () {
                         1,
                         1
                       ],
-                      "caption": "First stage.",
                       "medium": "assets/img/milo-study-2-medium.webp",
                       "w": 600,
                       "h": 799,
@@ -432,16 +431,14 @@ window.SITE_DATA = (function () {
                 },
                 {
                   "id": "relief-study",
-                  "title": "Relief study",
+                  "title": "Drawing 2",
                   "year": 2026,
                   "category": "Drawing exercise",
                   "size": "medium",
-                  "blurb": "Two figures from a baroque relief, copied in charcoal from a photograph.",
-                  "intro": "A copy in charcoal after a photograph of a baroque marble relief, where the figures are read as masses of light rather than as outlines. The sheet is worked from a dark ground back into the light, so the drawing is made as much by taking charcoal off as by putting it on.",
-                  "process": "The composition was squared up first and the two torsos laid in as flat shapes, before the darks between them were pushed far enough back for the lit edges to come forward on their own.",
-                  "materials": [
-                    "Charcoal"
-                  ],
+                  "blurb": "Charcoal, from a photograph.",
+                  "intro": "",
+                  "process": "",
+                  "materials": [],
                   "images": {
                     "medium": "assets/img/relief-study-medium.webp",
                     "w": 600,
@@ -455,7 +452,6 @@ window.SITE_DATA = (function () {
                         1,
                         1
                       ],
-                      "caption": "An earlier stage.",
                       "medium": "assets/img/relief-study-2-medium.webp",
                       "w": 600,
                       "h": 800,
@@ -479,7 +475,6 @@ window.SITE_DATA = (function () {
                         2,
                         1
                       ],
-                      "caption": "Finished, on the board beside the plate.",
                       "medium": "assets/img/relief-study-4-medium.webp",
                       "w": 600,
                       "h": 800,
