@@ -29,62 +29,6 @@ window.SITE_DATA = (function () {
     },
     "works": [
       {
-        "id": "try",
-        "title": "try",
-        "year": 2026,
-        "category": "studio exercise",
-        "size": "medium",
-        "draft": true,
-        "blurb": "[o2iejjf",
-        "intro": "this is the intro",
-        "process": "",
-        "materials": [],
-        "images": {
-          "medium": "assets/img/try-medium.webp",
-          "full": "assets/img/try-full.jpg",
-          "w": 600,
-          "h": 900
-        },
-        "gallery": [
-          {
-            "type": "image",
-            "medium": "assets/img/try-2-medium.webp",
-            "full": "assets/img/try-2-full.jpg",
-            "w": 600,
-            "h": 800,
-            "caption": "",
-            "pos": [
-              1,
-              1
-            ]
-          },
-          {
-            "type": "image",
-            "medium": "assets/img/try-3-medium.webp",
-            "full": "assets/img/try-3-full.jpg",
-            "w": 600,
-            "h": 800,
-            "caption": "",
-            "pos": [
-              1,
-              2
-            ]
-          },
-          {
-            "type": "image",
-            "medium": "assets/img/try-4-medium.webp",
-            "full": "assets/img/try-4-full.jpg",
-            "w": 600,
-            "h": 800,
-            "caption": "",
-            "pos": [
-              2,
-              1
-            ]
-          }
-        ]
-      },
-      {
         "id": "looker-chair",
         "title": "Looker-Chair",
         "year": 2024,
