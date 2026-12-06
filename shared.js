@@ -9,6 +9,58 @@
   "use strict";
 
   var DATA = window.SITE_DATA;
+  var previewing = window.location.search.indexOf("preview=1") > -1;
+
+  /* A work marked `draft: true` stays in the content file but is left
+     out of the site: out of the home feed, out of whichever course
+     holds it, and out of the Previous/Next run — so something can be
+     written up over several sittings without showing half-finished.
+     The studio's preview (?preview=1) keeps them in, so a draft can be
+     seen in place before it is published. */
+  if (DATA && !previewing) DATA = withoutDrafts(DATA);
+
+  function withoutDrafts(data) {
+    var hidden = {};
+    function noteDrafts(list) {
+      (list || []).forEach(function (entry) {
+        if (entry && typeof entry === "object" && entry.draft && entry.id) {
+          hidden[entry.id] = true;
+        }
+      });
+    }
+    noteDrafts(data.works);
+    ((data.studies && data.studies.years) || []).forEach(function (year) {
+      (year.courses || []).forEach(function (course) { noteDrafts(course.works); });
+    });
+
+    function kept(entry) {
+      if (typeof entry === "string") return !hidden[entry];
+      if (entry && entry.ref) return !hidden[entry.ref];
+      return !(entry && entry.draft);
+    }
+
+    var out = {};
+    Object.keys(data).forEach(function (key) { out[key] = data[key]; });
+    out.works = (data.works || []).filter(kept);
+    if (data.studies) {
+      out.studies = {};
+      Object.keys(data.studies).forEach(function (key) {
+        out.studies[key] = data.studies[key];
+      });
+      out.studies.years = ((data.studies.years) || []).map(function (year) {
+        var y = {};
+        Object.keys(year).forEach(function (key) { y[key] = year[key]; });
+        y.courses = (year.courses || []).map(function (course) {
+          var c = {};
+          Object.keys(course).forEach(function (key) { c[key] = course[key]; });
+          c.works = (course.works || []).filter(kept);
+          return c;
+        });
+        return y;
+      });
+    }
+    return out;
+  }
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* The course a run of works is being shown inside, when there is one:
@@ -1453,8 +1505,8 @@
     setText("p-year", work.year);
     setText("p-category", work.category);
     setText("p-blurb", work.blurb);
-    setText("p-intro", work.intro);
-    setText("p-process", work.process);
+    fillOrDrop("p-intro", work.intro);
+    fillOrDrop("p-process", work.process);
 
     /* The other end of the lift. The same four names as on the card, so
        each piece travels between the two — in both directions, since
@@ -1466,7 +1518,9 @@
       nameForTransition("p-title", "lift-title");
       nameForTransition("p-meta", "lift-meta");
       nameForTransition("p-blurb", "lift-blurb");
-      nameForTransition("p-intro", "project-intro");
+      if (!document.getElementById("p-intro").hidden) {
+        nameForTransition("p-intro", "project-intro");
+      }
       if (heroImg) heroImg.style.viewTransitionName = "lift-visual";
     }
 
@@ -1555,11 +1609,12 @@
     var materialsList = document.getElementById("p-materials");
     if (materialsList) {
       materialsList.innerHTML = "";
-      work.materials.forEach(function (m) {
+      (work.materials || []).forEach(function (m) {
         var li = document.createElement("li");
         li.textContent = m;
         materialsList.appendChild(li);
       });
+      dropIfEmpty(materialsList, materialsList.children.length);
     }
 
     var gallery = document.getElementById("p-gallery");
@@ -2054,6 +2109,23 @@
   function setText(id, value) {
     var el = document.getElementById(id);
     if (el) el.textContent = value;
+  }
+
+  /* The page keeps a Process and a Materials standing whether a work
+     has anything to put in them or not, and a heading over nothing
+     reads as something missing rather than as something short. A work
+     can be a drawing with one line under its title: each section goes
+     when its own text does, and the intro with it. */
+  function fillOrDrop(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || "";
+    dropIfEmpty(el, !!text);
+  }
+
+  function dropIfEmpty(el, keep) {
+    var section = el.closest(".project-section") || el;
+    section.hidden = !keep;
   }
 
   /* Takes the travelling names off a work's pieces, so the page leaves

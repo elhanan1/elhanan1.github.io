@@ -1249,6 +1249,9 @@ html[data-settling] .work-visual .work-cue {
   max-width: 48em;
 }
 
+/* Said plainly, so no later rule on the section can put it back. */
+.project-section[hidden], .p-intro[hidden] { display: none; }
+
 .project-section h2 {
   font-weight: 400;
   font-size: 1rem;
@@ -1281,6 +1284,11 @@ html[data-settling] .work-visual .work-cue {
   grid-template-columns: repeat(2, 1fr);
   gap: 1.4rem;
 }
+
+/* A work can be a single photo with nothing after it — a drawing, say.
+   An empty grid still carries the section's own space below it, which
+   left a hole between the photo and Process. */
+.project-gallery:empty { display: none; }
 
 .project-gallery figure {
   margin: 0;

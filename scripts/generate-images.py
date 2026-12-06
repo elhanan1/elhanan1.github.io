@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageOps
 except ImportError:
     print("Pillow is required. Install it with:\n  pip3 install Pillow")
     sys.exit(1)
@@ -53,6 +53,11 @@ def load_source(path):
     themes, so keep the alpha and let the page put a surface behind it.
     """
     img = Image.open(path)
+    # A photo from a phone is often stored sideways with an Orientation
+    # tag saying which way is up. Browsers honour that tag; a resized
+    # copy of the pixels does not carry it, so the photo has to be
+    # turned here or it lands on the site on its side.
+    img = ImageOps.exif_transpose(img)
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         return img.convert("RGBA")
     return img.convert("RGB")
