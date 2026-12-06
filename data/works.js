@@ -29,63 +29,6 @@ window.SITE_DATA = (function () {
     },
     "works": [
       {
-        "id": "try-2",
-        "title": "try 2",
-        "year": 2026,
-        "category": "",
-        "size": "medium",
-        "blurb": "under",
-        "intro": "wha if",
-        "process": "a lot",
-        "materials": [
-          "cardcooo"
-        ],
-        "images": {
-          "medium": "assets/img/try-2-medium.webp",
-          "full": "assets/img/try-2-full.jpg",
-          "w": 600,
-          "h": 800
-        },
-        "gallery": [
-          {
-            "type": "image",
-            "medium": "assets/img/try-2-2-medium.webp",
-            "full": "assets/img/try-2-2-full.jpg",
-            "w": 600,
-            "h": 800,
-            "caption": "",
-            "pos": [
-              1,
-              1
-            ]
-          },
-          {
-            "type": "image",
-            "medium": "assets/img/try-2-3-medium.webp",
-            "full": "assets/img/try-2-3-full.jpg",
-            "w": 600,
-            "h": 800,
-            "caption": "",
-            "pos": [
-              1,
-              2
-            ]
-          },
-          {
-            "type": "image",
-            "medium": "assets/img/try-2-4-medium.webp",
-            "full": "assets/img/try-2-4-full.jpg",
-            "w": 600,
-            "h": 800,
-            "caption": "",
-            "pos": [
-              2,
-              1
-            ]
-          }
-        ]
-      },
-      {
         "id": "try",
         "title": "try",
         "year": 2026,
