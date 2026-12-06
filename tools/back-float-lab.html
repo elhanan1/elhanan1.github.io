@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Back-float lab — the button that meets you on the way up</title>
+<!--
+  A bench for one thing: the floating "Back to …" button on a phone.
+  On the site it is shown by scrolling up and hidden by scrolling down,
+  and under a finger that flickers — a finger does not scroll in one
+  direction, it wobbles, and every wobble past the threshold is another
+  decision.
+
+  The button here is the site's: the same markup, the same tokens, the
+  same rule. What is different is that every number in the rule is a
+  dial, and the page counts how many times the button turned over while
+  you were scrolling, which is the thing being tuned.
+
+  Scroll it with a finger. When it feels right, press "Read the
+  settings" and send what it says.
+
+  Nothing here is loaded by the site. It is one file on its own.
+-->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&display=swap');
+
+/* The site's own tokens, dark. */
+:root {
+  --bg: #15130f;
+  --fg: #ece7dc;
+  --fg-soft: #a9a193;
+  --fg-faint: #716a5c;
+  --border: rgba(236, 231, 220, 0.14);
+  --surface: rgba(236, 231, 220, 0.05);
+  --accent: #ff8042;
+  --font: 'Spline Sans Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  /* The dials. The script writes these; nothing else does. */
+  --dur-in: .25s;
+  --dur-out: .25s;
+  --travel: -140%;
+  --page-pad: 7vw;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: auto; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  /* Room for the panel at the bottom, so the last block can still be
+     scrolled clear of it. */
+  padding-bottom: 60vh;
+}
+
+/* ---------------------------------------------------------------
+   The page being scrolled: a project page, near enough.
+   --------------------------------------------------------------- */
+
+.page { padding: 0 var(--page-pad); }
+
+.project-header { padding: 6.5rem 0 0; }
+
+.back-link {
+  display: inline-block;
+  color: var(--fg-faint);
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  margin-bottom: 2.5rem;
+}
+
+h1 {
+  margin: 0 0 .4rem;
+  font-size: clamp(2rem, 11vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -.02em;
+}
+
+.meta {
+  margin: 0 0 2.5rem;
+  color: var(--fg-faint);
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.block {
+  margin: 0 0 1.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: var(--fg-faint);
+  font-size: .72rem;
+  letter-spacing: .1em;
+}
+.block.tall { aspect-ratio: 3 / 4; }
+.block.wide { aspect-ratio: 4 / 3; }
+
+/* ---------------------------------------------------------------
+   The thing being tuned. This block is the site's, with the two
+   durations split apart so they can be set separately.
+   --------------------------------------------------------------- */
+
+.back-float {
+  position: fixed;
+  top: 5.6rem;
+  left: 50%;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  padding: .5em 1.1em;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: var(--bg);
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--fg-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, var(--travel));
+  pointer-events: none;
+  transition: opacity var(--dur-out) var(--ease),
+              transform var(--dur-out) var(--ease);
+}
+
+.back-float.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  transition: opacity var(--dur-in) var(--ease),
+              transform var(--dur-in) var(--ease);
+}
+
+/* ---------------------------------------------------------------
+   The bench.
+   --------------------------------------------------------------- */
+
+.tally {
+  position: fixed;
+  top: .5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  gap: .9rem;
+  padding: .35rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: var(--bg);
+  font-size: .64rem;
+  letter-spacing: .06em;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+.tally b { font-weight: 400; color: var(--fg); font-variant-numeric: tabular-nums; }
+.tally .hot { color: var(--accent); }
+
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: .5rem .9rem calc(.9rem + env(safe-area-inset-bottom));
+  max-height: 62vh;
+  overflow: auto;
+  transform: translateY(0);
+  transition: transform .25s var(--ease);
+}
+.panel.down { transform: translateY(calc(100% - 2.6rem)); }
+
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 2.1rem;
+  margin: 0 0 .4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: .68rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dial {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 .6rem;
+  align-items: center;
+  padding: .3rem 0;
+}
+.dial label { font-size: .7rem; color: var(--fg-soft); }
+.dial output {
+  font-size: .7rem;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  min-width: 4.6em;
+  text-align: right;
+}
+.dial .why {
+  grid-column: 1 / -1;
+  margin: 0 0 .15rem;
+  font-size: .62rem;
+  line-height: 1.45;
+  color: var(--fg-faint);
+}
+.dial input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: .1rem 0 0; }
+
+.row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; }
+
+button.act {
+  flex: 1 1 auto;
+  padding: .55rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: none;
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: .7rem;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+button.act.on { border-color: var(--accent); color: var(--accent); }
+
+.readout {
+  margin: .7rem 0 0;
+  padding: .6rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--surface);
+  font-size: .66rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--fg-soft);
+}
+.readout:empty { display: none; }
+
+hr.sep { border: 0; border-top: 1px solid var(--border); margin: .8rem 0 .5rem; }
+.group { font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-faint); }
+</style>
+</head>
+<body>
+
+<div class="tally">
+  <span>turns <b id="t-turns">0</b></span>
+  <span>state <b id="t-state">hidden</b></span>
+  <span>scroll <b id="t-y">0</b></span>
+</div>
+
+<main class="page">
+  <div class="project-header">
+    <a class="back-link" href="#">&larr; Back to Studies</a>
+    <h1>Drawing 2</h1>
+    <p class="meta">2026 &middot; Study</p>
+  </div>
+  <div class="block tall">1</div>
+  <div class="block wide">2</div>
+  <div class="block tall">3</div>
+  <div class="block wide">4</div>
+  <div class="block tall">5</div>
+  <div class="block wide">6</div>
+  <div class="block tall">7</div>
+</main>
+
+<a class="back-float" id="float" href="#">&larr; Back to Studies</a>
+
+<form class="panel down" id="panel" onsubmit="return false">
+  <button class="handle" type="button" id="handle">
+    <span>Dials</span><span id="handle-hint">show</span>
+  </button>
+
+  <p class="group">How fast</p>
+
+  <div class="dial">
+    <p class="why">Coming in: how long it takes to arrive once the page decides to show it.</p>
+    <label for="d-in">in</label><output id="o-in"></output>
+    <input type="range" id="d-in" min="0" max="700" step="10" value="250" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Going out: the same, on the way back off the screen.</p>
+    <label for="d-out">out</label><output id="o-out"></output>
+    <input type="range" id="d-out" min="0" max="700" step="10" value="250" />
+  </div>
+
+  <div class="dial">
+    <p class="why">How far above its place it waits. Larger is a longer drop in.</p>
+    <label for="d-travel">travel</label><output id="o-travel"></output>
+    <input type="range" id="d-travel" min="0" max="400" step="10" value="140" />
+  </div>
+
+  <hr class="sep" />
+  <p class="group">When it turns over</p>
+
+  <div class="dial">
+    <p class="why">Deadband: scroll smaller than this counts as no movement at all. The site's rule is 4px, and a finger wobbles more than that.</p>
+    <label for="d-dead">deadband</label><output id="o-dead"></output>
+    <input type="range" id="d-dead" min="0" max="60" step="1" value="4" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Intent: how far you have to keep going up, in one run, before it shows. Resets the moment you turn round. 0 is the site today — one upward pixel past the deadband is enough.</p>
+    <label for="d-intent">intent up</label><output id="o-intent"></output>
+    <input type="range" id="d-intent" min="0" max="300" step="5" value="0" />
+  </div>
+
+  <div class="dial">
+    <p class="why">The same for going down: how far down before it leaves.</p>
+    <label for="d-intent-down">intent down</label><output id="o-intent-down"></output>
+    <input type="range" id="d-intent-down" min="0" max="300" step="5" value="0" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Hold: once it is up it stays at least this long, whatever the finger does. The straightest cure for a flicker.</p>
+    <label for="d-hold">hold</label><output id="o-hold"></output>
+    <input type="range" id="d-hold" min="0" max="2000" step="50" value="0" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Settle: it only turns over after the scrolling has been going one way this long. 0 turns it over on the frame.</p>
+    <label for="d-settle">settle</label><output id="o-settle"></output>
+    <input type="range" id="d-settle" min="0" max="400" step="10" value="0" />
+  </div>
+
+  <hr class="sep" />
+  <p class="group">Where</p>
+
+  <div class="dial">
+    <p class="why">How far past the real Back link you must be before the floating one is allowed at all. The site measures the link itself; this adds to it.</p>
+    <label for="d-past">past the link</label><output id="o-past"></output>
+    <input type="range" id="d-past" min="0" max="1200" step="20" value="0" />
+  </div>
+
+  <div class="row">
+    <button class="act" type="button" id="reset">Reset the count</button>
+    <button class="act" type="button" id="defaults">Site's numbers</button>
+  </div>
+  <div class="row">
+    <button class="act" type="button" id="read">Read the settings</button>
+  </div>
+
+  <p class="readout" id="readout"></p>
+</form>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var button = document.getElementById("float");
+  var realBack = document.querySelector(".back-link");
+
+  /* Every dial: its input, where its number is shown, how it reads,
+     and what the site does today. */
+  var DIALS = [
+    { id: "in",          unit: "ms", site: 250 },
+    { id: "out",         unit: "ms", site: 250 },
+    { id: "travel",      unit: "%",  site: 140 },
+    { id: "dead",        unit: "px", site: 4 },
+    { id: "intent",      unit: "px", site: 0 },
+    { id: "intent-down", unit: "px", site: 0 },
+    { id: "hold",        unit: "ms", site: 0 },
+    { id: "settle",      unit: "ms", site: 0 },
+    { id: "past",        unit: "px", site: 0 }
+  ];
+
+  var val = {};
+
+  function readDials() {
+    DIALS.forEach(function (d) {
+      var input = document.getElementById("d-" + d.id);
+      val[d.id] = +input.value;
+      document.getElementById("o-" + d.id).textContent = input.value + d.unit;
+    });
+    root.style.setProperty("--dur-in", val["in"] / 1000 + "s");
+    root.style.setProperty("--dur-out", val.out / 1000 + "s");
+    root.style.setProperty("--travel", -val.travel + "%");
+  }
+
+  DIALS.forEach(function (d) {
+    document.getElementById("d-" + d.id).addEventListener("input", readDials);
+  });
+
+  document.getElementById("defaults").addEventListener("click", function () {
+    DIALS.forEach(function (d) {
+      document.getElementById("d-" + d.id).value = d.site;
+    });
+    readDials();
+  });
+
+  /* ---- the rule itself ---- */
+
+  var shown = false;
+  var turns = 0;
+  var lastY = window.scrollY || 0;
+  // Where the run in the current direction started, so "intent" can be
+  // measured from the turn rather than from the last frame.
+  var runFrom = lastY;
+  var runDir = 0;
+  var shownAt = 0;
+  var pendingDir = 0;
+  var pendingSince = 0;
+  var spent = 0;
+
+  var tTurns = document.getElementById("t-turns");
+  var tState = document.getElementById("t-state");
+  var tY = document.getElementById("t-y");
+
+  function measure() {
+    spent = realBack
+      ? realBack.getBoundingClientRect().bottom + (window.scrollY || 0)
+      : 0;
+  }
+
+  function setShown(next) {
+    if (next === shown) return;
+    // Hold: once it is up, it stays up for at least this long.
+    if (!next && val.hold && Date.now() - shownAt < val.hold) return;
+    shown = next;
+    turns++;
+    if (next) shownAt = Date.now();
+    button.classList.toggle("is-shown", shown);
+    tTurns.textContent = turns;
+    tTurns.className = turns > 6 ? "hot" : "";
+    tState.textContent = shown ? "shown" : "hidden";
+  }
+
+  function update() {
+    var y = window.scrollY || 0;
+    tY.textContent = Math.round(y);
+
+    var moved = y - lastY;
+    var dir = 0;
+    if (moved < -val.dead) dir = -1;      // going up the page
+    else if (moved > val.dead) dir = 1;   // going down
+    if (dir) lastY = y;
+    if (!dir) return;
+
+    // A new direction starts a new run.
+    if (dir !== runDir) { runDir = dir; runFrom = y; }
+
+    var past = y > spent + val.past;
+    var run = Math.abs(y - runFrom);
+
+    var want = shown;
+    if (dir === -1 && past && run >= val.intent) want = true;
+    if (dir === 1 && run >= val["intent-down"]) want = false;
+    if (!past) want = false;
+
+    // Settle: the direction has to hold for this long before it counts.
+    if (!val.settle) { setShown(want); return; }
+    var now = Date.now();
+    if (want !== pendingDir) { pendingDir = want; pendingSince = now; }
+    if (now - pendingSince >= val.settle) setShown(want);
+  }
+
+  var frame = false;
+  window.addEventListener("scroll", function () {
+    if (frame) return;
+    frame = true;
+    requestAnimationFrame(function () { frame = false; update(); });
+  }, { passive: true });
+  window.addEventListener("resize", measure);
+
+  document.getElementById("reset").addEventListener("click", function () {
+    turns = 0; tTurns.textContent = "0"; tTurns.className = "";
+    document.getElementById("readout").textContent = "";
+  });
+
+  document.getElementById("read").addEventListener("click", function () {
+    var lines = DIALS.map(function (d) {
+      return d.id + ": " + val[d.id] + d.unit
+        + (val[d.id] === d.site ? "" : "   (site: " + d.site + d.unit + ")");
+    });
+    document.getElementById("readout").textContent =
+      lines.join("\n") + "\nturns counted: " + turns;
+  });
+
+  /* ---- the panel ---- */
+
+  var panel = document.getElementById("panel");
+  var hint = document.getElementById("handle-hint");
+  document.getElementById("handle").addEventListener("click", function () {
+    var down = panel.classList.toggle("down");
+    hint.textContent = down ? "show" : "hide";
+  });
+
+  readDials();
+  measure();
+  update();
+}());
+</script>
+</body>
+</html>
