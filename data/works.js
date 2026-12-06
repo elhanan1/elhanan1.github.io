@@ -369,6 +369,49 @@ window.SITE_DATA = (function () {
                   ]
                 },
                 {
+                  "id": "column-kilo",
+                  "title": "עמוד עם משקל של קילו",
+                  "year": 2026,
+                  "category": "Studio exercise",
+                  "size": "medium",
+                  "blurb": "A paper column cut into one long spiral, standing under a kilo.",
+                  "intro": "The column has to hold a kilogram and it has to be paper, so the exercise is in what can be taken away and still leave something to stand on. One cut runs around the cylinder from the bottom edge to the top, which leaves a single band winding all the way up: the weight on the lid still has an unbroken path of paper down to the floor, it just goes around the column rather than straight down it.",
+                  "process": "The cylinder is rolled and closed before it is cut, and the cut is left slightly open so the bands lift off one another and the spiral shows. A disc closes the top, where the weight sits. The last photograph has a lamp standing inside it — the gaps the cut opened are where the light comes out.",
+                  "materials": [
+                    "Paper"
+                  ],
+                  "images": {
+                    "medium": "assets/img/column-kilo-medium.webp",
+                    "w": 600,
+                    "h": 800,
+                    "full": "assets/img/column-kilo-full.jpg"
+                  },
+                  "gallery": [
+                    {
+                      "type": "image",
+                      "pos": [
+                        1,
+                        1
+                      ],
+                      "medium": "assets/img/column-kilo-2-medium.webp",
+                      "w": 600,
+                      "h": 800,
+                      "full": "assets/img/column-kilo-2-full.jpg"
+                    },
+                    {
+                      "type": "image",
+                      "pos": [
+                        1,
+                        2
+                      ],
+                      "medium": "assets/img/column-kilo-3-medium.webp",
+                      "w": 600,
+                      "h": 800,
+                      "full": "assets/img/column-kilo-3-full.jpg"
+                    }
+                  ]
+                },
+                {
                   "id": "beam",
                   "title": "קורה",
                   "year": 2026,
