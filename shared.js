@@ -68,10 +68,11 @@
      to a work carries it (see workHref), so the arrows in the margins,
      the swipe from one work to the next and the way back all stay
      inside the course instead of dropping you into the main feed.
-     `backToLabel` is what a Back link on a work says — "work" out of
-     the main feed, the course's own name out of a course. */
+     `backToLabel` is what a Back link on a work says — "selected
+     works" out of the main feed, the course's own name out of a
+     course. */
   var inCourse = null;
-  var backToLabel = "work";
+  var backToLabel = "selected works";
 
 
   function start() {
@@ -415,7 +416,7 @@
     var tagEl = document.querySelector(".hero .tagline");
     if (tagEl) tagEl.textContent = DATA.person.tagline;
 
-    buildFeed(feed, DATA.works);
+    buildFeed(feed, feedWorks());
   }
 
   /* -------------------------------------------------------------------
@@ -844,15 +845,27 @@
     return (DATA && DATA.studies && DATA.studies.years) || [];
   }
 
-  /* A course's own run of works. Its list holds either the id of a work
-     from the main `works` array — the same work shown in both places,
-     written out once — or a whole work of its own. */
-  function courseWorks(course) {
-    return (course.works || []).map(function (entry) {
+  /* A run of works, as it is written: each entry is either a whole
+     work or the id of one written somewhere else — so the same work
+     can be shown in two places without being written out twice. */
+  function resolveWorks(list) {
+    return (list || []).map(function (entry) {
       if (typeof entry === "string") return workById(entry);
       if (entry && entry.ref) return workById(entry.ref);
       return entry;
     }).filter(Boolean);
+  }
+
+  /* A course's own run of works. */
+  function courseWorks(course) {
+    return resolveWorks(course.works);
+  }
+
+  /* The selected works: the home page's run. It holds works written
+     out here and the ids of works written inside a course, picked to
+     show on the front page as well as in their course. */
+  function feedWorks() {
+    return resolveWorks(DATA.works);
   }
 
   /* A work by id, wherever it is written: the main feed's array, or
@@ -860,7 +873,9 @@
      never the ids pointing at other works, so this can't chase its own
      tail. */
   function workById(id) {
-    var all = (DATA.works || []).slice();
+    var all = (DATA.works || []).filter(function (entry) {
+      return entry && typeof entry === "object" && !entry.ref;
+    });
     studyYears().forEach(function (year) {
       (year.courses || []).forEach(function (course) {
         (course.works || []).forEach(function (entry) {
@@ -908,7 +923,7 @@
   function collectionFor(id, courseId) {
     var found = findCourse(courseId);
     if (!found) {
-      var inFeed = (DATA.works || []).some(function (w) { return w.id === id; });
+      var inFeed = feedWorks().some(function (w) { return w.id === id; });
       if (!inFeed) found = courseHolding(id);
     }
     if (found) {
@@ -920,10 +935,10 @@
       };
     }
     return {
-      works: DATA.works || [],
+      works: feedWorks(),
       course: null,
       url: "index.html",
-      label: "work"
+      label: "selected works"
     };
   }
 
@@ -1478,7 +1493,7 @@
       document.getElementById("project-root").innerHTML =
         '<div class="not-found">' +
         '<p>This project could not be found.</p>' +
-        '<p><a href="index.html#work">Back to work</a></p>' +
+        '<p><a href="index.html#work">Back to selected works</a></p>' +
         "</div>";
       document.title = "Not found — " + DATA.person.name;
       return;

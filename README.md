@@ -249,11 +249,12 @@ something else.
   sketch instead of appearing in a hover tooltip.
 - The menu's **Studies** is underlined on the studies index and on
   every course page: it is the section you are in, the same way the feed
-  underlines Work. A work's own page marks neither, whichever feed it
+  underlines Selected works. A work's own page marks neither, whichever feed it
   was opened from.
-- The **Work · Studies · About** menu collapses into a small dot after a
-  short scroll, and expands again on hover (desktop) or tap (mobile). The
-  menu item for the page you are on is underlined — **Work** on the feed,
+- The **Selected works · Studies · About** menu collapses into a small
+  dot after a short scroll, and expands again on hover (desktop) or tap
+  (mobile). The menu item for the page you are on is underlined —
+  **Selected works** on the feed,
   **About** on the about page (a work's own page marks neither).
 - **The menu has two moves, and only two.** Opening: the dot beats once
   past its own size and is gone inside a quarter second, and the row comes

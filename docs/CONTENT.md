@@ -35,12 +35,14 @@ for a new one.
 
 ### What it does
 
-- **Projects** — add, delete, duplicate and reorder; the order in the
-  list is the order of the home feed. Every field of a project has a
-  form, and photos are dropped straight in.
+- **Selected works** — the front page: add, delete, duplicate and
+  reorder; the order in the list is the order of the page. Every field
+  of a work has a form, and photos are dropped straight in. *Show a
+  work from Studies…* picks one of the course works onto the page, in
+  which case it is written once and appears in both.
 - **Studies** — years, courses, and the work inside each course. A
-  course can either hold a work of its own or show a project from the
-  Projects list, in which case it is written once and appears in both.
+  course can either hold a work of its own or show one from Selected
+  works, in which case it is written once and appears in both.
 - **About** — the name, tagline, bio, links, and the CV file.
 - **Draft** — a project marked *draft* stays in the file but is left off
   the site: out of the feed, out of its course, out of Previous/Next.
@@ -108,7 +110,10 @@ page's copy and links. `cv` is a path inside the repository.
 
 ### A project
 
-Projects in `works` are the home feed, in the order they are written.
+`works` is the front page — Selected works — in the order it is
+written. An entry is either a whole work or the **id of a work written
+inside a course**, which shows that work on the front page as well as
+in its course. It is the mirror of a course's own list, below.
 
 | field | what it is |
 | --- | --- |
@@ -180,7 +185,7 @@ studies: {
 }
 ```
 
-A course's `works` holds either the **id of a project** from `works` —
+A course's `works` holds either the **id of a work** from `works` —
 the same project shown in both places, written once — or a **whole
 project** of its own, in exactly the shape above. Both can sit side by
 side in the same list.

@@ -321,7 +321,7 @@ h2.section {
 </div>
 
 <div class="tabs hide" id="tabs">
-  <button data-tab="works" class="on">Projects</button>
+  <button data-tab="works" class="on">Selected works</button>
   <button data-tab="studies">Studies</button>
   <button data-tab="about">About</button>
   <button data-tab="publish">Publish</button>
@@ -849,7 +849,7 @@ function workRow(entry, list, index) {
     ? ((work && work.title) || refId) + " →"
     : (entry.title || "Untitled");
   var under = isRef
-    ? "shown here from Projects"
+    ? "shown here from " + whereWritten(refId)
     : [entry.year || "—", entry.category || "no category"].join(" · ");
 
   var row = h("div", {
@@ -920,9 +920,30 @@ function workList(list) {
   }));
 }
 
+/* Where a work is written out, for a row that only points at it. */
+function whereWritten(id) {
+  var where = null;
+  (state.data.works || []).forEach(function (entry) {
+    if (entry && typeof entry === "object" && !entry.ref && entry.id === id) {
+      where = "Selected works";
+    }
+  });
+  if (where) return where;
+  eachCourse(function (course) {
+    (course.works || []).forEach(function (entry) {
+      if (entry && typeof entry === "object" && !entry.ref && entry.id === id) {
+        where = course.short || course.title || "Studies";
+      }
+    });
+  });
+  return where || "elsewhere";
+}
+
 function findWork(id) {
   var found = null;
-  (state.data.works || []).forEach(function (work) { if (work.id === id) found = work; });
+  (state.data.works || []).forEach(function (work) {
+    if (work && typeof work === "object" && !work.ref && work.id === id) found = work;
+  });
   if (found) return found;
   eachCourse(function (course) {
     (course.works || []).forEach(function (entry) {
@@ -938,8 +959,29 @@ function eachCourse(run) {
   });
 }
 
+/* Every work written inside a course, as [id, "Course — Title"], for
+   picking one onto the Selected works page. A work already picked is
+   left out, so the same one can't be added twice. */
+function studyWorks() {
+  var taken = (state.data.works || []).map(function (entry) {
+    return typeof entry === "string" ? entry : (entry && entry.ref);
+  });
+  var out = [];
+  eachCourse(function (course) {
+    (course.works || []).forEach(function (entry) {
+      if (!entry || typeof entry !== "object" || entry.ref) return;
+      if (taken.indexOf(entry.id) > -1) return;
+      out.push([entry.id, (course.short || course.title || "Course")
+        + " — " + (entry.title || entry.id)]);
+    });
+  });
+  return out;
+}
+
 function allIds() {
-  var ids = (state.data.works || []).map(function (w) { return w.id; });
+  var ids = (state.data.works || []).filter(function (w) {
+    return w && typeof w === "object" && !w.ref;
+  }).map(function (w) { return w.id; });
   eachCourse(function (course) {
     (course.works || []).forEach(function (entry) {
       if (entry && typeof entry === "object" && !entry.ref) ids.push(entry.id);
@@ -1307,9 +1349,11 @@ function newCourse() {
 
 function courseCard(course, year, index, courses) {
   var works = course.works || (course.works = []);
-  var others = (state.data.works || []).map(function (w) { return [w.id, w.title || w.id]; });
+  var others = (state.data.works || []).filter(function (w) {
+    return w && typeof w === "object" && !w.ref;
+  }).map(function (w) { return [w.id, w.title || w.id]; });
 
-  var pick = h("select", {}, [h("option", { value: "", text: "Show a project from Projects…" })].concat(
+  var pick = h("select", {}, [h("option", { value: "", text: "Show a work from Selected works…" })].concat(
     others.map(function (pair) { return h("option", { value: pair[0], text: pair[1] }); })
   ));
   pick.addEventListener("change", function () {
@@ -1705,12 +1749,27 @@ function render() {
   rowsOnScreen = [];
 
   if (state.tab === "works") {
+    var fromStudies = h("select", { style: "margin-top:.8rem" },
+      [h("option", { value: "", text: "Show a work from Studies…" })].concat(
+        studyWorks().map(function (pair) {
+          return h("option", { value: pair[0], text: pair[1] });
+        })
+      ));
+    fromStudies.addEventListener("change", function () {
+      if (!fromStudies.value) return;
+      state.data.works.push(fromStudies.value);
+      fromStudies.value = "";
+      touched();
+      render();
+    });
+
     var left = h("div", {}, [
-      h("h2", { class: "section", text: "Projects, in the order the feed shows them" }),
+      h("h2", { class: "section", text: "Selected works, in the order the page shows them" }),
       workList(state.data.works),
+      fromStudies,
       h("button", {
         class: "tiny", style: "margin-top:.8rem",
-        text: "+ New project",
+        text: "+ New work",
         onclick: function () {
           var work = newWork();
           state.data.works.unshift(work);
@@ -1736,9 +1795,9 @@ function render() {
     ]);
     var right = state.sel && state.sel.work
       ? workEditor(state.sel.work, state.sel.list)
-      : h("p", { class: "empty", text: "Pick a project on the left, or start a new one." });
+      : h("p", { class: "empty", text: "Pick a work on the left, or start a new one." });
     if (narrow.matches && state.sel && state.sel.work) {
-      app.appendChild(h("div", {}, [backToList("All projects"), right]));
+      app.appendChild(h("div", {}, [backToList("All selected works"), right]));
     } else {
       app.appendChild(h("div", { class: "panes" }, [left, right]));
     }
