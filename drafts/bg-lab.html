@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Background lab — how a photo meets the page</title>
+<style>
+/* The site's own variables, copied so the lab reads against the real
+   page colour rather than an approximation of it. */
+:root {
+  --bg: #f1f0f0;
+  --fg: #1c1a17;
+  --fg-soft: #6b6559;
+  --fg-faint: #a39c8c;
+  --border: rgba(28, 26, 23, 0.12);
+  --surface: rgba(28, 26, 23, 0.045);
+  --accent: #d2561c;
+  --font: ui-monospace, 'SF Mono', Menlo, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --page-pad: 7vw;
+  --preview-dim: .50;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --bg: #15130f;
+  --fg: #ece8e1;
+  --fg-soft: #a39c8c;
+  --fg-faint: #6b6559;
+  --border: rgba(236, 232, 225, 0.14);
+  --surface: rgba(236, 232, 225, 0.055);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2.5rem 0 8rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: min(52em, 100% - var(--page-pad) * 2); margin-inline: auto; }
+h1 { font-size: 1.3rem; font-weight: 400; margin: 0 0 .4rem; }
+h1 .dot { color: var(--accent); }
+.lede { color: var(--fg-soft); line-height: 1.65; font-size: .88rem; margin: 0 0 2rem; }
+
+/* ---- controls ---- */
+.bar {
+  position: sticky; top: 0; z-index: 50;
+  padding: .85rem 0; margin-bottom: 3rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: .75rem; letter-spacing: .03em;
+}
+.bar .inner { display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; align-items: center; }
+.bar label { display: flex; align-items: center; gap: .45rem; color: var(--fg-soft); }
+.bar input[type="range"] { width: 96px; accent-color: var(--accent); }
+.bar button {
+  font: inherit; font-size: .72rem; letter-spacing: .07em; text-transform: uppercase;
+  padding: .4rem .8rem; border: 1px solid var(--border); background: transparent;
+  color: var(--fg); border-radius: 2px; cursor: pointer;
+}
+.bar button[aria-pressed="true"] { border-color: var(--fg); }
+.bar .val { color: var(--fg); min-width: 2.4em; display: inline-block; }
+
+/* ---- a treatment block ---- */
+section { margin: 0 0 5rem; }
+section > header { margin-bottom: 1.4rem; }
+section h2 {
+  font-size: .76rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+  margin: 0 0 .45rem;
+}
+section h2 .n { color: var(--fg-faint); margin-right: .7em; }
+section header p { margin: 0; color: var(--fg-soft); font-size: .82rem; line-height: 1.65; }
+section header p .verdict { color: var(--fg); }
+
+/* =====================================================================
+   THE SITE'S OWN TWO LAYOUTS, COPIED
+
+   A. .project-gallery — the real grid on a work's page: two columns,
+      1.4rem apart, 52em wide, a `wide` item across both. This is where
+      the mismatch is loudest, because the photos are side by side.
+   B. .works-feed — the staggered column of cards on the home page and
+      on a course page. Same photos, one at a time, each indented by its
+      own amount.
+   ===================================================================== */
+
+/* ---- A. gallery grid ---- */
+.project-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.4rem;
+}
+.project-gallery figure {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  position: relative;
+  isolation: isolate;
+}
+.project-gallery .gallery-item.wide { grid-column: 1 / -1; }
+.project-gallery img.shot { display: block; width: 100%; height: auto; position: relative; z-index: 2; }
+
+/* ---- B. staggered feed ---- */
+.works-feed { display: block; }
+.works-feed .work-entry {
+  position: relative;
+  display: flex;
+  margin: 0 0 3.5rem;
+  margin-left: var(--indent, 0%);
+}
+.works-feed .work-entry:last-child { margin-bottom: 0; }
+.works-feed .work-entry[data-size="large"] .work-card { width: min(640px, 72%); }
+.works-feed .work-entry[data-size="medium"] .work-card { width: min(480px, 58%); }
+.works-feed .work-entry[data-size="small"] .work-card { width: min(360px, 46%); }
+.works-feed .work-card { display: block; }
+.works-feed .work-visual {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  isolation: isolate;
+}
+.works-feed .work-visual > * { grid-area: 1 / 1; align-self: center; }
+.works-feed img.shot { display: block; width: 100%; height: auto; position: relative; z-index: 2; }
+.works-feed .work-caption {
+  margin-top: .55rem; font-size: .8rem; line-height: 1.45; color: var(--fg-soft);
+}
+
+/* Which layout is showing. */
+body[data-layout="grid"] .works-feed { display: none; }
+body[data-layout="feed"] .project-gallery { display: none; }
+
+/* The patch of page a photo lands on. `.plate` is the figure (grid) or
+   the .work-visual (feed) — the element whose edges are the photo's
+   edges. Padding is what gives a ramp somewhere to happen; at 0 the
+   plate is exactly the photo and only the feather and the harmonise
+   have anything to say. */
+.plate { padding: var(--plate-pad, 0%); display: grid; place-items: center; }
+/* Only block 03 wants this. Everywhere else the copy must not render
+   at all — left visible it fills the cell edge to edge and every other
+   treatment is judged against a cropped enlargement of its own photo. */
+.bleed { display: none; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+.t-bleed .bleed { display: block; }
+.shotwrap { position: relative; z-index: 2; display: block; width: 100%; }
+
+/* ---- the treatments ---- */
+
+/* 0 — flat page, what the site does now. The gallery adds --surface,
+       which is the faint plate already in the stylesheet. */
+/* The baseline has to be the site exactly, so it ignores the plate
+   margin: on the real pages the photo is the cell. */
+.t-flat .plate { --plate-pad: 0%; background: transparent; }
+.t-flat .project-gallery figure { background: var(--surface); }
+
+/* 1 — flat plate of the photo's own edge colour */
+.t-plate .plate { background: var(--edge-near, var(--bg)); }
+
+/* 2 — ramp: page colour at the rim, the photo's own colour by the time
+       it reaches the photo.
+
+   Not a radial-gradient. A gradient's ending shape is an ellipse matched
+   to the cell, and these photos are 3:4 inside a cell that is taller
+   again — so a single set of stops that hugs the photo down its sides
+   has already overrun it at the top and bottom, or the other way round.
+   A blurred rectangle has no such problem: it is the photo's own shape,
+   softened, so the ramp is the same width on all four sides whatever the
+   picture's proportions. The rectangle is laid slightly outside the
+   photo so that the colour is at full strength where the two meet and
+   only starts falling away beyond it — a ramp that began fading under
+   the photo would leave exactly the seam this is here to remove. */
+.t-ramp figure, .t-ramp .work-visual { overflow: visible; }
+.t-ramp .plate { background: transparent; position: relative; }
+.t-ramp .plate::before {
+  content: ""; position: absolute; z-index: 0;
+  inset: calc(var(--plate-pad, 0%) * 0.45);
+  background: var(--edge-near, transparent);
+  filter: blur(var(--ramp-blur, 24px));
+}
+
+/* 3 — bleed: a blurred, scaled copy of the photo behind itself */
+.t-bleed .plate { background: var(--bg); }
+.t-bleed .bleed {
+  filter: blur(26px) saturate(.75);
+  transform: scale(1.3);
+  opacity: .9;
+  -webkit-mask-image: radial-gradient(112% 112% at 50% 50%, #000 32%, transparent 100%);
+          mask-image: radial-gradient(112% 112% at 50% 50%, #000 32%, transparent 100%);
+}
+
+/* 4 — feather: the photo's own edges dissolve into the page */
+.t-feather .plate { background: var(--bg); }
+.t-feather img.shot {
+  -webkit-mask-image: radial-gradient(102% 102% at 50% 50%, #000 58%, transparent 99%);
+          mask-image: radial-gradient(102% 102% at 50% 50%, #000 58%, transparent 99%);
+}
+
+/* 5 — the two together */
+.t-both figure, .t-both .work-visual { overflow: visible; }
+.t-both .plate { background: transparent; position: relative; }
+.t-both .plate::before {
+  content: ""; position: absolute; z-index: 0;
+  inset: calc(var(--plate-pad, 0%) * 0.45);
+  background: var(--edge-near, transparent);
+  filter: blur(var(--ramp-blur, 24px));
+}
+.t-both img.shot {
+  -webkit-mask-image: radial-gradient(103% 103% at 50% 50%, #000 62%, transparent 99%);
+          mask-image: radial-gradient(103% 103% at 50% 50%, #000 62%, transparent 99%);
+}
+
+/* 6 — harmonise: pull every backdrop toward the page's own hue */
+.t-harm .plate { background: var(--bg); }
+.t-harm .shotwrap::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--bg);
+  mix-blend-mode: color;
+  opacity: var(--harm, .55);
+  pointer-events: none;
+}
+
+/* 7 — complement: the opposite hue, held low. Same blurred plate as the
+       ramp, so the only difference between this block and 02 is which
+       hue the plate is wearing. */
+.t-comp figure, .t-comp .work-visual { overflow: visible; }
+.t-comp .plate { background: transparent; position: relative; }
+.t-comp .plate::before {
+  content: ""; position: absolute; z-index: 0;
+  inset: calc(var(--plate-pad, 0%) * 0.45);
+  background: var(--comp, transparent);
+  filter: blur(var(--ramp-blur, 24px));
+}
+
+/* 8 — halo: flat page, a soft spill past the photo, no plate of its own */
+.t-halo figure, .t-halo .work-visual { overflow: visible; }
+.t-halo .plate { background: transparent; position: relative; }
+.t-halo .plate::before {
+  content: ""; position: absolute; inset: -14%; z-index: 0;
+  background: radial-gradient(58% 58% at 50% 50%, var(--edge, transparent) 0%, transparent 72%);
+  filter: blur(26px);
+  opacity: var(--halo, .9);
+}
+</style>
+</head>
+<body data-layout="grid">
+
+<div class="wrap">
+  <h1>Background lab<span class="dot">.</span></h1>
+  <p class="lede">
+    Work from <em>Studio: Structure. Function. Form.</em>, in the site's own two
+    layouts — the two-column gallery from a work's page, and the staggered feed
+    from the home and course pages. Every photo was shot on a different backdrop
+    (warm white, cool grey, a concrete studio floor, pure white, plywood), so on
+    one flat page colour each sits in its own visible rectangle and the five
+    disagree with each other as well. Each block below changes only how the photo
+    meets the page. Nothing in the site itself is touched.
+  </p>
+</div>
+
+<div class="bar">
+  <div class="wrap inner">
+    <button id="layout" aria-pressed="false">Layout: grid</button>
+    <button id="theme">Flip theme</button>
+    <label>match the photo
+      <input type="range" id="match" min="0" max="100" value="85">
+      <span class="val" id="matchv">85</span>
+    </label>
+    <label>chroma
+      <input type="range" id="chroma" min="0" max="100" value="70">
+      <span class="val" id="chromav">70</span>
+    </label>
+    <label>plate margin
+      <input type="range" id="pad" min="0" max="30" value="14">
+      <span class="val" id="padv">14</span>
+    </label>
+    <label>harmonise
+      <input type="range" id="harm" min="0" max="100" value="55">
+      <span class="val" id="harmv">55</span>
+    </label>
+  </div>
+</div>
+
+<div class="wrap" id="stage"></div>
+
+<script>
+/* ------------------------------------------------------------------
+   The studio's own photographs, in the shapes the site gives them.
+   `wide` is the gallery's full-width item; `size` and the indent are
+   what the feed uses.
+------------------------------------------------------------------ */
+var SHOTS = [
+  { file: "box",          title: "Box",                size: "medium" },
+  { file: "many-boxes",   title: "Many boxes",         size: "small"  },
+  { file: "column-kilo",  title: "Column for a kilo",  size: "medium" },
+  { file: "work-2-3",     title: "Column",             size: "large"  },
+  { file: "box-2",        title: "Box, held",          size: "small"  },
+  { file: "beam",         title: "Beam",  wide: true,  size: "large"  }
+];
+
+/* The feed's own indent pattern, from shared.js — the amount of the
+   leftover width each card is pushed across by. */
+var INDENT = [0.04, 0.88, 0.30, 0.96, 0.54, 0.74];
+var SIZE_PCT = { large: 72, medium: 58, small: 46 };
+
+var TREATMENTS = [
+  { cls: "t-flat", name: "What the site does now",
+    note: "One flat page colour behind every photo — plus the gallery's faint <code>--surface</code> plate. The five backdrops are all different, so each photo reads as a rectangle pasted onto the page, and side by side in the grid they argue with each other as much as with the page." },
+  { cls: "t-plate", name: "Flat plate of the photo's own colour",
+    note: "Each cell takes the colour sampled from its own photo's edge. The seam round each photo disappears — and the grid turns into a patchwork of five different papers. The problem moves rather than goes." },
+  { cls: "t-ramp", name: "Ramp — page at the rim, the photo's colour at the photo",
+    note: "What you asked for: the background changes gradually toward the image. The photo's edge colour is held underneath it and travels out to the page colour at the cell's rim. No seam, and from a distance the page still reads as one colour. Needs the plate margin above 0 to have room to happen." },
+  { cls: "t-bleed", name: "Bleed — the photo blurred behind itself",
+    note: "A scaled, blurred copy of the photo sits behind it and fades out. It follows the picture exactly, so a backdrop that is itself a gradient still matches. Busier than the ramp, and on the concrete shot it drags the studio floor out into the page." },
+  { cls: "t-feather", name: "Feather — the photo's own edges dissolve",
+    note: "Flat page, but the photo's rectangle is masked away at its edges so it melts out instead of stopping. Lovely where the backdrop is plain and near the page colour; on the concrete shot it only makes a soft-edged rectangle of concrete." },
+  { cls: "t-both", name: "Feather over ramp",
+    note: "<span class=\"verdict\">The one I would take.</span> The ramp carries the page to the photo's own colour, and the feather removes whatever edge is left. Even the concrete shot lands without a boundary, and the five cells stop competing because each one's colour is already most of the way back to the page by the time it meets its neighbour's gap." },
+  { cls: "t-harm", name: "Harmonise — move the photos, not the page",
+    note: "The other direction entirely: the page colour is blended over each photo in colour-only mode, so lightness and detail survive but the five backdrops converge on one hue. It fixes the row's disagreement outright — at the cost of the plywood's warmth, which may be the thing worth keeping." },
+  { cls: "t-comp", name: "Complement — the opposite hue, held low",
+    note: "The picture's dominant hue turned 180° and dropped to a third of the plate's chroma. The honest answer about complementary colour here: at any real strength it is unusable behind work photographs — a cool grey model on a peach plate. Held this low it is a faint lift that makes the object read warmer than its ground, which is the only use complement has in this job." },
+  { cls: "t-halo", name: "Halo — a soft spill, no plate",
+    note: "The page stays flat; a blurred glow of the photo's hue spills past its edges with no boundary of its own. The lightest touch of the lot, and the only one that still behaves when a card sits beside a paragraph of text rather than in a grid." }
+];
+
+/* ------------------------------------------------------------------
+   Colour: sRGB <-> OKLab/OKLCH, so chroma and hue can be moved on
+   their own without lightness sliding along with them.
+------------------------------------------------------------------ */
+function srgbToLinear(c) { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }
+function linearToSrgb(c) { var v = c <= .0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - .055; return Math.max(0, Math.min(255, Math.round(v * 255))); }
+
+function rgbToOklab(r, g, b) {
+  var lr = srgbToLinear(r), lg = srgbToLinear(g), lb = srgbToLinear(b);
+  var l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  var m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  var s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return {
+    L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    a: 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    b: 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+  };
+}
+function oklabToRgb(L, a, bb) {
+  var l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * bb, 3);
+  var m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * bb, 3);
+  var s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * bb, 3);
+  return [
+    linearToSrgb( 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+  ];
+}
+function toLch(r, g, b) {
+  var o = rgbToOklab(r, g, b);
+  return { L: o.L, C: Math.sqrt(o.a * o.a + o.b * o.b), h: Math.atan2(o.b, o.a) };
+}
+function fromLch(L, C, h) {
+  var rgb = oklabToRgb(L, C * Math.cos(h), C * Math.sin(h));
+  return "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")";
+}
+
+/* ------------------------------------------------------------------
+   Sampling. Not the average of the whole frame — that is the object
+   and its backdrop stirred together, and it comes out mud. What a
+   plate needs is the colour the photo is *bordered* by, so this reads
+   a frame around the rim and takes a trimmed mean of it: the darkest
+   and lightest sixth are dropped, which discards a corner of the
+   object that happens to touch the edge without discarding the
+   backdrop. Averaged in linear light, not in sRGB, or two greys
+   average to a third that is darker than both.
+------------------------------------------------------------------ */
+function sampleEdge(img) {
+  var N = 48;
+  var cv = document.createElement("canvas");
+  cv.width = N; cv.height = N;
+  var ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, N, N);
+  var px = ctx.getImageData(0, 0, N, N).data;
+  var band = Math.max(2, Math.round(N * .10));
+  var list = [];
+  for (var y = 0; y < N; y++) {
+    for (var x = 0; x < N; x++) {
+      if (!(x < band || y < band || x >= N - band || y >= N - band)) continue;
+      var i = (y * N + x) * 4;
+      if (px[i + 3] < 128) continue;        // a cut-out's nothing is not a colour
+      var r = px[i], g = px[i + 1], b = px[i + 2];
+      list.push({ r: r, g: g, b: b, lum: .2126 * r + .7152 * g + .0722 * b });
+    }
+  }
+  if (!list.length) return null;
+  list.sort(function (p, q) { return p.lum - q.lum; });
+  var lo = Math.floor(list.length / 6), hi = Math.ceil(list.length * 5 / 6);
+  var r = 0, g = 0, b = 0, n = 0;
+  for (var k = lo; k < hi; k++) {
+    r += srgbToLinear(list[k].r); g += srgbToLinear(list[k].g); b += srgbToLinear(list[k].b); n++;
+  }
+  return [linearToSrgb(r / n), linearToSrgb(g / n), linearToSrgb(b / n)];
+}
+
+/* The hue the picture is actually made of, for the complement: a
+   histogram over the whole frame weighted by chroma, so near-greys do
+   not win on area alone. The complement of a backdrop is just another
+   backdrop; it has to come off the work. */
+function sampleDominant(img) {
+  var N = 64;
+  var cv = document.createElement("canvas");
+  cv.width = N; cv.height = N;
+  var ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, N, N);
+  var px = ctx.getImageData(0, 0, N, N).data;
+  var bins = {};
+  for (var i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 128) continue;
+    var c = toLch(px[i], px[i + 1], px[i + 2]);
+    if (c.L < .12 || c.L > .97) continue;
+    var key = Math.round(c.h * 12);
+    var w = c.C;
+    var e = bins[key] || (bins[key] = { w: 0, L: 0, C: 0, x: 0, y: 0 });
+    e.w += w; e.L += c.L * w; e.C += c.C * w;
+    e.x += Math.cos(c.h) * w; e.y += Math.sin(c.h) * w;
+  }
+  var best = null;
+  for (var k in bins) if (!best || bins[k].w > best.w) best = bins[k];
+  if (!best || best.w === 0) return null;
+  return { L: best.L / best.w, C: best.C / best.w, h: Math.atan2(best.y, best.x) };
+}
+
+/* ------------------------------------------------------------------
+   Build: every treatment gets both layouts, and the toggle shows one.
+------------------------------------------------------------------ */
+var stage = document.getElementById("stage");
+var cards = [];
+
+function makeShot(s, cls) {
+  var bleed = document.createElement("img");
+  bleed.className = "bleed"; bleed.alt = "";
+  bleed.src = "../assets/img/" + s.file + "-medium.webp";
+
+  var wrap = document.createElement("span");
+  wrap.className = "shotwrap";
+  var shot = document.createElement("img");
+  shot.className = "shot";
+  shot.alt = s.title;
+  shot.src = "../assets/img/" + s.file + "-medium.webp";
+  wrap.appendChild(shot);
+
+  return { bleed: bleed, wrap: wrap, shot: shot };
+}
+
+TREATMENTS.forEach(function (t, ti) {
+  var sec = document.createElement("section");
+  sec.className = t.cls;
+  var head = document.createElement("header");
+  head.innerHTML = '<h2><span class="n">' + String(ti).padStart(2, "0") + '</span>' + t.name +
+                   '</h2><p>' + t.note + '</p>';
+  sec.appendChild(head);
+
+  /* A — the gallery grid, in the site's own markup. */
+  var grid = document.createElement("div");
+  grid.className = "project-gallery";
+  SHOTS.forEach(function (s) {
+    var fig = document.createElement("figure");
+    fig.className = "gallery-item plate" + (s.wide ? " wide" : "");
+    var p = makeShot(s);
+    fig.appendChild(p.bleed);
+    fig.appendChild(p.wrap);
+    grid.appendChild(fig);
+    cards.push({ file: s.file, el: fig, img: p.shot });
+  });
+  sec.appendChild(grid);
+
+  /* B — the staggered feed, in the site's own markup. */
+  var feed = document.createElement("div");
+  feed.className = "works-feed";
+  SHOTS.forEach(function (s, i) {
+    var entry = document.createElement("article");
+    entry.className = "work-entry";
+    entry.dataset.size = s.size;
+    entry.style.setProperty("--indent",
+      ((100 - SIZE_PCT[s.size]) * INDENT[i % INDENT.length]).toFixed(1) + "%");
+
+    var card = document.createElement("div");
+    card.className = "work-card";
+    var visual = document.createElement("div");
+    visual.className = "work-visual plate";
+    var p = makeShot(s);
+    visual.appendChild(p.bleed);
+    visual.appendChild(p.wrap);
+
+    var cap = document.createElement("div");
+    cap.className = "work-caption";
+    cap.textContent = s.title;
+
+    card.appendChild(visual);
+    card.appendChild(cap);
+    entry.appendChild(card);
+    feed.appendChild(entry);
+    cards.push({ file: s.file, el: visual, img: p.shot });
+  });
+  sec.appendChild(feed);
+
+  stage.appendChild(sec);
+});
+
+/* ------------------------------------------------------------------
+   One read per photograph, shared by every copy of it, then re-mixed
+   whenever a control moves. The sampled colour is never used raw: hue
+   comes from the photo, lightness is held some distance back toward
+   the page. That distance is the "match" slider, and it is the whole
+   argument — at 1 the seam is gone and the plate is a second colour on
+   the page; at 0 nothing has changed.
+------------------------------------------------------------------ */
+var read = {};
+
+function pageLch() {
+  var m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(document.body).backgroundColor);
+  var n = m ? m[1].split(",").map(parseFloat) : [241, 240, 240];
+  return toLch(n[0], n[1], n[2]);
+}
+
+function mix() {
+  var match = +document.getElementById("match").value / 100;
+  var k = +document.getElementById("chroma").value / 100;
+  var harm = +document.getElementById("harm").value / 100;
+  var pad = +document.getElementById("pad").value;
+  var page = pageLch();
+  document.documentElement.style.setProperty("--harm", harm.toFixed(2));
+  document.documentElement.style.setProperty("--plate-pad", pad + "%");
+
+  cards.forEach(function (c) {
+    var r = read[c.file];
+    if (!r) return;
+
+    // The colour the plate wears directly under the photo.
+    var nearL = page.L + (r.edge.L - page.L) * match;
+    var nearC = Math.min(r.edge.C * k, .085);
+    c.el.style.setProperty("--edge-near", fromLch(nearL, nearC, r.edge.h));
+
+    /* The ramp's softness has to be a length, and it has to be a
+       length in proportion to the cell: 24px of blur is a wide, gentle
+       ramp on a 200px thumbnail and a hard edge on a 640px card. */
+    var w = c.el.clientWidth || 300;
+    c.el.style.setProperty("--ramp-blur", Math.round(w * pad / 100 * 0.6) + "px");
+
+    // The same hue held far closer to the page: a tint, not a colour.
+    // The halo spills this one, where a full plate would read as a
+    // second rectangle.
+    var tintL = page.L + (r.edge.L - page.L) * match * .35;
+    var tintC = Math.min(r.edge.C * k * .6, .04);
+    c.el.style.setProperty("--edge", fromLch(tintL, tintC, r.edge.h));
+
+    // The complement, off the work's dominant hue, held to a third of
+    // the plate's chroma — the opposite hue shouts at a strength the
+    // matching hue is still a whisper at.
+    if (r.dom) {
+      var cL = page.L + (r.edge.L - page.L) * match * .5;
+      var cC = Math.min(r.dom.C * k * .35, .03);
+      c.el.style.setProperty("--comp", fromLch(cL, cC, r.dom.h + Math.PI));
+    }
+  });
+}
+
+function readAll() {
+  var pending = cards.length;
+  cards.forEach(function (c) {
+    function done() {
+      if (!read[c.file]) {
+        try {
+          var e = sampleEdge(c.img);
+          if (e) read[c.file] = { edge: toLch(e[0], e[1], e[2]), dom: sampleDominant(c.img) };
+        } catch (err) { /* a photo the canvas will not hand back: leave the page flat */ }
+      }
+      if (--pending === 0) mix();
+    }
+    if (c.img.complete && c.img.naturalWidth) done();
+    else { c.img.addEventListener("load", done); c.img.addEventListener("error", done); }
+  });
+}
+
+/* ---- controls ---- */
+var layoutBtn = document.getElementById("layout");
+layoutBtn.addEventListener("click", function () {
+  var grid = document.body.dataset.layout === "grid";
+  document.body.dataset.layout = grid ? "feed" : "grid";
+  layoutBtn.textContent = "Layout: " + (grid ? "feed" : "grid");
+  layoutBtn.setAttribute("aria-pressed", grid ? "true" : "false");
+  // Cell widths just changed, and the ramp's blur is measured off them.
+  requestAnimationFrame(mix);
+});
+window.addEventListener("resize", function () { requestAnimationFrame(mix); });
+document.getElementById("theme").addEventListener("click", function () {
+  var d = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", d ? "light" : "dark");
+  requestAnimationFrame(mix);
+});
+["match", "chroma", "pad", "harm"].forEach(function (id) {
+  var el = document.getElementById(id);
+  el.addEventListener("input", function () {
+    document.getElementById(id + "v").textContent = el.value;
+    mix();
+  });
+});
+
+readAll();
+</script>
+</body>
+</html>
