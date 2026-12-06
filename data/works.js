@@ -129,6 +129,11 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/bottle-fifo-3-medium.webp",
             "w": 600,
             "h": 450,
+            "crop": {
+              "ratio": 0.75,
+              "x": 50,
+              "y": 50
+            },
             "full": "assets/img/bottle-fifo-3-full.webp"
           },
           {
@@ -467,6 +472,11 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/milo-study-3-medium.webp",
                       "w": 600,
                       "h": 894,
+                      "crop": {
+                        "ratio": 0.751,
+                        "x": 50,
+                        "y": 50
+                      },
                       "full": "assets/img/milo-study-3-full.webp"
                     }
                   ]
@@ -502,6 +512,11 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/relief-study-3-medium.webp",
                       "w": 600,
                       "h": 600,
+                      "crop": {
+                        "ratio": 0.75,
+                        "x": 50,
+                        "y": 50
+                      },
                       "full": "assets/img/relief-study-3-full.webp"
                     },
                     {
