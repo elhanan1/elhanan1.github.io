@@ -1,7 +1,16 @@
 /* ---------------------------------------------------------------------
-   Design tokens. Swap fonts / colors here to restyle the whole site.
+   Design tokens. Swap colours here to restyle the whole site.
+
+   The face itself is asked for in each page's <head>, not here. An
+   @import is the slowest way to ask: the browser has to download this
+   stylesheet, parse it, and only then discover the font's own
+   stylesheet, which it must download before it can discover the font
+   file — three round trips end to end, with the text waiting through
+   all of them. From the <head> the first two happen alongside this
+   file rather than after it, and the preconnect beside them opens the
+   connection to Google's file server before anything has asked it for
+   anything. Changing the face means changing that <link> too.
    ------------------------------------------------------------------- */
-@import url('https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&display=swap');
 
 :root {
   --bg: #f1f0f0;
@@ -31,8 +40,12 @@
   --dur-swipe: .55s;
 
   --page-pad: 7vw;
-  /* How far up the hover preview comes. Short of 1 on purpose: the photo
-     is a hint of the work, and the drawn line stays the thing you read. */
+  /* How far up the photograph behind a sketch comes. Short of 1 on
+     purpose: the photo is a hint of the work and the drawn line stays
+     the thing you read. Under a pointer it rests at nothing until the
+     card is hovered; on a touch screen, where there is no hover, it
+     sits here the whole time. A work with no sketch ignores all of
+     this and shows its photograph outright. */
   --preview-dim: .50;
   color-scheme: light;
 }
@@ -88,11 +101,16 @@
 }
 
 /* Clicking a work morphs the named pieces of its card into their places
-   on the project page (view-transition-name="work-<id>" and the three
-   "work-title/meta/blurb-<id>" lines, set in shared.js): the photo grows
-   into the hero, and the lines of text under the sketch travel up to the
-   header. They take the long way on purpose — at half a second the trip
-   was over before the eye had found what was moving, so the whole thing
+   on the project page: the photo grows into the hero, and the lines of
+   text under the sketch travel up to the header. The four names are
+   lift-visual, lift-title, lift-meta and lift-blurb, and shared.js
+   hangs them on whichever card is being opened — fixed names rather
+   than one per work, because a rule per work cannot be written here
+   ahead of time, and the pairs that had no rule of their own got the
+   browser's default crossfade instead.
+
+   They take the long way on purpose — at half a second the trip was
+   over before the eye had found what was moving, so the whole thing
    read as a flicker rather than as the card's own text and photo being
    carried to a new place. */
 ::view-transition-group(*) {
@@ -410,14 +428,6 @@ a {
 ul { margin: 0; padding: 0; list-style: none; }
 
 ::selection { background: var(--fg); color: var(--bg); }
-
-.visually-hidden {
-  position: absolute;
-  width: 1px; height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* ---------------------------------------------------------------------
    Logo mark, on the opposite (left) side from the menu/dot on
@@ -959,16 +969,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .work-visual .work-cue.on-dark path { stroke: #fff; }
 .work-visual .work-cue.on-light path { stroke: #14130f; }
 
-html[data-settling] .work-visual .sketch-svg,
-html[data-settling] .work-visual .work-cue {
-  opacity: 0;
-  transition: none;
-  /* A running animation outranks a plain declaration, so the pulse
-     below has to be called off here as well — otherwise the arrow
-     carries on beating over a photo that is mid-flight. */
-  animation: none;
-}
-
 /* The photo is a link and the card has no chrome to say so, so an
    arrow reaches into its bottom corner. */
 .work-visual .work-cue {
@@ -1170,6 +1170,18 @@ html[data-settling] .work-visual .work-cue {
     opacity: 1;
     transform: none;
   }
+}
+
+/* And both of them off altogether while a photograph is travelling to
+   or from a work's own page: the line and the arrow belong to the
+   card, not to the picture in flight. Last of the arrow's rules, after
+   every one it has to beat — a running animation outranks a plain
+   declaration, so the pulse above has to be called off by name. */
+html[data-settling] .work-visual .sketch-svg,
+html[data-settling] .work-visual .work-cue {
+  opacity: 0;
+  transition: none;
+  animation: none;
 }
 
 /* A work with no line drawn for it yet. The photo is normally a hint
@@ -1616,9 +1628,6 @@ html[data-settling] .work-visual .work-cue {
 }
 
 /* ---------------------------------------------------------------------
-   About page
-   ------------------------------------------------------------------- */
-/* ---------------------------------------------------------------------
    Studies: the index of years and courses, and the header a course's
    own page carries above its feed.
    ------------------------------------------------------------------- */
@@ -1787,6 +1796,9 @@ html[data-settling] .work-visual .work-cue {
   .course-header { padding-top: 8rem; }
 }
 
+/* ---------------------------------------------------------------------
+   About page
+   ------------------------------------------------------------------- */
 .about-main {
   padding: 10rem var(--page-pad) 8rem;
   /* The measure, in characters rather than ems. A monospace fits barely
@@ -1820,7 +1832,7 @@ html[data-settling] .work-visual .work-cue {
   margin-bottom: 2.6rem;
 }
 
-.about-links a, .about-links .static-row {
+.about-links a {
   display: flex;
   justify-content: space-between;
   align-items: center;

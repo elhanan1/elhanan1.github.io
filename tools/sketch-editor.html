@@ -627,11 +627,15 @@
     pointCountEl.textContent = String(points.length);
     pathLengthEl.textContent = Math.round(len);
 
+    /* The box and the line, and nothing else. It used to write an
+       `entry` and an `exit` as well — the first and last point of the
+       line, for a thread between one work and the next that was never
+       built. They are the two ends of `path`, so they were the same
+       numbers twice; the dots above still mark them on the canvas,
+       where they are worth seeing while you draw. */
     output.value =
       "sketch: {\n" +
       '  viewBox: "0 0 400 ' + stageH + '",\n' +
-      "  entry: [" + round1(first.x) + ", " + round1(first.y) + "],\n" +
-      "  exit: [" + round1(last.x) + ", " + round1(last.y) + "],\n" +
       '  path: "' + fullPath + '"\n' +
       "}";
   }
@@ -849,6 +853,33 @@
 
     var first = null;
 
+    /* Every work written out in full, by id. A run of works in the
+       content file holds either whole works or the id of one written
+       somewhere else, so a course can show a work from Selected works
+       and the other way round — see buildIndex in shared.js, which this
+       is the small half of. Without it a course that points at a work
+       by id put a row of blanks in this menu. */
+    var byId = {};
+    function note(list) {
+      (list || []).forEach(function (entry) {
+        if (entry && typeof entry === "object" && !entry.ref && entry.id) {
+          byId[entry.id] = entry;
+        }
+      });
+    }
+    note(data.works);
+    ((data.studies && data.studies.years) || []).forEach(function (year) {
+      (year.courses || []).forEach(function (course) { note(course.works); });
+    });
+
+    function resolve(list) {
+      return (list || []).map(function (entry) {
+        if (typeof entry === "string") return byId[entry];
+        if (entry && entry.ref) return byId[entry.ref];
+        return entry;
+      }).filter(Boolean);
+    }
+
     function addOption(group, label, src) {
       if (!src) return;
       var o = document.createElement("option");
@@ -873,21 +904,31 @@
       });
     }
 
-    function addGroup(label, works) {
-      if (!works || !works.length) return;
+    /* A work written inside a course and also shown on the front page
+       is one work, and it is drawn once: the second group it appears in
+       would only be the same entry again. */
+    var listed = {};
+
+    function addGroup(label, list) {
+      var works = resolve(list).filter(function (w) {
+        if (listed[w.id]) return false;
+        listed[w.id] = true;
+        return true;
+      });
+      if (!works.length) return;
       var g = document.createElement("optgroup");
       g.label = label;
       works.forEach(function (w) { addWork(g, w); });
       if (g.children.length) workSelect.appendChild(g);
     }
 
-    addGroup("Selected works", data.works || []);
+    addGroup("Selected works", data.works);
 
     var years = (data.studies && data.studies.years) || [];
     years.forEach(function (year) {
       (year.courses || []).forEach(function (course) {
         var name = course.short || course.title || "Course";
-        addGroup((year.title ? year.title + " \u00b7 " : "") + name, course.works || []);
+        addGroup((year.title ? year.title + " \u00b7 " : "") + name, course.works);
       });
     });
 

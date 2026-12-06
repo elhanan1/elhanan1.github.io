@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """
-Generate the two image sizes used by the portfolio from your original
-photos.
+Generate the two image sizes the portfolio uses, from your originals.
 
-Drop your original images into assets/originals/ (any name, e.g.
-lamp.jpg, lamp-2.jpg, lamp-3.jpg for gallery variants) and run:
+Drop your original images into assets/originals/ (named after the work,
+e.g. lamp.jpg, then lamp-2.jpg, lamp-3.jpg for gallery images) and run:
 
     python3 scripts/generate-images.py
 
-For each originals/<name>.<ext> it creates:
-  - assets/img/<name>-medium.webp   ~600px wide, used in galleries and
-                                     the home-page hover preview
-  - assets/img/<name>-full.jpg      ~1600px wide, used on the project page
+For each originals/<name>.<ext> it writes:
+  - assets/img/<name>-medium.webp   600px wide, the feed cards and galleries
+  - assets/img/<name>-full.jpg      1600px wide, the project page
+                                    (.webp instead for a cut-out, which has
+                                     transparency a JPEG cannot hold)
+A GIF is copied across untouched, animation intact.
+
+It then prints, for every image, the block data/works.js wants — paths
+and the medium's pixel size, which is the shape the page holds open
+while the photo loads. Paste it into the work's `images`, or into a
+gallery item. The studio (admin.html) writes exactly the same files and
+the same fields; this is the same job done from a terminal.
 
 Requires Pillow:  pip3 install Pillow
 """
+import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -28,12 +37,16 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "assets" / "originals"
 OUT_DIR = ROOT / "assets" / "img"
 
+# The same two widths as MEDIUM_WIDTH / FULL_WIDTH in admin.html and in
+# shared.js, which is where the browser is told what each file is worth.
+# Change one and change all three.
 MEDIUM_WIDTH = 600
 FULL_WIDTH = 1600
 MEDIUM_QUALITY = 78
 FULL_QUALITY = 85
 
-VALID_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+STILL_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+COPIED_EXT = {".gif"}
 
 
 def resize_to_width(img, width):
@@ -63,7 +76,8 @@ def load_source(path):
     return img.convert("RGB")
 
 
-def process_one(path):
+def process_still(path):
+    """Returns the `images` block for one photograph."""
     name = path.stem
     img = load_source(path)
     transparent = img.mode == "RGBA"
@@ -81,9 +95,31 @@ def process_one(path):
         full_path = OUT_DIR / f"{name}-full.jpg"
         full.save(full_path, "JPEG", quality=FULL_QUALITY)
 
-    print(f"{name}:")
-    print(f"  medium -> {medium_path.relative_to(ROOT)}  ({medium.width}x{medium.height})")
-    print(f"  full   -> {full_path.relative_to(ROOT)}  ({full.width}x{full.height})")
+    block = {
+        "medium": str(medium_path.relative_to(ROOT)),
+        "full": str(full_path.relative_to(ROOT)),
+        "w": medium.width,
+        "h": medium.height,
+    }
+    if transparent:
+        block["cutout"] = True
+    return block, [medium_path, full_path]
+
+
+def process_copied(path):
+    """An animated GIF: one file at one size, re-encoding would flatten it."""
+    name = path.stem
+    out = OUT_DIR / f"{name}{path.suffix.lower()}"
+    if path.resolve() != out.resolve():
+        shutil.copyfile(path, out)
+    with Image.open(out) as img:
+        w, h = img.size
+    return {
+        "medium": str(out.relative_to(ROOT)),
+        "full": str(out.relative_to(ROOT)),
+        "w": w,
+        "h": h,
+    }, [out]
 
 
 def main():
@@ -91,18 +127,32 @@ def main():
         print(f"No originals folder found at {SRC_DIR}")
         sys.exit(1)
 
-    sources = sorted(p for p in SRC_DIR.iterdir() if p.suffix.lower() in VALID_EXT)
+    sources = sorted(
+        p for p in SRC_DIR.iterdir()
+        if p.suffix.lower() in STILL_EXT | COPIED_EXT
+    )
     if not sources:
         print(f"No images found in {SRC_DIR}. Drop your photos there and re-run.")
         sys.exit(0)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    blocks = {}
     for path in sources:
-        process_one(path)
+        if path.suffix.lower() in COPIED_EXT:
+            block, written = process_copied(path)
+        else:
+            block, written = process_still(path)
+        blocks[path.stem] = block
+        for out in written:
+            size = out.stat().st_size / 1024
+            print(f"  {out.relative_to(ROOT)}  ({size:.0f} KB)")
 
-    print(f"\nPoint each work's images.medium / images.full (and gallery items) "
-          f"at the generated files in data/works.js.")
+    print("\nFor data/works.js — a work's `images`, or a gallery item:\n")
+    for name, block in blocks.items():
+        print(f"  // {name}")
+        print("  " + json.dumps(block, indent=2).replace("\n", "\n  "))
+        print()
 
 
 if __name__ == "__main__":

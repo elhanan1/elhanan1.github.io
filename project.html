@@ -4,44 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Project — elhanan itzkovich</title>
+  <meta name="description" content="A project by elhanan itzkovich, industrial design student." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&amp;display=swap" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-page="project">
 
-  <nav class="site-nav" aria-label="Primary">
-    <a class="menu-logo" href="index.html" aria-label="elhanan itzkovich — home">
-      <svg viewBox="10 6 114 86" aria-hidden="true" focusable="false">
-        <g fill="none" stroke="var(--fg)" stroke-width="12">
-          <path d="M22 18 L78 82"/>
-          <path d="M78 18 L78 36 Q78 50 60 56"/>
-          <path d="M22 82 L22 64 Q22 50 40 44"/>
-        </g>
-        <g fill="none" stroke="var(--bg)" stroke-width="22" transform="translate(36,0)">
-          <path d="M22 18 L78 82"/>
-          <path d="M78 18 L78 36 Q78 50 60 56"/>
-          <path d="M22 82 L22 64 Q22 50 40 44"/>
-        </g>
-        <g fill="none" stroke="var(--fg)" stroke-width="12" transform="translate(36,0)">
-          <path d="M22 18 L78 82"/>
-          <path d="M78 18 L78 36 Q78 50 60 56"/>
-          <path d="M22 82 L22 64 Q22 50 40 44"/>
-        </g>
-      </svg>
-    </a>
-    <div class="nav-controls">
-      <!-- The ground the open menu reads against on a narrow screen,
-           where a work's photo and its text run the full width and pass
-           right under the words. It grows out of the dot, centred on the
-           middle of the menu's own text, and runs off the corner. -->
-      <span class="menu-disc" aria-hidden="true"></span>
-      <div class="menu-row">
-        <a href="index.html#work" data-nav="work">Selected works</a>
-        <a href="studies.html" data-nav="studies">Studies</a>
-        <a href="about.html" data-nav="about">About</a>
-      </div>
-      <button class="dot" aria-label="Open menu" type="button"></button>
-    </div>
-  </nav>
+  <!-- Filled in by shared.js: the logo, the menu and the dot are
+       the same on every page. -->
+  <nav class="site-nav" aria-label="Primary"></nav>
 
   <div id="project-root">
     <header class="project-header">
@@ -81,12 +54,11 @@
   </div>
 
   <footer class="site-footer">
-    <span>&copy; <span id="year"></span> elhanan itzkovich</span>
+    <span id="copyright"></span>
     <a href="index.html#work">Back to selected works</a>
   </footer>
 
   <script src="data/works.js"></script>
   <script src="shared.js"></script>
-  <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 </html>

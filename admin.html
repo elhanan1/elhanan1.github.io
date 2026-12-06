@@ -592,13 +592,33 @@ function hasAlpha(canvas) {
   return false;
 }
 
-/* One photo in, the site's two sizes out, named as the Python script
-   names them: <name>-medium.webp at 600px for the cards, and
-   <name>-full.jpg at 1600px for the project page — .webp instead when
-   the photo is a cut-out, which has transparency a JPEG cannot hold.
-   The original goes to assets/originals/, so the folder stays the
-   record of what the site was built from. A GIF is left exactly as it
-   is: it is animated, and re-encoding it would flatten it.
+/* The smallest honest file for one canvas. WebP first, since it is what
+   the site is built around; a browser that cannot write it hands back
+   PNG instead, and a 600px PNG photograph is some seventy times the
+   size. So where there is no transparency to keep, JPEG is tried as
+   well and the smaller of the two wins. A cut-out has to keep its alpha,
+   so it takes WebP or PNG and nothing else. */
+function encodeCanvas(canvas, keepAlpha, quality) {
+  return canvasToBase64(canvas, "image/webp", quality).then(function (webp) {
+    if (webp.type === "image/webp" || keepAlpha) return webp;
+    return canvasToBase64(canvas, "image/jpeg", quality).then(function (jpeg) {
+      return jpeg.bytes < webp.bytes ? jpeg : webp;
+    }, function () { return webp; });
+  });
+}
+
+/* One photo in, the site's two sizes out, named the way
+   scripts/generate-images.py names them: <name>-medium at 600px for the
+   cards and <name>-full at 1600px for the project page. The extension
+   is whatever the browser actually encoded (see extFor) rather than
+   whatever we hoped for — normally .webp and .jpg, .webp for a cut-out's
+   large size, since a JPEG cannot hold transparency.
+
+   The original goes to assets/originals/, so that folder stays the
+   record of what the site was built from. A GIF is passed through
+   exactly as it is, original included: it is animated, and re-encoding
+   it would flatten it.
+
    Returns the piece of content a work's `images` field wants. */
 function processPhoto(file, name) {
   var ext = (file.name.match(/\.[a-z0-9]+$/i) || [".jpg"])[0].toLowerCase();
@@ -611,6 +631,7 @@ function processPhoto(file, name) {
       var bitmap = both[0], read = both[1];
       var path = "assets/img/" + name + ".gif";
       stage(path, read);
+      stage("assets/originals/" + name + ".gif", read);
       return { medium: path, full: path, w: bitmap.width, h: bitmap.height };
     });
   }
@@ -620,22 +641,24 @@ function processPhoto(file, name) {
     var fullCanvas = drawTo(bitmap, FULL_WIDTH);
     var cutOut = /\.(png|webp)$/.test(ext) && hasAlpha(mediumCanvas);
     return Promise.all([
-      canvasToBase64(mediumCanvas, "image/webp", MEDIUM_QUALITY),
-      canvasToBase64(fullCanvas, cutOut ? "image/webp" : "image/jpeg", FULL_QUALITY),
+      encodeCanvas(mediumCanvas, cutOut, MEDIUM_QUALITY),
+      encodeCanvas(fullCanvas, cutOut, FULL_QUALITY),
       fileToBase64(file)
     ]).then(function (out) {
       var medium = out[0], full = out[1], original = out[2];
-      var mediumPath = "assets/img/" + name + "-medium.webp";
-      var fullPath = "assets/img/" + name + "-full." + (cutOut ? "webp" : "jpg");
+      var mediumPath = "assets/img/" + name + "-medium." + medium.ext;
+      var fullPath = "assets/img/" + name + "-full." + full.ext;
       stage(mediumPath, medium);
       stage(fullPath, full);
       stage("assets/originals/" + name + ext, original);
-      return {
+      var images = {
         medium: mediumPath,
         full: fullPath,
         w: mediumCanvas.width,
         h: mediumCanvas.height
       };
+      if (cutOut) images.cutout = true;
+      return images;
     });
   });
 }
@@ -1259,7 +1282,7 @@ function photoBlock(work) {
 function sketchBlock(work) {
   var paste = h("textarea", {
     rows: 4,
-    placeholder: 'sketch: {\n  viewBox: "0 0 400 400",\n  entry: [200, 0],\n  …\n}'
+    placeholder: 'sketch: {\n  viewBox: "0 0 400 400",\n  path: "M200,0 …"\n}'
   });
 
   function take() {
@@ -1268,11 +1291,13 @@ function sketchBlock(work) {
     try {
       var body = text.replace(/^\s*sketch\s*:\s*/, "").replace(/,\s*$/, "");
       var got = new Function("return (" + body + ")")();
-      if (!got || !got.path || !got.entry || !got.exit) throw new Error("no path");
+      // The line and the box it is drawn in are the whole of a sketch.
+      // This used to refuse anything without an `entry` and an `exit`
+      // as well, which nothing on the site has ever read and which are
+      // the first and last point of the path either way.
+      if (!got || !got.path) throw new Error("no path");
       work.sketch = {
         viewBox: got.viewBox || "0 0 400 400",
-        entry: got.entry,
-        exit: got.exit,
         path: got.path
       };
       paste.value = "";

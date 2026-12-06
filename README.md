@@ -26,25 +26,37 @@ static HTML/CSS/JS.
 ## File structure
 
 ```
-index.html          Home page — name, tagline, scrolling work feed
-admin.html           The studio: edit the site and publish, from the browser
+index.html           Home page — name, tagline, scrolling work feed
 project.html         Project template, loads a work by ?id= in the URL
 studies.html         The degree, year by year, each course a link
 course.html          One course's works, in the same feed as the home page
 about.html           About / contact page
+admin.html           The studio: edit the site and publish, from the browser
 style.css            All styles (design tokens at the top)
-shared.js            Nav, scroll/sketch behaviour, page rendering
+shared.js            Everything the pages do, and everything they share
 data/works.js        ALL content: your name, bio, links, and every work
 docs/CONTENT.md      What every field means, and how the studio works
 assets/originals/    Your source photos (one per work, plus -2/-3 variants)
 assets/img/          Generated medium (600px webp) + full (1600px jpg) images
-assets/video/        Optional video clips for a project's gallery
 scripts/
   generate-images.py Builds the medium/full images from your originals
 tools/
   sketch-editor.html Click-to-draw tool for making your own sketch paths
   menu-lab.html      Bench for the menu's closing move, six versions side by side
+drafts/
+  about-copy.md      Working text for the About page
+  bg-lab.html        Bench for how a photo meets the page
 ```
+
+The five pages are nearly empty files. Each one carries its `<head>`, an
+empty `<nav class="site-nav">`, the containers its own content goes in,
+and a footer; **shared.js fills in the rest** — the logo, the menu, the
+footer line, and everything on the page — reading it all from
+`data/works.js`. So the menu is written in one place, not five, and the
+name is written in one place, not six.
+
+Everything in `drafts/` and `tools/` is served by GitHub Pages along
+with the rest, so treat it as public.
 
 ## Replacing content
 
@@ -80,8 +92,9 @@ unpublished edits open; publish those first.
 
 1. Copy one of the objects in the `works` array, give it a unique `id`
    (used in the project URL, e.g. `project.html?id=lamp`).
-2. Fill in `title`, `year`, `category`, `blurb` (hover tooltip), `intro`
-   (project page intro), `process`, and `materials`.
+2. Fill in `title`, `year`, `category`, `blurb` (the line under the
+   title on its card, which travels to the top of its own page),
+   `intro` (project page intro), `process`, and `materials`.
 3. Set `size` to `"large"`, `"medium"` or `"small"` to control how wide
    that work's card is in the home-page feed.
 
@@ -106,14 +119,21 @@ home page scroll order and the Previous/Next links on the project page.
    - `assets/img/<name>-medium.webp` — 600px wide, used in project galleries
      and the home-page hover preview
    - `assets/img/<name>-full.jpg` — 1600px wide, used on the project page
-4. In `data/works.js`, point each work's `images.medium` / `images.full`
-   at the generated files (already done for the placeholder works — new
-   works just need their `id` to match the filenames).
+4. The script prints the `images` block for every file it makes —
+   paths, and the medium's pixel size — ready to paste into
+   `data/works.js`. The size matters: the page holds that shape open
+   while the photo loads, so nothing below it jumps when it arrives.
 
-Hovering a sketch on the home page shows a preview photo. It uses
-`images.preview` if you set one (any path, doesn't have to be generated —
-useful for picking a different shot than the cover image), and otherwise
-falls back to `images.medium` — the work's first/main image.
+The two widths are written in three places that have to agree:
+`MEDIUM_WIDTH` / `FULL_WIDTH` in `scripts/generate-images.py` and in
+`admin.html`, which are the two things that make the files, and the
+same pair at the top of `shared.js`, which is what the browser is told
+each file is worth so it can pick between them.
+
+Each card is its work's photograph with the drawn line over it.
+`images.preview` overrides which photo that is (any path, it doesn't
+have to be generated — useful for picking a different shot than the
+cover); leave it out and the card shows `images.medium`.
 
 Every gallery image shows in full, at its own real proportions (no
 cropping) — a 2-column grid by default, each image as wide as its column
@@ -133,24 +153,27 @@ photo that normally sits behind a drawing. That is what course work
 looks like before it has been drawn — write the `sketch` in whenever
 there is one and the line takes over.
 
-Otherwise, each work has a `sketch` object:
+Otherwise, each work has a `sketch` object, and it is two fields:
 
 ```js
 sketch: {
-  viewBox: "0 0 400 400",
-  entry: [150, 40],
-  exit: [220, 360],
+  viewBox: "0 0 400 533",
   path: "M150,40 L..."
 }
 ```
 
-`path` is a single continuous SVG path — it's drawn progressively as the
-work scrolls into view, roughly within a `400×400` box. `entry`/`exit`
-just record where the line starts/ends (its first and last point) —
-they're not used for anything on the home page right now (each sketch
-draws on its own, not connected to its neighbors), but are kept in case
-that comes back. There's no need to start at the top edge or end at the
-bottom edge, or add any padding — just draw the thing.
+`path` is a single continuous SVG path, drawn progressively as the work
+scrolls into view. `viewBox` is the box it was drawn in, and the card
+takes that shape — so draw over the photo at the photo's proportions
+and the line lands exactly where you put it. There's no need to start
+at the top edge or end at the bottom edge, or add any padding — just
+draw the thing.
+
+(Sketches used to carry an `entry` and an `exit` as well, for a thread
+tying one work to the next that was never built. They are the first and
+last point of `path`, so they were the same numbers written twice, and
+they are gone. The sketch editor still marks both ends on its canvas,
+where they are worth seeing while you draw.)
 
 #### The easy way: the built-in sketch editor
 
@@ -227,17 +250,36 @@ or update the `cv` path).
 
 ### Fonts
 
-The display font (your name, headings) and body font are set as CSS
-variables at the top of `style.css`:
+One face for the whole site, set as a CSS variable at the top of
+`style.css`:
 
 ```css
---font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
---font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+--font: 'Spline Sans Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 ```
 
-Both are loaded from Google Fonts in the `@import` at the very top of
-`style.css` — swap the font names there and in the `@import` URL to use
-something else.
+The file itself is asked for in each page's `<head>`, not in the
+stylesheet:
+
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&display=swap" />
+```
+
+That is the one thing worth duplicating across the five pages. An
+`@import` inside `style.css` — which is where it used to be — makes the
+browser download the stylesheet, parse it, discover the font's
+stylesheet, download *that*, and only then discover the font file:
+three round trips in a row with the text waiting through all of them.
+From the `<head>` the first two happen alongside `style.css`, and the
+preconnects open the connections before anything has asked for
+anything.
+
+To change the face, change the variable and the `<link>` in all five
+pages. (The next step, if the fonts ever feel slow on a phone: download
+the `.woff2` into `assets/fonts/`, write an `@font-face` in
+`style.css`, and drop the `<link>`s altogether. Then the face comes
+from your own host and there is no third party in the path at all.)
 
 ## Notes on behaviour
 
@@ -245,17 +287,21 @@ something else.
 - **Reduced motion**: if the visitor has "reduce motion" enabled, sketches
   appear fully drawn immediately and the menu animations are effectively
   instant.
-- **Mobile**: there's no hover, so each work's description sits below its
-  sketch instead of appearing in a hover tooltip.
-- The menu's **Studies** is underlined on the studies index and on
-  every course page: it is the section you are in, the same way the feed
-  underlines Selected works. A work's own page marks neither, whichever feed it
-  was opened from.
+- **Touch and pointer get different furniture, and only their own.**
+  Under a pointer the photo behind a sketch comes up on hover and a
+  chevron rests in each margin for the work next door; on a touch
+  screen the photo is simply there, the arrow in the card's corner
+  beats to say the photo is a link, and the work either side is dragged
+  in with a finger. The page builds whichever of the two it is on — the
+  swipe builds the neighbouring works in full, photographs included, so
+  a desktop visit that built it was fetching two photographs it could
+  never show.
 - The **Selected works · Studies · About** menu collapses into a small
   dot after a short scroll, and expands again on hover (desktop) or tap
-  (mobile). The menu item for the page you are on is underlined —
-  **Selected works** on the feed,
-  **About** on the about page (a work's own page marks neither).
+  (mobile). The item for the section you are in is underlined:
+  **Selected works** on the feed, **Studies** on the studies index *and
+  on every course page*, **About** on the about page. A work's own page
+  marks neither, whichever feed it was opened from.
 - **The menu has two moves, and only two.** Opening: the dot beats once
   past its own size and is gone inside a quarter second, and the row comes
   out of where it was. Closing: the row goes back into the same place and
@@ -286,11 +332,18 @@ something else.
   out of. The name is only on when the index is on the other side of
   the trip — arriving from a work, the card's own pieces are the ones
   travelling and the heading has no twin.
-- **Opening a work** is meant to feel like one continuous move: the card's
-  photo and words travel to the project page rather than being replaced by
-  it. So each work is warmed while its card is coming up the screen — its
-  page is prefetched, and the 600px `-medium.webp` copy of its cover photo
-  is fetched ahead. The project page paints that small copy first and
-  swaps in the 1600px `-full` one once it has arrived, so the photo is
-  there from the first frame instead of landing part-way through the
-  animation on a first visit.
+- **Opening a work** is meant to feel like one continuous move: the
+  card's photo and words travel to the project page rather than being
+  replaced by it. So a work's page is prefetched while its card is
+  coming up the screen, and the page then paints the 600px
+  `-medium.webp` copy first — the very file the card is already
+  showing, so it is in the browser already and there from the first
+  frame — and swaps in the 1600px `-full` one once that has arrived and
+  decoded. On a window too narrow to show more than the small copy
+  holds, the large one is never asked for at all.
+- **What the feed fetches.** The first two cards' photographs are
+  fetched outright and the rest are left to the browser's own lazy
+  loading, which starts them well before they are scrolled to. That
+  matters on a course page rather than on the front page: the whole
+  feed used to be eager, which on a course of twenty works was twenty
+  photographs at once while the first screen was still painting.

@@ -71,9 +71,23 @@ with the same names, so the two can be used side by side:
 | `assets/img/<name>-full.jpg` | 1600px | the project page |
 | `assets/originals/<name>.<ext>` | untouched | the record of what it was made from |
 
+Those two widths are written in three places that have to agree:
+`MEDIUM_WIDTH` / `FULL_WIDTH` in `scripts/generate-images.py` and in
+`admin.html`, which make the files, and the same pair at the top of
+`shared.js`, which is where the browser is told what each file is
+worth so it can pick between them.
+
 - A cut-out photo — a PNG or WebP with transparency — keeps its alpha:
   its large size is written as `-full.webp`, since a JPEG cannot hold
-  transparency.
+  transparency, and the item is marked `cutout: true` so the page puts
+  its own surface behind it.
+- The extension a file gets is whatever the browser actually encoded,
+  not whatever was asked for. A browser that cannot write WebP answers
+  a request for one with PNG and says so only in passing; the studio
+  used to take it at its word and write three-quarters of a megabyte
+  of PNG into a file called `-medium.webp`. Now the name follows the
+  bytes, and where there is no transparency to keep it tries JPEG as
+  well and keeps whichever came out smaller.
 - A GIF is committed exactly as it is, animation intact.
 - An MP4 or WebM becomes a `type: "video"` gallery item.
 - Names follow the project's id: `<id>`, then `<id>-2`, `<id>-3`, and so
@@ -125,7 +139,7 @@ in its course. It is the mirror of a course's own list, below.
 | `intro` | the opening paragraph of its own page |
 | `process` | how it was made; leave empty to leave the section out |
 | `materials` | a list of strings |
-| `images` | the cover: `{ medium, full, w, h }`, where `w`/`h` are the medium's pixel size — the page holds that shape open so nothing jumps while the photo loads |
+| `images` | the cover: `{ medium, full, w, h }`, where `w`/`h` are the medium's pixel size — the page holds that shape open so nothing jumps while the photo loads. `cutout: true` for a photo with transparency, which gets the page's own surface behind it. Leave `images` out entirely and the work's page simply has no hero |
 | `gallery` | the photos on its own page, below |
 | `sketch` | the line drawn as the card scrolls into view, below |
 
@@ -150,18 +164,25 @@ in its course. It is the mirror of a course's own list, below.
 
 ```js
 sketch: {
-  viewBox: "0 0 400 400",
-  entry: [200, 0],
-  exit: [200, 400],
+  viewBox: "0 0 400 533",
   path: "M200,0 …"
 }
 ```
 
 One continuous SVG path, drawn progressively as the work scrolls into
-view. `entry` and `exit` are where the thread between one work and the
-next is tied, so works can be reordered freely. Draw one in
+view, and the box it was drawn in. The card takes the shape of that
+box, so a line drawn over a photograph at the photograph's proportions
+lands exactly where it was put. Draw one in
 `tools/sketch-editor.html`, copy its output, and paste it into the
 studio's **Sketch** box (or into this file).
+
+There used to be an `entry` and an `exit` in here as well, recording
+where the line started and ended, for a thread between one work and
+the next. The thread was never built and nothing ever read them — and
+they are the first and last point of `path` either way, so they were
+the same numbers written twice. They are gone, and the studio no
+longer insists on them. The editor still marks both ends on its
+canvas, where they are worth seeing while you draw.
 
 The editor's **Reference** menu lists everything on the site in the
 order the site puts it in — Selected works first, then one group per

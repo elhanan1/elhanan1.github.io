@@ -9,59 +9,37 @@
   "use strict";
 
   var DATA = window.SITE_DATA;
-  var previewing = window.location.search.indexOf("preview=1") > -1;
 
   /* A work marked `draft: true` stays in the content file but is left
      out of the site: out of the home feed, out of whichever course
      holds it, and out of the Previous/Next run — so something can be
      written up over several sittings without showing half-finished.
      The studio's preview (?preview=1) keeps them in, so a draft can be
-     seen in place before it is published. */
-  if (DATA && !previewing) DATA = withoutDrafts(DATA);
+     seen in place before it is published.
 
-  function withoutDrafts(data) {
-    var hidden = {};
-    function noteDrafts(list) {
-      (list || []).forEach(function (entry) {
-        if (entry && typeof entry === "object" && entry.draft && entry.id) {
-          hidden[entry.id] = true;
-        }
-      });
-    }
-    noteDrafts(data.works);
-    ((data.studies && data.studies.years) || []).forEach(function (year) {
-      (year.courses || []).forEach(function (course) { noteDrafts(course.works); });
-    });
+     Which is to say it is a question about one work, answered while the
+     runs of works are being resolved (see buildIndex) rather than by
+     copying the whole content file first with the drafts taken out of
+     it. That copy was a second structure to keep in step with the real
+     one, and the only thing it did was drop some array entries. */
+  var showDrafts = window.location.search.indexOf("preview=1") > -1;
 
-    function kept(entry) {
-      if (typeof entry === "string") return !hidden[entry];
-      if (entry && entry.ref) return !hidden[entry.ref];
-      return !(entry && entry.draft);
-    }
-
-    var out = {};
-    Object.keys(data).forEach(function (key) { out[key] = data[key]; });
-    out.works = (data.works || []).filter(kept);
-    if (data.studies) {
-      out.studies = {};
-      Object.keys(data.studies).forEach(function (key) {
-        out.studies[key] = data.studies[key];
-      });
-      out.studies.years = ((data.studies.years) || []).map(function (year) {
-        var y = {};
-        Object.keys(year).forEach(function (key) { y[key] = year[key]; });
-        y.courses = (year.courses || []).map(function (course) {
-          var c = {};
-          Object.keys(course).forEach(function (key) { c[key] = course[key]; });
-          c.works = (course.works || []).filter(kept);
-          return c;
-        });
-        return y;
-      });
-    }
-    return out;
-  }
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* A real pointer, not a finger. `hover: hover` alone isn't enough:
+     some phones and tablets answer it yes, which is the same trap the
+     stylesheet has to dodge in its own hover rules. The whole site
+     asks this one question in one place. */
+  var finePointer =
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  /* The two widths every photograph on this site is made at. They are
+     the same two numbers in scripts/generate-images.py and in the
+     studio (admin.html), which are the two things that write the files;
+     here they are what the browser is told each file is worth, so it
+     can pick between them. Change one and change all three. */
+  var MEDIUM_WIDTH = 600;
+  var FULL_WIDTH = 1600;
 
   /* The course a run of works is being shown inside, when there is one:
      set by a course's page, and by a work opened from one. Every link
@@ -74,9 +52,98 @@
   var inCourse = null;
   var backToLabel = "selected works";
 
+  /* Read before anything asks anything of it, and after the drafts have
+     been taken out: what is indexed is what the site shows. */
+  var index = buildIndex(DATA);
+
+
+  /* The menu, the logo and the year in the footer are the same on every
+     page, so they are written once here rather than copied into each
+     one. Every page carries an empty <nav class="site-nav"> where it
+     goes and a <span id="year"> in its footer; the rest is this.
+
+     The links are the sections of the site and the one thing on the
+     page that isn't content, which is why they are a list here rather
+     than part of the content file: adding a section is a change to the
+     site, not to what is in it. `data-nav` is what initNav marks the
+     current one by. */
+  var SECTIONS = [
+    { href: "index.html#work", nav: "work", label: "Selected works" },
+    { href: "studies.html", nav: "studies", label: "Studies" },
+    { href: "about.html", nav: "about", label: "About" }
+  ];
+
+  /* The mark is two of the same letter, the second one carrying a wide
+     stroke of the page's own colour behind it so that it cuts a gap out
+     of the first where the two cross. One shape, drawn three times —
+     <use> rather than three copies of the three paths, which is what it
+     was in all five pages. Stroke and width are set on each <use> and
+     inherited into the clone, so the shape itself holds no colour. */
+  function logoSvg() {
+    var paths = '<path d="M22 18 L78 82"/>'
+      + '<path d="M78 18 L78 36 Q78 50 60 56"/>'
+      + '<path d="M22 82 L22 64 Q22 50 40 44"/>';
+    return '<svg viewBox="10 6 114 86" aria-hidden="true" focusable="false">'
+      + '<defs><g id="logo-mark" fill="none">' + paths + '</g></defs>'
+      + '<use href="#logo-mark" stroke="var(--fg)" stroke-width="12"/>'
+      + '<use href="#logo-mark" stroke="var(--bg)" stroke-width="22"'
+      + ' transform="translate(36,0)"/>'
+      + '<use href="#logo-mark" stroke="var(--fg)" stroke-width="12"'
+      + ' transform="translate(36,0)"/>'
+      + '</svg>';
+  }
+
+  function buildNav(nav) {
+    var name = (DATA && DATA.person && DATA.person.name) || "";
+    var logo = document.createElement("a");
+    logo.className = "menu-logo";
+    logo.href = "index.html";
+    logo.setAttribute("aria-label", name ? name + " — home" : "Home");
+    logo.innerHTML = logoSvg();
+
+    var controls = document.createElement("div");
+    controls.className = "nav-controls";
+
+    /* The ground the open menu reads against on a narrow screen, where a
+       work's photo and its text run the full width and pass right under
+       the words. It grows out of the dot, centred on the middle of the
+       menu's own text, and runs off the corner. */
+    var disc = document.createElement("span");
+    disc.className = "menu-disc";
+    disc.setAttribute("aria-hidden", "true");
+
+    var row = document.createElement("div");
+    row.className = "menu-row";
+    SECTIONS.forEach(function (section) {
+      var a = document.createElement("a");
+      a.href = section.href;
+      a.dataset.nav = section.nav;
+      a.textContent = section.label;
+      row.appendChild(a);
+    });
+
+    var dot = document.createElement("button");
+    dot.className = "dot";
+    dot.type = "button";
+    dot.setAttribute("aria-label", "Open menu");
+
+    controls.appendChild(disc);
+    controls.appendChild(row);
+    controls.appendChild(dot);
+    nav.appendChild(logo);
+    nav.appendChild(controls);
+  }
 
   function start() {
     initNav();
+    /* The footer's one line, which every page carries and none of them
+       spells out: the name is in the content file, and the year is
+       whatever year it is. */
+    var copyright = document.getElementById("copyright");
+    if (copyright) {
+      copyright.textContent = "© " + new Date().getFullYear()
+        + (DATA && DATA.person ? " " + DATA.person.name : "");
+    }
     // A page coming back from the back/forward cache carries whatever
     // state it was frozen with; an arming that never fired is part of
     // that, and would be spent on the wrong navigation.
@@ -119,18 +186,83 @@
     if (page === "studies") initStudies();
     if (page === "course") initCourse();
     if (page === "about") initAbout();
+
+    /* Every link that navigates within the site, in one pass, after the
+       page has built whatever it builds. It used to be five calls from
+       five places, over selectors that overlapped on the nav and the
+       footer and so ran over the same anchors two and three times; the
+       only thing that kept the menu working was that initNav happens to
+       run first and tapToOpen refuses a second handler. That order is
+       now written down rather than relied upon: the nav wires its own
+       anchors above, with the extra job they carry, and this picks up
+       everything else — whichever of these any given page has. */
+    tapLinks(".site-nav a, .site-footer a, .back-link,"
+      + " .project-nav a, .course-links a");
   }
 
-  /* As early as possible rather than on DOMContentLoaded: a page can get
-     its first render — and with it the view transition's snapshot of
-     this document — before the parser reaches the end of the body, and a
-     feed that doesn't exist yet has nothing to hand the incoming text
-     back to. This script tag sits after the feed's container, so the
-     markup it needs is already there. */
-  if (document.body) {
-    start();
-  } else {
-    document.addEventListener("DOMContentLoaded", start);
+  /* -------------------------------------------------------------------
+     One scroll, one frame.
+
+     Four things on this site follow the scroll: the menu collapsing,
+     the name's letters lifting away, every sketch drawing itself, and
+     a work's floating way back. Each had grown its own scroll listener
+     and its own requestAnimationFrame gate, which on the home page
+     meant three separate frames' work — and each of them starts by
+     measuring something, so the browser was asked to settle the layout
+     three times over to answer three questions about the same scroll
+     position.
+
+     So they share one listener and one frame. Each job is handed the
+     scroll position, already read, and they run back to back inside a
+     single frame: the measurements fall together and the layout is
+     settled once.
+     ----------------------------------------------------------------- */
+  var scrollJobs = [];
+  var resizeJobs = [];
+  var framePending = false;
+
+  /* `run` is called with the current scroll position, on the frame
+     after a scroll — and once now, so a page that opens part-way down
+     is right from the start. */
+  function eachScroll(run) {
+    if (!scrollJobs.length) {
+      window.addEventListener("scroll", queueFrame, { passive: true });
+    }
+    scrollJobs.push(run);
+    run(window.scrollY || window.pageYOffset || 0);
+  }
+
+  /* Anything that has to be measured again when the window changes
+     size. Card widths are responsive and almost every measurement here
+     moves with them, so these run first and the scroll jobs follow in
+     the same frame. */
+  function eachResize(run) {
+    if (!resizeJobs.length) {
+      window.addEventListener("resize", queueFrame, { passive: true });
+      window.addEventListener("orientationchange", queueFrame);
+    }
+    resizeJobs.push(run);
+  }
+
+  function queueFrame(e) {
+    if (e && (e.type === "resize" || e.type === "orientationchange")) {
+      measurePending = true;
+    }
+    if (framePending) return;
+    framePending = true;
+    window.requestAnimationFrame(runFrame);
+  }
+
+  var measurePending = false;
+
+  function runFrame() {
+    framePending = false;
+    if (measurePending) {
+      measurePending = false;
+      for (var m = 0; m < resizeJobs.length; m++) resizeJobs[m]();
+    }
+    var y = window.scrollY || window.pageYOffset || 0;
+    for (var i = 0; i < scrollJobs.length; i++) scrollJobs[i](y);
   }
 
   /* -------------------------------------------------------------------
@@ -140,6 +272,9 @@
   function initNav() {
     var nav = document.querySelector(".site-nav");
     if (!nav) return;
+    // The page carries the empty element; what goes in it is written
+    // here. A page that has its own nav markup is left as it is.
+    if (!nav.children.length) buildNav(nav);
     var dot = nav.querySelector(".dot");
     var threshold = 72;
     // Where the page stood when the menu was tapped open, so scrolling
@@ -153,9 +288,6 @@
     var holding = false;
     var discBeat = null;
     var moveBeat = null;
-    var finePointer =
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
     /* The disc on its way down. It shrinks to nothing at the dot's
        place, and the dot is held back by a beat so that it arrives
        after the disc has gone rather than inside it — the stylesheet
@@ -202,9 +334,10 @@
       nav.classList.remove("expanded");
     }
 
-    function onScroll() {
+    function onScroll(y) {
       if (holding) return;
-      var collapsed = window.scrollY > threshold;
+      if (y === undefined) y = window.scrollY || window.pageYOffset || 0;
+      var collapsed = y > threshold;
       var was = nav.classList.contains("collapsed");
       var wasOpen = nav.classList.contains("expanded");
       if (!collapsed) {
@@ -231,11 +364,10 @@
       // back but tapping exactly beside it. The few pixels of slack are
       // for the scroll a tap itself often nudges out of the page, which
       // would otherwise shut the menu the instant it opened.
-      if (openedAt !== null && Math.abs(window.scrollY - openedAt) > 8) {
+      if (openedAt !== null && Math.abs(y - openedAt) > 8) {
         collapse();
       }
     }
-    window.addEventListener("scroll", onScroll, { passive: true });
 
     /* The arrival. The menu is the one thing on screen that doesn't
        belong to the page you are leaving, so it is named for the view
@@ -261,6 +393,12 @@
        to move it from. */
     holding = true;
     nextFrame(release);
+
+    /* Registered here rather than above, because joining the shared
+       frame runs the job once straight away: with the hold on, that
+       first call does nothing, and the menu's real starting state is
+       settled by release() below. */
+    eachScroll(onScroll);
 
     function release() {
       nav.classList.remove("instant");
@@ -416,7 +554,7 @@
     var tagEl = document.querySelector(".hero .tagline");
     if (tagEl) tagEl.textContent = DATA.person.tagline;
 
-    buildFeed(feed, feedWorks());
+    buildFeed(feed, index.feed);
   }
 
   /* -------------------------------------------------------------------
@@ -510,12 +648,16 @@
         preview.className = "work-preview";
         previewImg = document.createElement("img");
         previewImg.alt = "";
-        /* Eager, but at the back of the queue. The image is sized by
-           the photo rather than by its box now, so until it loads it
-           has no size at all — and the lift would have nothing to
-           carry if a card were opened before then. They are a few tens
-           of kilobytes each, and nothing waits on them. */
-        previewImg.loading = "eager";
+        /* The first screenful is fetched outright, and everything below
+           it is left to the browser, which starts a lazy image well
+           before it is scrolled to. The whole feed used to be eager —
+           on the front page, with two works, that is the same thing; on
+           a course page it was every photograph in the course at once,
+           on a connection that had a first screen to paint.
+
+           Either way at the back of the queue: a card is a photograph
+           behind a drawn line, and the line is the thing being read. */
+        previewImg.loading = i < 2 ? "eager" : "lazy";
         previewImg.fetchPriority = "low";
         // If the image 404s (missing/not-yet-uploaded), drop the preview
         // rather than revealing a broken-image icon.
@@ -562,7 +704,7 @@
 
       var caption = document.createElement("div");
       caption.className = "work-caption";
-      var descEl = textEl("div", "tt-desc", work.blurb);
+      var descEl = textEl("div", "work-blurb", work.blurb);
       caption.appendChild(descEl);
 
       // The four pieces that travel to (and back from) the project page.
@@ -694,7 +836,6 @@
     window.addEventListener("pagereveal", restoreFromWork);
 
 
-    tapLinks(".site-nav a, .site-footer a");
   }
 
   /* The name, letter by letter, each one told how far it stands from
@@ -759,7 +900,13 @@
 
     var spread = fromNameMiddle;
     var furthest = 0;
+    var travel = 1;
 
+    /* Everything here that is a measurement rather than a scroll
+       position. The name does not move in the document — only the
+       window moves past it — so where it sits and how far the gesture
+       has to run are read when the layout changes and not on every
+       frame. The whole job then costs nothing but arithmetic. */
     function measure() {
       var broken = words.length > 1 &&
         words[words.length - 1].getBoundingClientRect().top >
@@ -770,6 +917,16 @@
       furthest = spread.reduce(function (most, one) {
         return Math.max(most, one);
       }, 0);
+
+      /* The gesture is spent by the time the name reaches the top of
+         the screen, and it starts with the first pixel of scroll — it
+         used to begin only once the name had already gone past the top,
+         which is to say where nobody could see any of it. The distance
+         to the top of the screen is the name's own, so this follows the
+         hero whatever height it has. */
+      var rect = nameEl.getBoundingClientRect();
+      var scrolled = window.scrollY || window.pageYOffset || 0;
+      travel = Math.max(window.innerHeight * .25, rect.top + scrolled);
     }
     measure();
 
@@ -778,19 +935,14 @@
     // so the last letter is away by the time the name is gone.
     var LEAD = .5;
     var TAKES = .5;
-    var ticking = false;
+    // The last position written, so a scroll that goes on past the end
+    // of the gesture stops writing to forty letters a frame.
+    var was = -1;
 
-    function update() {
-      var rect = nameEl.getBoundingClientRect();
-      var scrolled = window.scrollY || window.pageYOffset || 0;
-      /* The gesture is spent by the time the name reaches the top of
-         the screen, and it starts with the first pixel of scroll — it
-         used to begin only once the name had already gone past the top,
-         which is to say where nobody could see any of it. The distance
-         to the top of the screen is the name's own, so this follows the
-         hero whatever height it has. */
-      var travel = Math.max(window.innerHeight * .25, rect.top + scrolled);
+    function update(scrolled) {
       var gone = Math.min(1, Math.max(0, scrolled / travel));
+      if (gone === was) return;
+      was = gone;
 
       letters.forEach(function (letter, i) {
         var waits = furthest ? (furthest - spread[i]) / furthest * LEAD : 0;
@@ -798,19 +950,13 @@
         letter.style.transform = "translateY(" + (p * -.55).toFixed(3) + "em)";
         letter.style.opacity = (1 - p).toFixed(3);
       });
-      ticking = false;
     }
 
-    window.addEventListener("scroll", function () {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }, { passive: true });
-    window.addEventListener("resize", function () {
+    eachResize(function () {
       measure();
-      update();
-    }, { passive: true });
-    update();
+      was = -1;
+    });
+    eachScroll(update);
   }
 
   function textEl(tag, className, text) {
@@ -851,78 +997,100 @@
     return "course.html?id=" + encodeURIComponent(id);
   }
 
-  /* Every year of the degree, or an empty list if there are none. */
-  function studyYears() {
-    return (DATA && DATA.studies && DATA.studies.years) || [];
-  }
+  /* -------------------------------------------------------------------
+     The content, read once.
 
-  /* A run of works, as it is written: each entry is either a whole
-     work or the id of one written somewhere else — so the same work
-     can be shown in two places without being written out twice. */
-  function resolveWorks(list) {
-    return (list || []).map(function (entry) {
-      if (typeof entry === "string") return workById(entry);
-      if (entry && entry.ref) return workById(entry.ref);
-      return entry;
-    }).filter(Boolean);
-  }
+     A run of works — the front page's, or a course's — holds either
+     whole works or the id of one written somewhere else, so the same
+     work can be shown in two places and written out once. Every
+     question a page asks about that ("which works does this course
+     show", "where is this work written", "which run does it belong
+     to") used to walk the whole tree from the top, every time it was
+     asked: opening a work walked it for the feed, then once per course
+     to find which one held it, then again for the course it settled
+     on. At nine works nobody could tell. It is the shape of the thing
+     that is wrong, not the size — so the tree is walked exactly once
+     (at the top of this file, before any page is built) and what the
+     pages ask for is read off the result.
+     ----------------------------------------------------------------- */
+  function buildIndex(data) {
+    /* Bare objects, not {}: an id comes off a URL, and a lookup for
+       "__proto__" or "constructor" on an ordinary object answers with
+       something that is not a work. */
+    var byId = Object.create(null);          // work id -> the work, as written
+    var courses = [];                        // every course, in order
+    var courseById = Object.create(null);    // course id -> { year, course, works }
+    var courseOfWork = Object.create(null);  // work id -> first course showing it
 
-  /* A course's own run of works. */
-  function courseWorks(course) {
-    return resolveWorks(course.works);
-  }
+    var years = (data && data.studies && data.studies.years) || [];
 
-  /* The selected works: the home page's run. It holds works written
-     out here and the ids of works written inside a course, picked to
-     show on the front page as well as in their course. */
-  function feedWorks() {
-    return resolveWorks(DATA.works);
-  }
-
-  /* A work by id, wherever it is written: the main feed's array, or
-     inside a course. Only works written out in full are looked at here,
-     never the ids pointing at other works, so this can't chase its own
-     tail. */
-  function workById(id) {
-    var all = (DATA.works || []).filter(function (entry) {
-      return entry && typeof entry === "object" && !entry.ref;
-    });
-    studyYears().forEach(function (year) {
-      (year.courses || []).forEach(function (course) {
-        (course.works || []).forEach(function (entry) {
-          if (entry && typeof entry === "object" && !entry.ref) all.push(entry);
-        });
+    /* Pass one: every work written out in full, wherever it is written.
+       Only whole works, never the ids pointing at one, so resolving
+       cannot chase its own tail. */
+    function note(list) {
+      (list || []).forEach(function (entry) {
+        if (entry && typeof entry === "object" && !entry.ref && entry.id) {
+          byId[entry.id] = entry;
+        }
       });
-    });
-    for (var i = 0; i < all.length; i++) {
-      if (all[i].id === id) return all[i];
     }
-    return null;
-  }
-
-  /* A course by id, with the year it sits in. */
-  function findCourse(id) {
-    if (!id) return null;
-    var found = null;
-    studyYears().forEach(function (year) {
+    note(data && data.works);
+    years.forEach(function (year) {
       (year.courses || []).forEach(function (course) {
-        if (!found && course.id === id) found = { year: year, course: course };
+        courses.push({ year: year, course: course });
+        note(course.works);
       });
     });
-    return found;
-  }
 
-  /* The first course that shows this work, if any. */
-  function courseHolding(id) {
-    var found = null;
-    studyYears().forEach(function (year) {
-      (year.courses || []).forEach(function (course) {
-        if (found) return;
-        var mine = courseWorks(course).some(function (w) { return w.id === id; });
-        if (mine) found = { year: year, course: course };
+    /* A run of works as the pages want it: whole works, in order, with
+       the drafts gone. An entry that points at a work by id is looked
+       up here, so a draft is left out whichever of the two places it is
+       named from. */
+    function resolve(list) {
+      return (list || []).map(function (entry) {
+        if (typeof entry === "string") return byId[entry];
+        if (entry && entry.ref) return byId[entry.ref];
+        return entry;
+      }).filter(function (work) {
+        return work && work.id && (showDrafts || !work.draft);
+      });
+    }
+
+    // Pass two: every run of works resolved, and each work told which
+    // course shows it.
+    var feed = resolve(data && data.works);
+    courses.forEach(function (held) {
+      held.works = resolve(held.course.works);
+      courseById[held.course.id] = held;
+      held.works.forEach(function (work) {
+        if (!courseOfWork[work.id]) courseOfWork[work.id] = held;
       });
     });
-    return found;
+
+    var inFeed = Object.create(null);
+    feed.forEach(function (work) { inFeed[work.id] = true; });
+
+    return {
+      feed: feed,
+      years: years,
+      courses: courses,
+      byId: byId,
+      courseById: courseById,
+      courseOfWork: courseOfWork,
+      inFeed: inFeed
+    };
+  }
+
+  /* Where a work's own page is, carrying the course it is being opened
+     from when there is one. */
+  function workHref(work) {
+    var href = "project.html?id=" + encodeURIComponent(work.id);
+    if (inCourse) href += "&course=" + encodeURIComponent(inCourse);
+    return href;
+  }
+
+  function courseUrl(id) {
+    return "course.html?id=" + encodeURIComponent(id);
   }
 
   /* Which run of works a work's page belongs to: the course it was
@@ -932,21 +1100,18 @@
      Previous/Next still move along the course and Back still leads to
      it rather than to a feed the work isn't in. */
   function collectionFor(id, courseId) {
-    var found = findCourse(courseId);
-    if (!found) {
-      var inFeed = feedWorks().some(function (w) { return w.id === id; });
-      if (!inFeed) found = courseHolding(id);
-    }
-    if (found) {
+    var held = index.courseById[courseId];
+    if (!held && !index.inFeed[id]) held = index.courseOfWork[id];
+    if (held) {
       return {
-        works: courseWorks(found.course),
-        course: found.course,
-        url: courseUrl(found.course.id),
-        label: found.course.short || found.course.title
+        works: held.works,
+        course: held.course,
+        url: courseUrl(held.course.id),
+        label: held.course.short || held.course.title
       };
     }
     return {
-      works: feedWorks(),
+      works: index.feed,
       course: null,
       url: "index.html",
       label: "selected works"
@@ -1044,7 +1209,9 @@
      outright. Mouse pointers are left alone: the link's own click still
      handles those. Every link that navigates within the site goes
      through this, not just the cards — Back to work and the
-     Previous/Next pair at the foot of a project had it too. */
+     Previous/Next pair at the foot of a project had it too. Called once,
+     from start(); the cards wire their own links as they are built,
+     because they carry an extra job with them. */
   function tapLinks(selector) {
     // Not forEach(tapToOpen): forEach would hand it the index as its
     // second argument, and the second argument is a function to run.
@@ -1092,16 +1259,15 @@
 
   /* Both files the image script makes, handed to the browser at their
      own widths so it can pick by how wide the photo actually lands.
-     A photo now runs the full width of its card and the full width of
-     the screen on a phone, where the 600px medium on its own is short
-     of the pixels the screen has. The widths are the two the script is
-     set to (MEDIUM_WIDTH / FULL_WIDTH in scripts/generate-images.py);
-     an original narrower than 1600px is simply left at its own size by
-     that script, and claiming the full width here only ever makes the
-     browser reach for the larger of the two files sooner. */
+     A photo runs the full width of its card and the full width of the
+     screen on a phone, where the 600px medium on its own is short of
+     the pixels the screen has. An original narrower than 1600px is
+     simply left at its own size by the generator, and claiming the full
+     width here only ever makes the browser reach for the larger of the
+     two files sooner. */
   function sizedSources(img, medium, full, sizes) {
-    if (!medium || !full) return;
-    img.srcset = medium + " 600w, " + full + " 1600w";
+    if (!medium || !full || medium === full) return;
+    img.srcset = medium + " " + MEDIUM_WIDTH + "w, " + full + " " + FULL_WIDTH + "w";
     img.sizes = sizes;
   }
 
@@ -1125,13 +1291,22 @@
     var light = images.medium || images.full;
     if (light) {
       /* Decoded before the frame it belongs to is shown, rather than
-         whenever the browser gets round to it: a cached photo is a few
-         tens of kilobytes to unpack, and the frame it misses is the one
-         the lift starts from. */
+         whenever the browser gets round to it: a cached photo is a
+         moment to unpack, and the frame it misses is the one the lift
+         starts from. */
       img.decoding = "sync";
       img.src = light;
     }
     if (!images.full || images.full === light) return;
+
+    /* And no second file at all where the first one already holds more
+       pixels than the screen can show of it. This used to fetch the
+       1600px copy on every visit at every size — on a narrow window
+       that is the better part of a megabyte spent sharpening a picture
+       that was already being downscaled. */
+    var shown = img.getBoundingClientRect().width
+      * (window.devicePixelRatio || 1);
+    if (shown && shown <= MEDIUM_WIDTH) return;
 
     var sharp = new Image();
     sharp.fetchPriority = "high";
@@ -1145,14 +1320,18 @@
     sharp.src = images.full;
   }
 
-  /* Everything opening a work needs, fetched while its card is on
-     screen rather than when it is tapped: the page itself, and the
-     small copy of the photo that page paints first (see
-     paintThenSharpen). The words need nothing — data/works.js carries
-     every work's text and is already here, as are the stylesheet and
-     this script, so a warmed work has nothing left to wait for when it
-     is opened. */
-  var warmed = {};
+  /* What opening a work needs that this page hasn't got: its page.
+     The words need nothing — data/works.js carries every work's text
+     and is already here, as are the stylesheet and this script — and
+     the photograph the work's page paints first is the one the card is
+     showing, which the card has already fetched.
+
+     It used to fetch that photograph too, with an Image of its own. It
+     is the same URL, so the browser answered out of its cache and
+     nothing was downloaded twice; it was simply a line of work left
+     over from when the card showed only a drawing and the photo
+     appeared on hover. The card is the photo now. */
+  var warmed = Object.create(null);
 
   function warmWork(work) {
     if (!work || warmed[work.id]) return;
@@ -1163,14 +1342,6 @@
     page.as = "document";
     page.href = "project.html?id=" + encodeURIComponent(work.id);
     document.head.appendChild(page);
-
-    var light = work.images && (work.images.medium || work.images.full);
-    if (!light) return;
-    var photo = new Image();
-    // Behind the feed's own photos, which are what is actually on
-    // screen. Nothing waits on this one.
-    photo.fetchPriority = "low";
-    photo.src = light;
   }
 
   /* Warmed a little before the card is reached rather than as it is
@@ -1415,72 +1586,103 @@
       return;
     }
 
-    var ticking = false;
-    function update() {
-      var vh = window.innerHeight;
-      // Progress 0 is the moment a work becomes FULLY visible (its top
-      // edge reaches the bottom of the viewport minus its own height —
-      // i.e. the whole thing has just finished entering), and progress 1
-      // is the moment its top edge reaches the top of the viewport —
-      // i.e. the instant before any part of it starts exiting the screen.
-      // Drawing is spread across the entire time the work sits fully
-      // inside the viewport, so it's never still mid-draw while part of
-      // it has already scrolled out of view (which looked like one part
-      // of the sketch vanishing while another part was still appearing).
-      //
-      // On a short viewport, a tall/large work may never be fully
-      // visible at once (vh - rect.height goes to zero or negative) — a
-      // previous version fell back to a different formula for that case
-      // (finishing exactly as the work fully exits), which reintroduced
-      // the same "still mid-draw while part of it is already gone" bug,
-      // just only for the larger sizes on a short enough window. Instead
-      // the draw ends at whichever scroll position shows the most of the
-      // work — its top edge at the top of the viewport while it fits,
-      // and the work sitting centered once it is taller than the window
-      // — and the stretch leading up to that is floored at a fraction of
-      // the viewport height, so it tightens on a short window rather
-      // than collapsing into that broken behaviour.
-      //
-      // The last work has one more constraint: the page stops scrolling
-      // while it is still some way down the screen (there is only its own
-      // bottom margin, the feed's padding and the footer underneath it),
-      // so its top edge never reaches the top of the viewport and a draw
-      // aimed there would stop partway — on a tall window it froze around
-      // three quarters drawn, with no scroll left to finish it. So the
-      // end position is also clamped to the highest the work can actually
-      // get: whatever its top edge reads once the page is scrolled all
-      // the way down. Works that aren't last can still reach their own
-      // end long before that, and are unaffected.
-      var maxScroll = Math.max(
-        0,
-        document.documentElement.scrollHeight - vh
-      );
-      var scrolled = window.scrollY || window.pageYOffset || 0;
+    /* Which sketches are close enough to the screen for the scroll to
+       be moving them. A feed measures each of its works to place its
+       line, and measuring is the expensive half — at nine works it does
+       not matter, at fifty it is fifty forced layouts a frame for the
+       sake of two lines that are actually being drawn.
 
+       So only what is near the window is measured. "Near" is a whole
+       viewport of slack either side, and a sketch that far off is
+       certainly at one end of its draw or the other: it is given one
+       last update as it goes, which lands on exactly 0 or 1, and then
+       left alone until it comes back. */
+    var live = entries;
+    if ("IntersectionObserver" in window) {
+      live = [];
+      var watch = new IntersectionObserver(function (seen) {
+        seen.forEach(function (sighting) {
+          var entry = sighting.target.__sketch;
+          if (!entry) return;
+          var at = live.indexOf(entry);
+          if (sighting.isIntersecting) {
+            if (at === -1) live.push(entry);
+          } else if (at > -1) {
+            live.splice(at, 1);
+            // The parting shot, so it rests drawn or undrawn rather
+            // than wherever it happened to be on its last frame.
+            draw(entry, window.innerHeight, maxScroll(), scrollNow());
+          }
+        });
+      }, { rootMargin: "100% 0px" });
       entries.forEach(function (entry) {
-        var rect = entry.el.getBoundingClientRect();
-        var end = drawnTop(rect, vh, maxScroll, scrolled);
-        var start = Math.max(vh - rect.height, end + vh * 0.15);
-        var progress = (start - rect.top) / (start - end);
-        progress = Math.max(0, Math.min(1, progress));
-        entry.progress = progress;
-        entry.path.style.strokeDashoffset = entry.length * (1 - progress);
-        if (progress >= 0.985) entry.drawn = true;
+        entry.el.__sketch = entry;
+        watch.observe(entry.el);
       });
-      ticking = false;
     }
-    function onScroll() {
-      if (!ticking) {
-        window.requestAnimationFrame(update);
-        ticking = true;
-      }
+
+    function scrollNow() {
+      return window.scrollY || window.pageYOffset || 0;
     }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", function () {
-      measure();
-      onScroll();
-    }, { passive: true });
-    update();
+
+    function maxScroll() {
+      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    // Progress 0 is the moment a work becomes FULLY visible (its top
+    // edge reaches the bottom of the viewport minus its own height —
+    // i.e. the whole thing has just finished entering), and progress 1
+    // is the moment its top edge reaches the top of the viewport —
+    // i.e. the instant before any part of it starts exiting the screen.
+    // Drawing is spread across the entire time the work sits fully
+    // inside the viewport, so it's never still mid-draw while part of
+    // it has already scrolled out of view (which looked like one part
+    // of the sketch vanishing while another part was still appearing).
+    //
+    // On a short viewport, a tall/large work may never be fully
+    // visible at once (vh - rect.height goes to zero or negative) — a
+    // previous version fell back to a different formula for that case
+    // (finishing exactly as the work fully exits), which reintroduced
+    // the same "still mid-draw while part of it is already gone" bug,
+    // just only for the larger sizes on a short enough window. Instead
+    // the draw ends at whichever scroll position shows the most of the
+    // work — its top edge at the top of the viewport while it fits,
+    // and the work sitting centered once it is taller than the window
+    // — and the stretch leading up to that is floored at a fraction of
+    // the viewport height, so it tightens on a short window rather
+    // than collapsing into that broken behaviour.
+    //
+    // The last work has one more constraint: the page stops scrolling
+    // while it is still some way down the screen (there is only its own
+    // bottom margin, the feed's padding and the footer underneath it),
+    // so its top edge never reaches the top of the viewport and a draw
+    // aimed there would stop partway — on a tall window it froze around
+    // three quarters drawn, with no scroll left to finish it. So the
+    // end position is also clamped to the highest the work can actually
+    // get: whatever its top edge reads once the page is scrolled all
+    // the way down. Works that aren't last can still reach their own
+    // end long before that, and are unaffected.
+    function draw(entry, vh, max, scrolled) {
+      var rect = entry.el.getBoundingClientRect();
+      var end = drawnTop(rect, vh, max, scrolled);
+      var start = Math.max(vh - rect.height, end + vh * 0.15);
+      var progress = (start - rect.top) / (start - end);
+      progress = Math.max(0, Math.min(1, progress));
+      entry.progress = progress;
+      entry.path.style.strokeDashoffset = entry.length * (1 - progress);
+      if (progress >= 0.985) entry.drawn = true;
+    }
+
+    function update(scrolled) {
+      var vh = window.innerHeight;
+      // Read once for the whole feed rather than once per sketch: the
+      // page's own height is the same answer every time it is asked.
+      var max = maxScroll();
+      for (var i = 0; i < live.length; i++) draw(live[i], vh, max, scrolled);
+    }
+
+    eachResize(measure);
+    eachScroll(update);
   }
 
   /* -------------------------------------------------------------------
@@ -1498,9 +1700,11 @@
     var works = collection.works;
     inCourse = collection.course ? collection.course.id : null;
     backToLabel = collection.label;
-    var index = works.findIndex(function (w) { return w.id === id; });
+    // Not `index`: that is the content index, and a work's place in its
+    // own run is a different thing entirely.
+    var at = works.findIndex(function (w) { return w.id === id; });
 
-    if (index === -1) {
+    if (at === -1) {
       document.getElementById("project-root").innerHTML =
         '<div class="not-found">' +
         '<p>This project could not be found.</p>' +
@@ -1510,12 +1714,22 @@
       return;
     }
 
-    var work = works[index];
-    document.title = work.title + " — " + DATA.person.name;
+    var work = works[at];
+    describePage(work.title + " \u2014 " + DATA.person.name, work.blurb);
 
+    /* A work does not have to have a photograph yet. One written in the
+       studio has none until one is dropped on it, and the studio's own
+       preview shows drafts — so this page is asked to build itself
+       around a missing cover more often than around a present one. The
+       hero goes rather than standing as an empty frame. */
     var heroVisual = document.querySelector(".project-hero-visual");
-    var heroImg = document.querySelector(".project-hero-visual img");
-    if (heroVisual && work.images.cutout) heroVisual.classList.add("is-cutout");
+    var heroImg = heroVisual && heroVisual.querySelector("img");
+    if (!work.images) {
+      if (heroVisual) heroVisual.remove();
+      heroImg = null;
+    } else if (heroVisual && work.images.cutout) {
+      heroVisual.classList.add("is-cutout");
+    }
     if (heroImg) {
       heroImg.alt = work.title;
       // Eager, and first in the queue: it's the top of the page, and
@@ -1646,7 +1860,7 @@
     var gallery = document.getElementById("p-gallery");
     if (gallery) {
       gallery.innerHTML = "";
-      work.gallery.forEach(function (item) {
+      (work.gallery || []).forEach(function (item) {
         var fig = document.createElement("figure");
         fig.className = "gallery-item" + (item.wide ? " wide" : "")
           + (item.cutout ? " is-cutout" : "");
@@ -1670,11 +1884,15 @@
         } else {
           var img = document.createElement("img");
           reserveShape(img, item);
-          img.src = (item.wide && item.full) || item.medium;
           img.alt = item.caption || work.title;
           img.loading = "lazy";
           /* One column of full-width photos on a phone; on a desktop
-             half the gallery's 52em, or all of it for a wide one. */
+             half the gallery's 52em, or all of it for a wide one. The
+             small file is the `src` in every case: where a srcset is
+             handed over as well it is only the fallback, and where it
+             isn't — a GIF, which is one file at one size — it is the
+             whole of the answer. */
+          img.src = item.medium || item.full;
           sizedSources(img, item.medium, item.full, item.wide
             ? "(max-width: 720px) 100vw, 52em"
             : "(max-width: 720px) 100vw, 25em");
@@ -1687,21 +1905,32 @@
         }
         gallery.appendChild(fig);
       });
+      // A work with nothing but its cover leaves no empty grid behind.
+      dropIfEmpty(gallery, gallery.children.length);
     }
 
     // No wrapping around: the first work has nothing before it and the
     // last has nothing after it, and an arrow that only brings you back
     // to where you started says the collection is a loop when it isn't.
-    var prevWork = index > 0 ? works[index - 1] : null;
-    var nextWork = index < works.length - 1 ? works[index + 1] : null;
+    var prevWork = at > 0 ? works[at - 1] : null;
+    var nextWork = at < works.length - 1 ? works[at + 1] : null;
     linkProjectNav("nav-prev", prevWork);
     linkProjectNav("nav-next", nextWork);
 
     floatingWayBack(backHref);
-    tapLinks(".site-nav a, .site-footer a, .back-link, .project-nav a");
-    slideDeck(prevWork, nextWork);
-    edgeSwipeBack(backHref);
-    addSideArrows(prevWork, nextWork);
+    /* Two ways to the work next door, and a page only ever has one of
+       them: a flick on a touch screen, a chevron in the margin under a
+       pointer. The stylesheet has always shown the right one and hidden
+       the other — but both were being built, and the swipe builds the
+       work either side of this one in full, photograph included. So a
+       desktop visit fetched two more photographs than it would ever
+       show, on every work, for a gesture a mouse cannot make. */
+    if (finePointer) {
+      addSideArrows(prevWork, nextWork);
+    } else {
+      slideDeck(prevWork, nextWork);
+      edgeSwipeBack(backHref);
+    }
   }
 
   /* What the swipe is on a phone, a mouse gets as a chevron resting in
@@ -1746,36 +1975,36 @@
     tapToOpen(button);
 
     var lastY = window.scrollY;
-    var ticking = false;
     var real = document.querySelector(".project-header .back-link");
+    var spent = 0;
 
     /* How far down the page the page's own Back link stops being
        reachable. Measured against that link rather than against a
        screenful: a screenful meant the button only turned up once you
        were down among the photos, and scrolling up anywhere above that
        got you nothing. This is the whole of the rule — the floating one
-       stands in for the real one exactly while the real one is gone. */
-    function spent() {
-      if (!real) return 0;
-      return real.getBoundingClientRect().bottom + window.scrollY;
-    }
+       stands in for the real one exactly while the real one is gone.
 
-    function update() {
-      var y = window.scrollY;
+       Measured when the layout changes, not on every frame: the link is
+       at the top of the page and stays where it is. */
+    function measure() {
+      spent = real
+        ? real.getBoundingClientRect().bottom + (window.scrollY || 0)
+        : 0;
+    }
+    measure();
+
+    function update(y) {
       var rising = y < lastY - 4;
       var falling = y > lastY + 4;
-      var past = y > spent();
+      var past = y > spent;
       if (rising && past) button.classList.add("is-shown");
       if (falling || !past) button.classList.remove("is-shown");
       if (rising || falling) lastY = y;
-      ticking = false;
     }
 
-    window.addEventListener("scroll", function () {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }, { passive: true });
+    eachResize(measure);
+    eachScroll(update);
   }
 
   /* On a phone, dragging in from the left edge is how you go back, and
@@ -2132,6 +2361,17 @@
     if (titleEl) titleEl.textContent = work.title;
   }
 
+  /* The page's own title and the line a search result or a shared link
+     shows under it. Both are written from the content file, for the
+     same reason: a work's page is a template until it knows which work
+     it is. The markup carries a general description so that something
+     sensible is there before this runs. */
+  function describePage(title, description) {
+    document.title = title;
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta && description) meta.setAttribute("content", description);
+  }
+
   function setText(id, value) {
     var el = document.getElementById(id);
     if (el) el.textContent = value;
@@ -2196,7 +2436,6 @@
      ----------------------------------------------------------------- */
   function initStudies() {
     if (!DATA) return;
-    tapLinks(".site-nav a, .site-footer a");
 
     var intro = document.getElementById("studies-intro");
     if (intro) {
@@ -2213,7 +2452,7 @@
     var names = {};
     var rows = {};
 
-    studyYears().forEach(function (year) {
+    index.years.forEach(function (year) {
       var section = document.createElement("section");
       section.className = "study-year";
       // So a year can be linked to directly: studies.html#y-year-1.
@@ -2236,7 +2475,8 @@
         /* How much is in there, which is the one thing the index can say
            about a course that its name doesn't. A course with nothing in
            it yet says nothing rather than "0 works". */
-        var count = courseWorks(course).length;
+        var held = index.courseById[course.id];
+        var count = held ? held.works.length : 0;
         if (count) {
           main.appendChild(textEl("span", "course-count",
             count + (count === 1 ? " work" : " works")));
@@ -2251,7 +2491,6 @@
       root.appendChild(section);
     });
 
-    tapLinks(".course-links a");
 
     /* Opening a course is the same move as opening a work: the thing
        you touched goes with you. The row's name and the course page's
@@ -2295,8 +2534,7 @@
   function initCourse() {
     if (!DATA) return;
     var params = new URLSearchParams(window.location.search);
-    var found = findCourse(params.get("id"));
-    tapLinks(".site-nav a, .site-footer a, .back-link");
+    var found = index.courseById[params.get("id")];
 
     if (!found) {
       var root = document.getElementById("course-root");
@@ -2311,7 +2549,8 @@
     }
 
     var course = found.course;
-    document.title = course.title + " — " + DATA.person.name;
+    describePage(course.title + " \u2014 " + DATA.person.name,
+      course.blurb || (found.year.title + " \u2014 " + course.title));
     setText("c-year", found.year.title);
     setText("c-title", course.title);
 
@@ -2348,7 +2587,7 @@
 
     var feed = document.getElementById("work");
     if (!feed) return;
-    var works = courseWorks(course);
+    var works = found.works;
     if (!works.length) {
       feed.appendChild(textEl("p", "feed-empty",
         "Nothing from this course is up yet."));
@@ -2363,7 +2602,6 @@
   function initAbout() {
     if (!DATA) return;
     var about = DATA.about;
-    tapLinks(".site-nav a, .site-footer a");
     setText("about-bio", about.bio);
 
     setLink("link-email", "mailto:" + about.email, about.email);
@@ -2393,5 +2631,30 @@
     el.href = href;
     var labelEl = el.querySelector(".link-label");
     if (labelEl) labelEl.textContent = label;
+  }
+
+  /* -------------------------------------------------------------------
+     Go.
+
+     As early as possible rather than on DOMContentLoaded: a page can get
+     its first render — and with it the view transition's snapshot of
+     this document — before the parser reaches the end of the body, and a
+     feed that doesn't exist yet has nothing to hand the incoming text
+     back to. The script tag sits after the feed's container, so the
+     markup it needs is already there.
+
+     And last in this file rather than in the middle of it, which is
+     where it was. Functions can be called before the line that declares
+     them; the `var`s they read cannot be read before the line that
+     fills them. A call in the middle sees everything below it as
+     undefined, so every piece of state this file keeps had to be
+     declared above the call or quietly break — and the ones that did
+     broke at the first scroll rather than at load. Running last, there
+     is nothing to get wrong.
+     ----------------------------------------------------------------- */
+  if (document.body) {
+    start();
+  } else {
+    document.addEventListener("DOMContentLoaded", start);
   }
 })();
