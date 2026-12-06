@@ -320,7 +320,7 @@ window.SITE_DATA = (function () {
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "medium",
-                  "blurb": "A card column cut into one long spiral, standing under a kilo.",
+                  "blurb": "A column of card strips laid one above the next, standing under a kilo.",
                   "intro": "",
                   "process": "",
                   "materials": [
