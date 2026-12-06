@@ -238,7 +238,7 @@ window.SITE_DATA = (function () {
                   "intro": "",
                   "process": "",
                   "materials": [
-                    "Cardboard"
+                    "Mounting board"
                   ],
                   "images": {
                     "medium": "assets/img/box-medium.webp",
@@ -266,7 +266,7 @@ window.SITE_DATA = (function () {
                   "intro": "",
                   "process": "",
                   "materials": [
-                    "Cardboard",
+                    "Mounting board",
                     "Bamboo skewer"
                   ],
                   "images": {
@@ -314,7 +314,7 @@ window.SITE_DATA = (function () {
                 },
                 {
                   "id": "work-2",
-                  "title": "עמוד",
+                  "title": "Column",
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "medium",
@@ -322,7 +322,9 @@ window.SITE_DATA = (function () {
                   "blurb": "",
                   "intro": "",
                   "process": "",
-                  "materials": [],
+                  "materials": [
+                    "Mounting board"
+                  ],
                   "images": {
                     "medium": "assets/img/work-2-3-medium.webp",
                     "full": "assets/img/work-2-3-full.jpg",
@@ -370,15 +372,15 @@ window.SITE_DATA = (function () {
                 },
                 {
                   "id": "column-kilo",
-                  "title": "עמוד עם משקל של קילו",
+                  "title": "Column for a kilo",
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "medium",
-                  "blurb": "A paper column cut into one long spiral, standing under a kilo.",
+                  "blurb": "A card column cut into one long spiral, standing under a kilo.",
                   "intro": "",
                   "process": "",
                   "materials": [
-                    "קרטון ביצוע"
+                    "Mounting board"
                   ],
                   "images": {
                     "medium": "assets/img/column-kilo-medium.webp",
@@ -413,7 +415,7 @@ window.SITE_DATA = (function () {
                 },
                 {
                   "id": "beam",
-                  "title": "קורה",
+                  "title": "Beam",
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "large",
@@ -421,7 +423,7 @@ window.SITE_DATA = (function () {
                   "intro": "",
                   "process": "",
                   "materials": [
-                    "Cardboard"
+                    "Mounting board"
                   ],
                   "images": {
                     "medium": "assets/img/beam-medium.webp",
