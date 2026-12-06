@@ -147,11 +147,15 @@
        element differently and the square came out the wrong shape on an
        iPad, which moved the drawing off the photo under it. */
     height: auto;
-    aspect-ratio: 1 / 1;
+    /* The photo's own shape, set from the loaded image: the drawing area
+       is the photo, edge to edge, so there is no part of it the line
+       cannot reach. A square until there is an image to take a shape
+       from. */
+    aspect-ratio: var(--stage-ratio, 1 / 1);
     display: block;
-    /* Marks off the square you can actually draw in: the letterboxed
-       strips above and below it belong to the photo's box, not the
-       sketch's — a line there would be clipped on the home page. */
+    /* Marks off the area you can draw in, which is now the photo's own
+       box. The strips are whatever the photo leaves over in the card,
+       and nothing is drawn there. */
     outline: 1px dashed var(--border);
   }
   /* Every line in here keeps its weight in screen pixels rather than in
@@ -251,14 +255,14 @@
     background: var(--bg);
   }
   .preview-box .ref-layer { opacity: .5; }
-  /* The feed's own sketch element: a 1 / 1.08 box with the square
-     viewBox centred in it by preserveAspectRatio. */
+  /* The feed's own sketch element: the sketch's box, at the sketch's
+     own proportions — which is what the home page gives it. */
   .preview-box svg {
     position: relative;
     z-index: 1;
     width: 100%;
     height: auto;
-    aspect-ratio: 1 / 1.08;
+    aspect-ratio: var(--stage-ratio, 1 / 1);
   }
   .preview-box path {
     fill: none;
@@ -336,11 +340,11 @@
       </div>
       <svg id="stage" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <clipPath id="clip400"><rect x="0" y="0" width="400" height="400"/></clipPath>
+          <clipPath id="clip400"><rect id="clipRect" x="0" y="0" width="400" height="400"/></clipPath>
         </defs>
         <g clip-path="url(#clip400)">
           <g id="grid"></g>
-          <line class="center-guide" x1="200" y1="0" x2="200" y2="400"/>
+          <line id="centerGuide" class="center-guide" x1="200" y1="0" x2="200" y2="400"/>
           <path id="stubTop" class="stub-line" d=""/>
           <path id="stubBottom" class="stub-line" d=""/>
           <path id="objectPath" class="object-path" d=""/>
@@ -353,14 +357,12 @@
     </div>
 
     <p class="hint">
-      The box is the home page's card box (1&nbsp;:&nbsp;1.08) and the photo is fitted
-      into it the same way &mdash; whole, never cropped. The dashed square is the sketch's
-      own 400&times;400 area: draw inside it, since anything in the strips above or below
-      it gets clipped on the home page. The box is the card's real width, the photo runs
-      that full width exactly as the feed runs it, and the line is the weight the feed
-      draws it at, so what is here is what lands there. Aim for
-      roughly the same overall height as the existing sketches (they fill most of the
-      square). Keep the shape as ONE continuous
+      The photo is whole, never cropped, and the dashed box around it is the sketch's
+      own area &mdash; the grid takes the photo's shape, 400 units wide and as many tall
+      as the photo is, so every part of the photo can be drawn over. The box is the
+      card's real width, the photo runs that full width exactly as the feed runs it, and
+      the line is the weight the feed draws it at, so what is here is what lands there.
+      Keep the shape as ONE continuous
       route &mdash; don't lift the pen; if you need an interior detail (like a handle or a
       slat), route the click path out to it and back rather than starting a new shape.
     </p>
@@ -417,8 +419,17 @@
   var modeDrawBtn = document.getElementById("modeDrawBtn");
   var labelsToggle = document.getElementById("labelsToggle");
   var freehandPreview = document.getElementById("freehandPreview");
+  var previewSvg = document.getElementById("previewSvg");
+  var clipRect = document.getElementById("clipRect");
+  var centerGuide = document.getElementById("centerGuide");
 
-  var points = []; // {x, y} in 0..400 viewBox space
+  /* The sketch is always 400 units wide; its height is the photo's,
+     scaled to that width, so the viewBox and the photo are the same box
+     and a point in one is the same point in the other. 400 on its own
+     until a photo says otherwise. */
+  var stageH = 400;
+
+  var points = []; // {x, y} in viewBox space: 0..400 across, 0..stageH down
   var dragIndex = -1;
   var mode = "click"; // "click" | "draw"
   var freehandActive = false;
@@ -426,20 +437,50 @@
   var measurer = document.createElementNS(svg.namespaceURI, "path"); // reused, detached
 
   // ---- grid -----------------------------------------------------------
-  (function buildGrid() {
-    for (var i = 0; i <= 400; i += 40) {
-      var v = document.createElementNS(svg.namespaceURI, "line");
-      v.setAttribute("class", "grid-line");
-      v.setAttribute("x1", i); v.setAttribute("y1", 0);
-      v.setAttribute("x2", i); v.setAttribute("y2", 400);
-      grid.appendChild(v);
-      var h = document.createElementNS(svg.namespaceURI, "line");
-      h.setAttribute("class", "grid-line");
-      h.setAttribute("x1", 0); h.setAttribute("y1", i);
-      h.setAttribute("x2", 400); h.setAttribute("y2", i);
-      grid.appendChild(h);
+  /* Squares of 40 units, over the whole stage however tall it is, with a
+     last line along the bottom edge when the height isn't a round number
+     of squares. */
+  function buildGrid() {
+    grid.innerHTML = "";
+    function line(x1, y1, x2, y2) {
+      var l = document.createElementNS(svg.namespaceURI, "line");
+      l.setAttribute("class", "grid-line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1);
+      l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      grid.appendChild(l);
     }
-  })();
+    for (var x = 0; x <= 400; x += 40) line(x, 0, x, stageH);
+    for (var y = 0; y <= stageH; y += 40) line(0, y, 400, y);
+    if (stageH % 40) line(0, stageH, 400, stageH);
+  }
+
+  /* The stage, its grid, its clip, its guide, the box each of the two
+     SVGs is laid out in, and the viewBox the line is written in — all of
+     them the one height. Points already placed keep their coordinates:
+     the width is still 400, so the photo under them hasn't moved, the
+     stage has only grown or shrunk at the bottom. */
+  function setStageHeight(h) {
+    stageH = Math.max(100, Math.min(2000, Math.round(h)));
+    var box = "0 0 400 " + stageH;
+    var ratio = "400 / " + stageH;
+    svg.setAttribute("viewBox", box);
+    previewSvg.setAttribute("viewBox", box);
+    document.body.style.setProperty("--stage-ratio", ratio);
+    clipRect.setAttribute("height", stageH);
+    centerGuide.setAttribute("y2", stageH);
+    buildGrid();
+    points = points.map(function (p) {
+      return { x: p.x, y: Math.min(p.y, stageH) };
+    });
+    render();
+  }
+
+  /* A photo's shape, once the browser knows it: 400 across, and as many
+     units down as the photo is tall at that width. */
+  function fitStageToImage(img) {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    setStageHeight(400 * img.naturalHeight / img.naturalWidth);
+  }
 
   // ---- geometry helpers -------------------------------------------------
   function dist(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
@@ -588,7 +629,7 @@
 
     output.value =
       "sketch: {\n" +
-      '  viewBox: "0 0 400 400",\n' +
+      '  viewBox: "0 0 400 ' + stageH + '",\n' +
       "  entry: [" + round1(first.x) + ", " + round1(first.y) + "],\n" +
       "  exit: [" + round1(last.x) + ", " + round1(last.y) + "],\n" +
       '  path: "' + fullPath + '"\n' +
@@ -596,7 +637,8 @@
   }
 
   // ---- interaction ----------------------------------------------------
-  /* Screen pixels to the 0..400 the path is written in. Asking the SVG
+  /* Screen pixels to the units the path is written in (0..400 across,
+     0..stageH down). Asking the SVG
      for its own matrix rather than working it out from the element's
      box: the box is only square if the browser sized it that way, and
      an iPad does not. There the height came out something other than
@@ -615,11 +657,14 @@
       y = evt.clientX * inv.b + evt.clientY * inv.d + inv.f;
     } else {
       var rect = svg.getBoundingClientRect();
-      var scale = Math.min(rect.width, rect.height) / 400;
+      var scale = Math.min(rect.width / 400, rect.height / stageH);
       x = (evt.clientX - rect.left - (rect.width - 400 * scale) / 2) / scale;
-      y = (evt.clientY - rect.top - (rect.height - 400 * scale) / 2) / scale;
+      y = (evt.clientY - rect.top - (rect.height - stageH * scale) / 2) / scale;
     }
-    return { x: Math.max(0, Math.min(400, x)), y: Math.max(0, Math.min(400, y)) };
+    return {
+      x: Math.max(0, Math.min(400, x)),
+      y: Math.max(0, Math.min(stageH, y))
+    };
   }
 
   function setMode(next) {
@@ -733,9 +778,16 @@
      broken-image icon when a work's image isn't there yet — except here
      it's worth saying so out loud, otherwise picking a work with a
      missing file just looks like the editor did nothing. */
+  /* Every photo brings its own shape, so the stage takes it the moment
+     the file is in: upright, wide, or the odd long cut-out. */
+  refImage.addEventListener("load", function () {
+    fitStageToImage(refImage);
+  });
+
   refImage.addEventListener("error", function () {
     refImage.style.display = "none";
     previewRef.style.display = "none";
+    setStageHeight(400);
     refStatus.textContent = "That image is missing from assets/img — nothing to trace.";
   });
 
@@ -754,6 +806,7 @@
   });
   document.getElementById("clearRefBtn").addEventListener("click", function () {
     setRefSrc(null);
+    setStageHeight(400);
     refFile.value = "";
     if (workSelect) workSelect.value = "";
   });
@@ -872,7 +925,7 @@
      worked out again. */
   window.addEventListener("resize", render);
 
-  render();
+  setStageHeight(stageH);
 })();
 </script>
 </body>

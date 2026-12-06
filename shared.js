@@ -481,6 +481,17 @@
         svg.setAttribute("class", "sketch-svg");
         svg.setAttribute("viewBox", work.sketch.viewBox);
         svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        /* The box the sketch gets is the shape of the sketch itself.
+           A sketch is drawn over its photo at the photo's proportions,
+           so this is also the photo's box: the line lands on the page
+           exactly where it was drawn, including along the top and
+           bottom edges. Without it every sketch was fitted into one
+           fixed 1 / 1.08 box, which letterboxed a tall drawing and left
+           it narrower than the photo under it. */
+        var vb = String(work.sketch.viewBox).trim().split(/[\s,]+/);
+        if (vb.length === 4 && +vb[2] > 0 && +vb[3] > 0) {
+          svg.style.aspectRatio = vb[2] + " / " + vb[3];
+        }
         path = document.createElementNS(svgNS, "path");
         path.setAttribute("d", work.sketch.path);
         svg.appendChild(path);

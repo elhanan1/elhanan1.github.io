@@ -920,7 +920,11 @@ ul { margin: 0; padding: 0; list-style: none; }
    WebKit/Safari builds don't reliably resolve a percentage height on an
    absolutely positioned child against a parent sized only by
    aspect-ratio, which let the SVG render far taller than its card on
-   macOS even though the same markup was fine elsewhere. */
+   macOS even though the same markup was fine elsewhere.
+
+   The ratio here is only the floor for a sketch that doesn't say:
+   shared.js sets each one's own, read from its viewBox, so a sketch
+   drawn over an upright photo gets an upright box. */
 .work-visual .sketch-svg {
   display: block;
   width: 100%;
