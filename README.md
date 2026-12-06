@@ -124,11 +124,12 @@ home page scroll order and the Previous/Next links on the project page.
    `data/works.js`. The size matters: the page holds that shape open
    while the photo loads, so nothing below it jumps when it arrives.
 
-The two widths are written in three places that have to agree:
-`MEDIUM_WIDTH` / `FULL_WIDTH` in `scripts/generate-images.py` and in
-`admin.html`, which are the two things that make the files, and the
-same pair at the top of `shared.js`, which is what the browser is told
-each file is worth so it can pick between them.
+The two widths are written in `scripts/generate-images.py` and in
+`admin.html`, which are the two things that make the files; change one
+and change the other. `shared.js` carries the smaller of the two as
+`MEDIUM_WIDTH`, where it answers one question — whether the small file
+already holds more pixels than the screen can show, in which case the
+large one is never fetched.
 
 Each card is its work's photograph with the drawn line over it.
 `images.preview` overrides which photo that is (any path, it doesn't
@@ -341,6 +342,17 @@ from your own host and there is no third party in the path at all.)
   frame — and swaps in the 1600px `-full` one once that has arrived and
   decoded. On a window too narrow to show more than the small copy
   holds, the large one is never asked for at all.
+- **Every photograph loads that way**, not only the hero: a card and a
+  gallery photo paint the small file and then sharpen. They used to
+  hand the browser a `srcset` of both files instead, and a `srcset` is
+  picked from once: a card 480px wide on a retina screen asks for 960
+  real pixels, the 600px file is short of that, so the browser fetched
+  the 1600px one and painted nothing until it landed. The small file
+  was never used on a retina screen, which is most of them. A card and
+  a gallery photo are both lazy, so they also wait for the small file
+  to land before reaching for the large one — a photograph far down a
+  course page is not fetched at full size before it is anywhere near
+  being looked at.
 - **What the feed fetches.** The first two cards' photographs are
   fetched outright and the rest are left to the browser's own lazy
   loading, which starts them well before they are scrolled to. That

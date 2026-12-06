@@ -33,13 +33,15 @@
   var finePointer =
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  /* The two widths every photograph on this site is made at. They are
-     the same two numbers in scripts/generate-images.py and in the
-     studio (admin.html), which are the two things that write the files;
-     here they are what the browser is told each file is worth, so it
-     can pick between them. Change one and change all three. */
+  /* The width of the smaller of the two files every photograph is made
+     at — the same number as MEDIUM_WIDTH in scripts/generate-images.py
+     and in the studio (admin.html), which are the two things that write
+     the files. Here it is the one question asked of it: whether it
+     already holds more pixels than the screen can show, in which case
+     the large file is never fetched at all. Change one, change all
+     three. (The large one's width is the generator's business; nothing
+     here needs to know it.) */
   var MEDIUM_WIDTH = 600;
-  var FULL_WIDTH = 1600;
 
   /* The course a run of works is being shown inside, when there is one:
      set by a course's page, and by a work opened from one. Every link
@@ -666,11 +668,7 @@
           if (lifts[work.id]) lifts[work.id].visual = visual;
         });
         reserveShape(previewImg, work.images);
-        previewImg.src = previewSrc;
-        // The card is the full width of the screen on a phone, and up to
-        // 640px of a desktop one.
-        sizedSources(previewImg, work.images.medium, work.images.full,
-          "(max-width: 720px) 100vw, 640px");
+        paintThenSharpen(previewImg, work.images, true);
         preview.appendChild(previewImg);
         visual.appendChild(preview);
       }
@@ -1257,67 +1255,77 @@
     });
   }
 
-  /* Both files the image script makes, handed to the browser at their
-     own widths so it can pick by how wide the photo actually lands.
-     A photo runs the full width of its card and the full width of the
-     screen on a phone, where the 600px medium on its own is short of
-     the pixels the screen has. An original narrower than 1600px is
-     simply left at its own size by the generator, and claiming the full
-     width here only ever makes the browser reach for the larger of the
-     two files sooner. */
-  function sizedSources(img, medium, full, sizes) {
-    if (!medium || !full || medium === full) return;
-    img.srcset = medium + " " + MEDIUM_WIDTH + "w, " + full + " " + FULL_WIDTH + "w";
-    img.sizes = sizes;
-  }
-
-  /* A work's photo in two steps, for the one image a page is judged on
-     before it has even finished arriving: the hero the lift lands.
+  /* Every photograph on the site, in two steps.
 
      Step one is the small file — a few tens of kilobytes, and the same
-     one the feed warms while the card is on screen, so on the way in
-     from the feed it is already in the browser and paints with this
-     page's first frame. Step two is the full one, put on only once it
-     has arrived and decoded: two copies of the same picture, both in
-     memory by then, so the swap itself has nothing to see.
+     one a card is already showing, so on the way in from the feed it is
+     in the browser and paints with the next page's first frame. Step
+     two is the full one, put on only once it has arrived and decoded:
+     two copies of the same picture, both in memory by then, so the swap
+     itself has nothing to see.
 
-     What this is for: the hero used to be the full file and nothing
-     else, which on a first visit was a fetch that started as the page
-     did and landed well after it. The lift had an empty frame to carry
-     and the photo appeared a moment later — and the same work was
-     smooth the second time round, because by then it was cached. */
-  function paintThenSharpen(img, images) {
+     This is the whole reason there are two files per photograph, and
+     for a while it was reaching none of them. `srcset` on the element
+     makes the browser pick, and pick once: a card 480px wide on a
+     retina screen asks for 960 real pixels, the 600px file is short of
+     that, so it fetched the 1600px one and painted nothing at all until
+     it landed — three quarters of a megabyte, on a card showing a
+     photograph behind a drawn line. The small file was never used on
+     any retina screen, which is most of them. The choice is made here
+     now, after the small one is on the page rather than instead of it.
+
+     `defer` waits for the small file to land before reaching for the
+     large one. That is right for a card or a gallery photo: both are
+     lazy, so the wait is also what keeps a photograph far down the page
+     from being fetched at full size before it is anywhere near being
+     looked at. The hero asks for both at once — it is the picture the
+     page is judged on, and waiting would cost it a round trip. */
+  function paintThenSharpen(img, images, defer) {
     if (!images) return;
-    var light = images.medium || images.full;
+    var light = images.preview || images.medium || images.full;
     if (light) {
       /* Decoded before the frame it belongs to is shown, rather than
          whenever the browser gets round to it: a cached photo is a
          moment to unpack, and the frame it misses is the one the lift
-         starts from. */
-      img.decoding = "sync";
+         starts from. Only where something is waiting on that frame;
+         a lazy photo further down the page is the browser's own
+         business, and forcing its decode only holds up the scroll. */
+      if (!defer) img.decoding = "sync";
       img.src = light;
     }
     if (!images.full || images.full === light) return;
 
-    /* And no second file at all where the first one already holds more
-       pixels than the screen can show of it. This used to fetch the
-       1600px copy on every visit at every size — on a narrow window
-       that is the better part of a megabyte spent sharpening a picture
-       that was already being downscaled. */
-    var shown = img.getBoundingClientRect().width
-      * (window.devicePixelRatio || 1);
-    if (shown && shown <= MEDIUM_WIDTH) return;
+    function sharpen() {
+      /* No second file at all where the first one already holds more
+         pixels than the screen can show of it — a narrow window would
+         otherwise spend the better part of a megabyte sharpening a
+         picture it was already downscaling. */
+      var shown = img.getBoundingClientRect().width
+        * (window.devicePixelRatio || 1);
+      if (shown && shown <= MEDIUM_WIDTH) return;
 
-    var sharp = new Image();
-    sharp.fetchPriority = "high";
-    sharp.addEventListener("load", function () {
-      function wear() { img.src = images.full; }
-      // Decoded first: the swap is then a frame the browser already
-      // holds, rather than one it has to stop and make.
-      if (sharp.decode) sharp.decode().then(wear, wear);
-      else wear();
-    });
-    sharp.src = images.full;
+      var sharp = new Image();
+      // Behind everything the page still needs: by now there is a
+      // photograph in place, and this only makes it sharper.
+      sharp.fetchPriority = defer ? "low" : "high";
+      sharp.addEventListener("load", function () {
+        function wear() { img.src = images.full; }
+        // Decoded first: the swap is then a frame the browser already
+        // holds, rather than one it has to stop and make.
+        if (sharp.decode) sharp.decode().then(wear, wear);
+        else wear();
+      });
+      sharp.src = images.full;
+    }
+
+    if (!defer) {
+      sharpen();
+    } else if (img.complete && img.naturalWidth) {
+      sharpen();
+    } else {
+      // Once: the swap below fires this same event a second time.
+      img.addEventListener("load", sharpen, { once: true });
+    }
   }
 
   /* What opening a work needs that this page hasn't got: its page.
@@ -1886,16 +1894,11 @@
           reserveShape(img, item);
           img.alt = item.caption || work.title;
           img.loading = "lazy";
-          /* One column of full-width photos on a phone; on a desktop
-             half the gallery's 52em, or all of it for a wide one. The
-             small file is the `src` in every case: where a srcset is
-             handed over as well it is only the fallback, and where it
-             isn't — a GIF, which is one file at one size — it is the
+          /* The small file first, the large one behind it — and for a
+             GIF, which is one file at one size, the small file is the
              whole of the answer. */
-          img.src = item.medium || item.full;
-          sizedSources(img, item.medium, item.full, item.wide
-            ? "(max-width: 720px) 100vw, 52em"
-            : "(max-width: 720px) 100vw, 25em");
+          img.fetchPriority = "low";
+          paintThenSharpen(img, item, true);
           fig.appendChild(img);
         }
         if (item.caption) {

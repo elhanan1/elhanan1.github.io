@@ -71,11 +71,16 @@ with the same names, so the two can be used side by side:
 | `assets/img/<name>-full.jpg` | 1600px | the project page |
 | `assets/originals/<name>.<ext>` | untouched | the record of what it was made from |
 
-Those two widths are written in three places that have to agree:
-`MEDIUM_WIDTH` / `FULL_WIDTH` in `scripts/generate-images.py` and in
-`admin.html`, which make the files, and the same pair at the top of
-`shared.js`, which is where the browser is told what each file is
-worth so it can pick between them.
+Those two widths are written in `scripts/generate-images.py` and in
+`admin.html`, which make the files; change one and change the other.
+`shared.js` carries the smaller of the two as `MEDIUM_WIDTH`, and asks
+one question of it: whether the small file already holds more pixels
+than the screen can show of a photograph, in which case the large one
+is never fetched.
+
+Every photograph on the site paints the small file first and swaps in
+the large one once it has arrived and decoded — a card, a gallery
+photo and the hero alike. That is what the two sizes are for.
 
 - A cut-out photo — a PNG or WebP with transparency — keeps its alpha:
   its large size is written as `-full.webp`, since a JPEG cannot hold
