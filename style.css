@@ -1125,28 +1125,36 @@ html[data-settling] .work-visual .work-cue {
   .work-card .work-caption { margin-top: .9rem; }
 
   /* The arrow has no hover to be discovered by, so it discovers itself.
-     Once every few seconds it makes the same travel a pointer draws out
-     of it — in from up and to the right, down into the corner it
-     reaches for — and then stays put until the next one.
+     Every three seconds it makes the travel a pointer draws out of it —
+     in from up and to the right, down into the corner it reaches for —
+     twice, back to back, the pair over and done inside a second.
+
+     Run at the pointer's own .6s each, two of these take longer than
+     the rest between them and read as a fidget rather than a pulse, so
+     the legs are shorter here: about a third of a second in, a sixth
+     back out, and straight into the second. It is the two arriving
+     close enough to feel like one gesture that makes it a beat.
 
      It rests arrived rather than away: the arrow is the only thing
      saying the photo is a link, so the cycle ends on the visible state
      and the retreat is folded into the last moment before the loop,
-     where it becomes the wind-up for the next beat rather than a blink
+     where it becomes the wind-up for the next pair rather than a blink
      in the middle of the rest. */
   .work-visual .work-cue {
     animation: cue-beat 3s var(--ease) infinite;
   }
 }
 
-/* The stops are shares of the cycle, not times, so they are worked out
-   from it: the travel in is the .6s of --dur-med, which over three
-   seconds is a fifth of the way through, and the retreat at the end is
-   about a quarter of a second. What is left in between — a little over
-   two seconds — is the arrow sitting still in its corner. */
+/* The stops are shares of the cycle, not times, so they read against
+   its three seconds: in by 360ms, back out by 510ms, in again by
+   990ms — the pair inside a second — then a shade under two seconds
+   sitting still, and a quarter-second retreat that is the wind-up for
+   the next pair. */
 @keyframes cue-beat {
   0%           { opacity: 0; transform: translate(.9rem, -.9rem); }
-  20%, 92%     { opacity: 1; transform: translate(0, 0); }
+  12%          { opacity: 1; transform: translate(0, 0); }
+  17%          { opacity: 0; transform: translate(.9rem, -.9rem); }
+  33%, 92%     { opacity: 1; transform: translate(0, 0); }
   100%         { opacity: 0; transform: translate(.9rem, -.9rem); }
 }
 
