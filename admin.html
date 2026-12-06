@@ -259,6 +259,93 @@ h2.section {
 .shot .meta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .45rem; }
 .shot .meta small { color: var(--fg-faint); font-size: .68rem; word-break: break-all; }
 .shot .acts { display: flex; gap: .3rem; flex-wrap: wrap; }
+
+/* ---- the gallery, laid out the way the page lays it out ---- */
+/* Two columns, a full-width photo across both, every photo at the shape
+   it will have on the page — cropped shapes included. The list of 86px
+   thumbnails it replaces told you the order and nothing about what came
+   of it. */
+.grid-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: .8rem;
+  align-items: start;
+}
+.grid-gallery .cell {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.grid-gallery .cell.wide { grid-column: 1 / -1; }
+.grid-gallery .shot-drag { cursor: grab; }
+.grid-gallery .cell img,
+.grid-gallery .cell video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--surface-strong);
+}
+.grid-gallery .cell .place {
+  position: absolute;
+  top: .4rem;
+  left: .4rem;
+  background: rgba(0,0,0,.55);
+  color: #fff;
+  font-size: .62rem;
+  letter-spacing: .06em;
+  padding: .1rem .35rem;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.grid-gallery .cell .under {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  padding: .45rem;
+  border-top: 1px solid var(--border);
+}
+.grid-gallery .cell .acts { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; }
+.grid-gallery .cell.dragging { opacity: .35; }
+.grid-gallery .cell.over { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* The page itself drops to one column below this width, so the studio
+   shows one column too — it is still the layout you will get. */
+@media (max-width: 720px) {
+  .grid-gallery { grid-template-columns: 1fr; }
+  .grid-gallery .cell.wide { grid-column: auto; }
+}
+
+/* ---- the cropper ---- */
+/* The photo whole, with the part that will be kept held clear and the
+   rest dimmed. Dragging inside moves what is kept; the corner changes
+   its shape. Nothing here touches the file: it writes a ratio and two
+   percentages. */
+.cropper { padding: 1rem; display: flex; flex-direction: column; gap: .8rem; align-items: center; }
+.cropper .stage { position: relative; line-height: 0; touch-action: none; }
+.cropper .stage img { max-width: min(78vw, 760px); max-height: 62vh; width: auto; height: auto; }
+/* Not .frame: the overlay already has one of those around its body,
+   and `.overlay .frame` would reach in here and lay this out as a
+   scrolling flex box. */
+.cropper .keep {
+  position: absolute;
+  border: 1px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.55);
+  cursor: move;
+}
+.cropper .keep .corner {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  cursor: nwse-resize;
+}
+.cropper .shapes { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+.cropper .readout { font-size: .74rem; color: var(--fg-faint); }
 .drop {
   border: 1px dashed var(--border);
   border-radius: 3px;
@@ -1235,13 +1322,98 @@ function photoBlock(work) {
   }));
 
   bits.push(h("h2", { class: "section", text: "Gallery" }));
-  bits.push(h("p", { class: "note", text: "Two photos sit side by side; one marked full width spans both columns. Order them with the arrows." }));
+  bits.push(h("p", { class: "note", text: "The page\u2019s own grid: two photos side by side, one marked full width across both. Drag a photo onto another to put it in that place. Crop sets the shape a photo is shown at \u2014 the file itself is left alone." }));
 
   var gallery = work.gallery || [];
   if (!gallery.length) {
     bits.push(h("p", { class: "empty", text: "No gallery photos." }));
+  } else {
+    bits.push(galleryGrid(gallery));
   }
+
+  bits.push(dropper("Drop gallery photos here, or tap to choose — several at once is fine", function (files) {
+    addPhotos(work, files, false);
+  }, "image/*,video/mp4,video/webm"));
+
+  return h("div", { class: "card plain" }, bits);
+}
+
+/* The shape a gallery photo is shown at: the crop it was given, or its
+   own proportions if it hasn't been cropped. Width over height. */
+function shownRatio(item) {
+  if (item.crop && item.crop.ratio > 0) return item.crop.ratio;
+  if (item.w && item.h) return item.w / item.h;
+  return 1;
+}
+
+function wearCrop(img, item) {
+  if (!item.crop || !(item.crop.ratio > 0)) return;
+  img.style.aspectRatio = String(item.crop.ratio);
+  img.style.objectFit = "cover";
+  img.style.objectPosition =
+    (item.crop.x == null ? 50 : item.crop.x) + "% " +
+    (item.crop.y == null ? 50 : item.crop.y) + "%";
+}
+
+/* The gallery as the page will lay it out, and the place you move the
+   photos around in. Dragging one onto another moves it to that spot and
+   the row/column numbers are worked out again from the new order, so
+   what the grid shows and what `pos` says can't come apart. */
+function galleryGrid(gallery) {
+  var from = -1;
+  var grid = h("div", { class: "grid-gallery" }, []);
+
   gallery.forEach(function (item, i) {
+    var cell = h("div", { class: "cell" + (item.wide ? " wide" : "") }, []);
+
+    var media;
+    if (item.type === "video") {
+      media = h("video", { src: shownSrc(item.src), muted: true, loop: true, playsinline: true, controls: true });
+    } else {
+      media = h("img", { src: shownSrc(item.medium), alt: "" });
+      wearCrop(media, item);
+    }
+
+    var where = item.wide ? "full width"
+      : item.pos ? "row " + item.pos[0] + " \u00b7 col " + item.pos[1]
+      : "";
+    var handle = h("div", { class: "shot-drag", draggable: "true" }, [
+      media,
+      where ? h("span", { class: "place", text: where }) : null
+    ]);
+
+    handle.addEventListener("dragstart", function (e) {
+      from = i;
+      cell.classList.add("dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        try { e.dataTransfer.setData("text/plain", String(i)); } catch (err) {}
+      }
+    });
+    handle.addEventListener("dragend", function () {
+      from = -1;
+      cell.classList.remove("dragging");
+    });
+    cell.addEventListener("dragover", function (e) {
+      if (from < 0 || from === i) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      cell.classList.add("over");
+    });
+    cell.addEventListener("dragleave", function () { cell.classList.remove("over"); });
+    cell.addEventListener("drop", function (e) {
+      e.preventDefault();
+      cell.classList.remove("over");
+      var took = from;
+      from = -1;
+      if (took < 0 || took === i) return;
+      var held = gallery.splice(took, 1)[0];
+      gallery.splice(i, 0, held);
+      layoutGallery(gallery);
+      touched();
+      render();
+    });
+
     var caption = h("input", { type: "text", placeholder: "Caption (optional)" });
     caption.value = item.caption || "";
     caption.addEventListener("input", function () {
@@ -1249,51 +1421,217 @@ function photoBlock(work) {
       touched();
     });
 
-    bits.push(h("div", { class: "shot" }, [
-      item.type === "video"
-        ? h("video", { src: shownSrc(item.src), muted: true, playsinline: true, style: "width:86px;height:86px;object-fit:cover" })
-        : h("img", { src: shownSrc(item.medium), alt: "" }),
-      h("div", { class: "meta" }, [
-        h("small", { text: (item.medium || item.src || "") + (item.w ? "  ·  " + item.w + "×" + item.h : "") + (state.files[item.medium || item.src] ? "  ·  not published yet" : "") }),
-        caption,
-        h("div", { class: "acts" }, [
-          checkbox("Full width", item, "wide", function () { layoutGallery(gallery); render(); }),
-          item.type === "video" ? null : checkbox("Cut-out", item, "cutout"),
-          h("button", {
-            class: "tiny", text: "↑", disabled: i === 0,
-            onclick: function () {
-              var held = gallery[i]; gallery[i] = gallery[i - 1]; gallery[i - 1] = held;
-              layoutGallery(gallery); touched(); render();
-            }
-          }),
-          h("button", {
-            class: "tiny", text: "↓", disabled: i === gallery.length - 1,
-            onclick: function () {
-              var held = gallery[i]; gallery[i] = gallery[i + 1]; gallery[i + 1] = held;
-              layoutGallery(gallery); touched(); render();
-            }
-          }),
-          h("button", {
-            class: "tiny danger", text: "Remove",
-            onclick: function () {
-              confirmThen("Take this photo out of the gallery?", function () {
-                gallery.splice(i, 1);
-                layoutGallery(gallery);
-                touched();
-                render();
-              });
-            }
-          })
-        ])
+    function swap(step) {
+      var j = i + step;
+      if (j < 0 || j >= gallery.length) return;
+      var held = gallery[i]; gallery[i] = gallery[j]; gallery[j] = held;
+      layoutGallery(gallery);
+      touched();
+      render();
+    }
+
+    cell.appendChild(handle);
+    cell.appendChild(h("div", { class: "under" }, [
+      h("small", {
+        style: "color:var(--fg-faint);font-size:.66rem;word-break:break-all",
+        text: (item.medium || item.src || "")
+          + (item.w ? "  \u00b7  " + item.w + "\u00d7" + item.h : "")
+          + (item.crop ? "  \u00b7  cropped" : "")
+          + (state.files[item.medium || item.src] ? "  \u00b7  not published yet" : "")
+      }),
+      caption,
+      h("div", { class: "acts" }, [
+        checkbox("Full width", item, "wide", function () { layoutGallery(gallery); render(); }),
+        item.type === "video" ? null : checkbox("Cut-out", item, "cutout"),
+        item.type === "video" ? null : h("button", {
+          class: "tiny", text: item.crop ? "Crop\u2026 \u2713" : "Crop\u2026",
+          onclick: function () { openCropper(gallery, i); }
+        }),
+        h("button", { class: "tiny", text: "\u2191", disabled: i === 0, onclick: function () { swap(-1); } }),
+        h("button", { class: "tiny", text: "\u2193", disabled: i === gallery.length - 1, onclick: function () { swap(1); } }),
+        h("button", {
+          class: "tiny danger", text: "Remove",
+          onclick: function () {
+            confirmThen("Take this photo out of the gallery?", function () {
+              gallery.splice(i, 1);
+              layoutGallery(gallery);
+              touched();
+              render();
+            });
+          }
+        })
       ])
     ]));
+
+    grid.appendChild(cell);
   });
 
-  bits.push(dropper("Drop gallery photos here, or tap to choose — several at once is fine", function (files) {
-    addPhotos(work, files, false);
-  }, "image/*,video/mp4,video/webm"));
+  return grid;
+}
 
-  return h("div", { class: "card plain" }, bits);
+/* ---- the cropper ---- */
+
+/* A crop here is a shape and a place to look: the kept part is always
+   as large as it can be inside the photo, so it is the photo's full
+   width or its full height, and the drag says which part of the other
+   side survives. That is exactly what object-fit: cover with an
+   object-position does on the page, which is why nothing has to be cut
+   out of the file.
+
+   The reason to reach for it: two photos of different heights side by
+   side leave the shorter one's row half empty. Give them one shape and
+   the row closes up. */
+function openCropper(gallery, index) {
+  var item = gallery[index];
+  var natural = (item.w && item.h) ? item.w / item.h : 1;
+  var crop = item.crop && item.crop.ratio > 0
+    ? { ratio: item.crop.ratio, x: item.crop.x == null ? 50 : item.crop.x, y: item.crop.y == null ? 50 : item.crop.y }
+    : { ratio: natural, x: 50, y: 50 };
+
+  var img = h("img", { src: shownSrc(item.medium), alt: "" });
+  var corner = h("div", { class: "corner" }, []);
+  var frame = h("div", { class: "keep" }, [corner]);
+  var stage = h("div", { class: "stage" }, [img, frame]);
+  var readout = h("span", { class: "readout" }, []);
+  /* The kept part's size as place() last worked it out. Not read back
+     off the element: clientWidth leaves out the frame's own border, and
+     those two pixels are the whole of the room a full-width crop has to
+     slide in — enough to turn "no room, stay centred" into "slid all
+     the way to the left". */
+  var shown = { w: 0, h: 0 };
+
+  /* The kept part, drawn where it falls. Ratio wider than the photo
+     keeps the full width and trims top and bottom; narrower keeps the
+     full height and trims the sides. */
+  function place() {
+    var dw = img.clientWidth, dh = img.clientHeight;
+    if (!dw || !dh) return;
+    var fw, fh;
+    if (crop.ratio >= dw / dh) { fw = dw; fh = dw / crop.ratio; }
+    else { fh = dh; fw = dh * crop.ratio; }
+    crop.x = Math.max(0, Math.min(100, crop.x));
+    crop.y = Math.max(0, Math.min(100, crop.y));
+    shown.w = fw;
+    shown.h = fh;
+    frame.style.width = fw + "px";
+    frame.style.height = fh + "px";
+    frame.style.left = (dw - fw) * crop.x / 100 + "px";
+    frame.style.top = (dh - fh) * crop.y / 100 + "px";
+    readout.textContent = "Shape " + crop.ratio.toFixed(3)
+      + " (" + Math.round(fw / fh * 100) / 100 + " wide to 1 tall)"
+      + "  \u00b7  looking at " + Math.round(crop.x) + "% across, " + Math.round(crop.y) + "% down"
+      + (Math.abs(crop.ratio - natural) < 0.002 ? "  \u00b7  the photo whole" : "");
+  }
+
+  img.addEventListener("load", place);
+
+  // Dragging the kept part around, and the corner to change its shape.
+  var grabbing = null;
+  function pointerStart(e, what) {
+    e.preventDefault();
+    e.stopPropagation();
+    grabbing = {
+      what: what,
+      px: e.clientX,
+      py: e.clientY,
+      left: parseFloat(frame.style.left) || 0,
+      top: parseFloat(frame.style.top) || 0,
+      fw: shown.w,
+      fh: shown.h
+    };
+    // Not every pointer can be captured (a synthetic one, say); the
+    // drag still works off the stage's own move events.
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  frame.addEventListener("pointerdown", function (e) { pointerStart(e, "move"); });
+  corner.addEventListener("pointerdown", function (e) { pointerStart(e, "shape"); });
+  stage.addEventListener("pointermove", function (e) {
+    if (!grabbing) return;
+    var dw = img.clientWidth, dh = img.clientHeight;
+    if (grabbing.what === "move") {
+      var left = Math.max(0, Math.min(dw - grabbing.fw, grabbing.left + (e.clientX - grabbing.px)));
+      var top = Math.max(0, Math.min(dh - grabbing.fh, grabbing.top + (e.clientY - grabbing.py)));
+      crop.x = dw - grabbing.fw > 0.5 ? left / (dw - grabbing.fw) * 100 : 50;
+      crop.y = dh - grabbing.fh > 0.5 ? top / (dh - grabbing.fh) * 100 : 50;
+    } else {
+      var w = Math.max(40, grabbing.fw + (e.clientX - grabbing.px));
+      var hgt = Math.max(40, grabbing.fh + (e.clientY - grabbing.py));
+      crop.ratio = Math.max(0.25, Math.min(4, w / hgt));
+    }
+    place();
+  });
+  function letGo() { grabbing = null; }
+  stage.addEventListener("pointerup", letGo);
+  stage.addEventListener("pointercancel", letGo);
+
+  function shape(label, ratio) {
+    return h("button", {
+      class: "tiny", text: label,
+      onclick: function () { crop.ratio = ratio; place(); }
+    });
+  }
+
+  // The other photo on this row, which is the one a mismatch is with.
+  var beside = null;
+  if (item.pos) {
+    gallery.forEach(function (other, j) {
+      if (j === index || !other.pos || other.type === "video") return;
+      if (other.pos[0] === item.pos[0]) beside = other;
+    });
+  }
+
+  var shapes = h("div", { class: "shapes" }, [
+    shape("The photo whole", natural),
+    shape("Square", 1),
+    shape("4 : 5", 0.8),
+    shape("3 : 4", 0.75),
+    shape("2 : 3", 2 / 3),
+    shape("3 : 2", 1.5),
+    shape("16 : 9", 16 / 9),
+    beside ? h("button", {
+      class: "tiny", text: "Match the one beside it",
+      onclick: function () { crop.ratio = shownRatio(beside); place(); }
+    }) : null
+  ]);
+
+  function close() { overlay.innerHTML = ""; }
+
+  var box = h("div", { class: "overlay" }, [
+    h("header", {}, [
+      h("strong", { text: "Crop", style: "font-weight:500;font-size:.85rem" }),
+      readout,
+      h("div", { class: "spacer", style: "flex:1 1 auto" }),
+      item.crop ? h("button", {
+        class: "tiny danger", text: "Uncrop",
+        onclick: function () {
+          delete item.crop;
+          touched();
+          close();
+          render();
+        }
+      }) : null,
+      h("button", {
+        class: "primary tiny", text: "Keep this crop",
+        onclick: function () {
+          if (Math.abs(crop.ratio - natural) < 0.002) delete item.crop;
+          else item.crop = {
+            ratio: Math.round(crop.ratio * 1000) / 1000,
+            x: Math.round(crop.x),
+            y: Math.round(crop.y)
+          };
+          touched();
+          close();
+          render();
+        }
+      }),
+      h("button", { class: "tiny", text: "Close", onclick: close })
+    ]),
+    h("div", { class: "frame" }, [h("div", { class: "cropper" }, [stage, shapes])])
+  ]);
+
+  overlay.innerHTML = "";
+  overlay.appendChild(box);
+  place();
 }
 
 /* ---- the sketch ---- */

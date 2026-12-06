@@ -1478,6 +1478,21 @@
     }
   }
 
+  /* A crop is a shape and a place to look, never a second file:
+     `crop: { ratio, x, y }` on a gallery item, where ratio is width
+     over height and x/y say which part of the photo survives when the
+     shape is narrower or shorter than the photo is. The file on disk is
+     untouched, so a crop can be changed or dropped at any time — and
+     two photos given the same ratio stand the same height side by side,
+     which is the whole reason to crop one here. */
+  function applyCrop(img, crop) {
+    if (!crop || !(crop.ratio > 0)) return;
+    img.style.aspectRatio = String(crop.ratio);
+    img.style.objectFit = "cover";
+    img.style.objectPosition =
+      (crop.x == null ? 50 : crop.x) + "% " + (crop.y == null ? 50 : crop.y) + "%";
+  }
+
   /* `before` runs on the tap that navigates, in the same handler, so
      whatever it does is done by the time the page leaves.
 
@@ -1899,6 +1914,7 @@
              whole of the answer. */
           img.fetchPriority = "low";
           paintThenSharpen(img, item, true);
+          applyCrop(img, item.crop);
           fig.appendChild(img);
         }
         if (item.caption) {

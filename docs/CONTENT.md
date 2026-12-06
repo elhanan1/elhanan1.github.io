@@ -165,6 +165,13 @@ in its course. It is the mirror of a course's own list, below.
   one is marked `wide`.
 - `wide: true` spans both columns.
 - `cutout: true` puts the page's own surface behind a cut-out photo.
+- `crop: { ratio, x, y }` shows the photo at a shape of your choosing
+  without touching the file: `ratio` is width over height, and `x`/`y`
+  are percentages saying which part survives when the shape is narrower
+  or shorter than the photo. The studio writes it from the Crop button
+  on the photo, and a photo without it is shown whole. Two photos side
+  by side given the same `ratio` stand the same height, which is what a
+  row with one short photo in it needs.
 - `caption` is optional; when it is there it is also the image's
   alternative text.
 - `{ type: "video", src: "assets/img/….mp4", wide: true }` for a video,

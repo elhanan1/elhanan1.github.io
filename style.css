@@ -1369,6 +1369,12 @@ html[data-settling] .work-visual .work-cue {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 1.4rem;
+  /* Each photo ends where it ends. A row is as tall as the taller of
+     its two, and a stretched figure behind the shorter one left a plate
+     of --surface hanging below it — 236px of it where a 600x450 sat
+     beside a 600x800. Give the pair one height by cropping them to the
+     same shape in the studio, not by padding one of them out. */
+  align-items: start;
 }
 
 /* A work can be a single photo with nothing after it — a drawing, say.
