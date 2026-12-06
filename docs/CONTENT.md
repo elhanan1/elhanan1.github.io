@@ -163,7 +163,19 @@ next is tied, so works can be reordered freely. Draw one in
 `tools/sketch-editor.html`, copy its output, and paste it into the
 studio's **Sketch** box (or into this file).
 
-A project without a sketch simply shows its photo.
+The editor's **Reference** menu lists everything on the site in the
+order the site puts it in — Selected works first, then one group per
+course, labelled with its year — and under each work, the other
+photographs in its gallery, which are often easier to draw over than
+the one the card happens to show. A work that already has a sketch is
+ticked, so the menu doubles as a list of what is left to draw.
+
+A project without a sketch simply shows its photo, at full strength:
+there is no line to read, so the photograph is the whole of the card.
+That is also why the photographs' backgrounds disagree with each other
+on a page of them — each was shot on its own backdrop, and nothing is
+dimming them toward the page. Giving a work a line is what puts the
+photograph back behind it.
 
 ### `studies`
 

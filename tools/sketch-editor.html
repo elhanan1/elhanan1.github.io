@@ -758,15 +758,29 @@
     if (workSelect) workSelect.value = "";
   });
 
-  /* The Reference menu: every work in data/works.js, loading the exact
-     image its home-page card shows (images.preview || images.medium, the
-     same fallback shared.js uses), so what you trace over here is what
-     will sit behind the line there. Paths in works.js are relative to
-     the site root and this file lives in tools/, hence the "../". */
+  /* The Reference menu.
+
+     It used to list data.works and nothing else — the two works on the
+     home page — so every piece of course work, which is most of what
+     there is to draw, could only be reached by finding the file on disk
+     and loading it through the file picker.
+
+     It now carries everything the site carries, in the order the site
+     puts it in: Selected works first, then Studies, one group per
+     course, labelled with its year the way studies.html labels it. A
+     select cannot nest optgroups, so the hierarchy is flattened one
+     level into the group labels and the gallery images are indented
+     under the work they belong to.
+
+     Each entry loads the exact file that image is, so what you trace
+     over here is what will sit behind the line on the page. A work that
+     already has a sketch is ticked, which makes the menu a list of what
+     is left to draw. Paths in works.js are relative to the site root
+     and this file lives in tools/, hence the "../". */
   (function initWorkPicker() {
     var data = window.SITE_DATA;
     if (!workSelect) return;
-    if (!data || !data.works || !data.works.length) {
+    if (!data) {
       var opt = document.createElement("option");
       opt.value = "";
       opt.textContent = "data/works.js not loaded";
@@ -780,27 +794,65 @@
     blank.textContent = "— none —";
     workSelect.appendChild(blank);
 
-    data.works.forEach(function (work, i) {
-      var src = (work.images && (work.images.preview || work.images.medium)) || "";
+    var first = null;
+
+    function addOption(group, label, src) {
       if (!src) return;
       var o = document.createElement("option");
       o.value = "../" + src;
-      o.textContent = work.title;
-      o.dataset.index = i;
-      workSelect.appendChild(o);
+      o.textContent = label;
+      group.appendChild(o);
+      if (!first) first = o.value;
+    }
+
+    /* One work: its card image, then whatever else is in its gallery —
+       a line is often easier to draw over a detail than over the shot
+       that happens to be first. */
+    function addWork(group, work) {
+      var main = (work.images && (work.images.preview || work.images.medium)) || "";
+      var tick = work.sketch ? " \u2713" : "";
+      addOption(group, work.title + tick, main);
+      (work.gallery || []).forEach(function (item, i) {
+        if (item.type && item.type !== "image") return;
+        var src = item.preview || item.medium || "";
+        if (!src || src === main) return;
+        addOption(group, "\u00a0\u00a0\u00a0\u00a0" + work.title + " \u00b7 " + (i + 2), src);
+      });
+    }
+
+    function addGroup(label, works) {
+      if (!works || !works.length) return;
+      var g = document.createElement("optgroup");
+      g.label = label;
+      works.forEach(function (w) { addWork(g, w); });
+      if (g.children.length) workSelect.appendChild(g);
+    }
+
+    addGroup("Selected works", data.works || []);
+
+    var years = (data.studies && data.studies.years) || [];
+    years.forEach(function (year) {
+      (year.courses || []).forEach(function (course) {
+        var name = course.short || course.title || "Course";
+        addGroup((year.title ? year.title + " \u00b7 " : "") + name, course.works || []);
+      });
     });
+
+    if (!first) {
+      workSelect.disabled = true;
+      blank.textContent = "no images in data/works.js";
+      return;
+    }
 
     workSelect.addEventListener("change", function () {
       refFile.value = "";
       setRefSrc(workSelect.value || null);
     });
 
-    // Open on the first work rather than an empty canvas — the usual
+    // Open on the first image rather than an empty canvas — the usual
     // reason to be here is to draw over one of them.
-    if (workSelect.options.length > 1) {
-      workSelect.selectedIndex = 1;
-      setRefSrc(workSelect.value);
-    }
+    workSelect.value = first;
+    setRefSrc(first);
   })();
 
   // ---- copy ----------------------------------------------------------
