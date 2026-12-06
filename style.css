@@ -1125,29 +1125,28 @@ html[data-settling] .work-visual .work-cue {
   .work-card .work-caption { margin-top: .9rem; }
 
   /* The arrow has no hover to be discovered by, so it discovers itself.
-     It makes the same travel a pointer draws out of it — in from up and
-     to the right, down into the corner it reaches for — twice in quick
-     succession, and then stays put for a few seconds before doing it
-     again. Two beats rather than one because a single one at this
-     interval reads as something having gone wrong on the page; a pair
-     reads as a pulse, and the second is what tells you the first was on
-     purpose.
+     Once every few seconds it makes the same travel a pointer draws out
+     of it — in from up and to the right, down into the corner it
+     reaches for — and then stays put until the next one.
 
      It rests arrived rather than away: the arrow is the only thing
      saying the photo is a link, so the cycle ends on the visible state
      and the retreat is folded into the last moment before the loop,
-     where it becomes the wind-up for the next pair. */
+     where it becomes the wind-up for the next beat rather than a blink
+     in the middle of the rest. */
   .work-visual .work-cue {
-    animation: cue-beat 5.5s var(--ease) infinite;
+    animation: cue-beat 3s var(--ease) infinite;
   }
 }
 
+/* The stops are shares of the cycle, not times, so they are worked out
+   from it: the travel in is the .6s of --dur-med, which over three
+   seconds is a fifth of the way through, and the retreat at the end is
+   about a quarter of a second. What is left in between — a little over
+   two seconds — is the arrow sitting still in its corner. */
 @keyframes cue-beat {
   0%           { opacity: 0; transform: translate(.9rem, -.9rem); }
-  11%          { opacity: 1; transform: translate(0, 0); }
-  16%          { opacity: 1; transform: translate(0, 0); }
-  20%          { opacity: 0; transform: translate(.9rem, -.9rem); }
-  31%, 95%     { opacity: 1; transform: translate(0, 0); }
+  20%, 92%     { opacity: 1; transform: translate(0, 0); }
   100%         { opacity: 0; transform: translate(.9rem, -.9rem); }
 }
 
