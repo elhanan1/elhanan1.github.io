@@ -296,6 +296,12 @@ h2.section {
 .changes { font-size: .78rem; color: var(--fg-soft); }
 .changes li { word-break: break-all; }
 .empty { color: var(--fg-faint); font-size: .82rem; padding: .6rem 0; }
+
+/* The work's line as it stands, at the shape of its own box. The two
+   ends are marked the way the sketch editor marks them while you
+   draw, so the drawing here reads as the same drawing. */
+.sketch-preview { display: block; margin: .2rem 0 .7rem; color: var(--fg); }
+.sketch-preview .sketch-end { fill: var(--accent); }
 </style>
 </head>
 <body>
@@ -683,12 +689,25 @@ var tabsEl = document.getElementById("tabs");
 var stateEl = document.getElementById("state");
 var overlay = document.getElementById("overlay");
 
+/* An <svg> is only an <svg> if it is made in the SVG namespace.
+   document.createElement("svg") answers with an HTML element that
+   happens to be called svg: it takes the attributes, it sits in the
+   page, and it draws nothing at all. That is what became of the
+   studio's sketch preview, which is the one piece of SVG this page
+   builds. */
+var SVG_NS = "http://www.w3.org/2000/svg";
+var SVG_TAGS = { svg: 1, path: 1, circle: 1, g: 1, line: 1, rect: 1 };
+
 function h(tag, props, kids) {
-  var el = document.createElement(tag);
+  var svg = SVG_TAGS[tag] === 1;
+  var el = svg ? document.createElementNS(SVG_NS, tag)
+               : document.createElement(tag);
   props = props || {};
   Object.keys(props).forEach(function (key) {
     var value = props[key];
-    if (key === "class") el.className = value;
+    // An SVG element's className is read-only; it takes the attribute.
+    if (key === "class" && svg) el.setAttribute("class", value);
+    else if (key === "class") el.className = value;
     else if (key === "text") el.textContent = value;
     else if (key === "html") el.innerHTML = value;
     else if (key.slice(0, 2) === "on") el.addEventListener(key.slice(2), value);
@@ -1279,6 +1298,54 @@ function photoBlock(work) {
 
 /* ---- the sketch ---- */
 
+/* The first and last point of a path, read off the string. They are
+   the two ends of the line — where the pen landed and where it left —
+   and the sketch editor marks both on its canvas while you draw, so
+   they are worth seeing here as well, on the line as it was saved.
+   Everything the editor writes is in absolute coordinates, so the
+   first two numbers and the last two are the two ends. Unreadable,
+   and the line is simply shown without them. */
+function pathEnds(d) {
+  var nums = String(d || "").match(/-?\d*\.?\d+/g);
+  if (!nums || nums.length < 4) return [];
+  return [
+    { x: +nums[0], y: +nums[1], r: "start" },
+    { x: +nums[nums.length - 2], y: +nums[nums.length - 1], r: "end" }
+  ];
+}
+
+function sketchPreview(sketch) {
+  var box = sketch.viewBox || "0 0 400 400";
+  /* Drawn at the shape of its own box rather than in a square, the
+     same way the card draws it: a tall drawing squeezed into 120×120
+     is not the line that will be on the site. */
+  var vb = String(box).trim().split(/[\s,]+/);
+  var w = 120, hgt = 120;
+  if (vb.length === 4 && +vb[2] > 0 && +vb[3] > 0) {
+    var ratio = +vb[2] / +vb[3];
+    if (ratio >= 1) hgt = Math.round(120 / ratio);
+    else w = Math.round(120 * ratio);
+  }
+  // The dot is in the drawing's own units, so it has to be the same
+  // size on screen whatever box the drawing was made in.
+  var unit = (vb.length === 4 && +vb[2] > 0) ? +vb[2] / w : 1;
+
+  var kids = [h("path", {
+    d: sketch.path, fill: "none", stroke: "currentColor",
+    "stroke-width": 1.5 * unit, "stroke-linecap": "round",
+    "stroke-linejoin": "round"
+  })];
+  pathEnds(sketch.path).forEach(function (end) {
+    kids.push(h("circle", {
+      class: "sketch-end", cx: end.x, cy: end.y, r: 3.5 * unit,
+      "data-end": end.r
+    }));
+  });
+  return h("svg", {
+    class: "sketch-preview", viewBox: box, width: w, height: hgt
+  }, kids);
+}
+
 function sketchBlock(work) {
   var paste = h("textarea", {
     rows: 4,
@@ -1310,9 +1377,7 @@ function sketchBlock(work) {
   }
 
   var preview = work.sketch
-    ? h("svg", { viewBox: work.sketch.viewBox || "0 0 400 400", width: "120", height: "120" }, [
-        h("path", { d: work.sketch.path, fill: "none", stroke: "currentColor", "stroke-width": "2" })
-      ])
+    ? sketchPreview(work.sketch)
     : h("p", { class: "empty", text: "No sketch yet — the card will show its photo alone." });
 
   return h("div", { class: "card plain" }, [
