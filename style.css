@@ -195,6 +195,24 @@ html[data-lift="pair"][data-page="home"]::view-transition-new(lift-blurb) {
 @keyframes lift-text-out { to { opacity: 0; } }
 @keyframes lift-text-in { from { opacity: 0; } }
 
+/* The year and the category are the one line of the three that lands
+   away from where it started — the work's page has it under the
+   heading, the card has it at the far end of its own row — so the
+   group carrying it across moved it along a flat line, and a label
+   sliding sideways across the page is all you saw. It comes up into
+   place instead: it starts below and short of where it lands and
+   rises diagonally into it, so the line reads as coming up out of the
+   photo rather than arriving from one side. Declared after the rule
+   above, which it replaces for this one name. */
+@keyframes lift-meta-in {
+  from { opacity: 0; transform: translate(-1.1em, 2.4em); }
+  to { opacity: 1; transform: none; }
+}
+
+html[data-lift="pair"][data-page="home"]::view-transition-new(lift-meta) {
+  animation: lift-meta-in var(--dur-lift) var(--ease) both;
+}
+
 /* A course opening out of the studies index, and closing back into it.
    The row's name and the course page's heading are the same words at
    two sizes and share one travelling name, so this is the work lift
@@ -1223,7 +1241,12 @@ html[data-settling] .work-visual .work-cue {
   margin: 1rem auto 5rem;
   max-width: min(44em, 100% - var(--page-pad) * 2);
   width: 100%;
-  background: var(--surface);
+  /* No panel behind it. The box is held open at the photo's shape
+     before the photo is there, and a tinted box in that space is what
+     you saw on the way in from a card: a grey rectangle waiting, and
+     the photo arriving into it a moment later. The photo is travelling
+     above the page the whole time, so what belongs underneath it is
+     the page. A cut-out still gets its plate, below. */
   overflow: hidden;
   border-radius: 3px;
 }
