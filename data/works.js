@@ -214,9 +214,10 @@ window.SITE_DATA = (function () {
                     "Bamboo skewer"
                   ],
                   "images": {
-                    "medium": "assets/img/many-boxes-lid.gif",
-                    "w": 640,
-                    "h": 854
+                    "medium": "assets/img/many-boxes-medium.webp",
+                    "full": "assets/img/many-boxes-full.jpg",
+                    "w": 600,
+                    "h": 800
                   },
                   "gallery": [
                     {
@@ -224,17 +225,6 @@ window.SITE_DATA = (function () {
                       "pos": [
                         1,
                         1
-                      ],
-                      "medium": "assets/img/many-boxes-2-medium.webp",
-                      "w": 600,
-                      "h": 800,
-                      "full": "assets/img/many-boxes-2-full.jpg"
-                    },
-                    {
-                      "type": "image",
-                      "pos": [
-                        1,
-                        2
                       ],
                       "medium": "assets/img/many-boxes-3-medium.webp",
                       "w": 600,
@@ -246,13 +236,21 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/many-boxes-4-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/many-boxes-4-full.jpg"
+                      "full": "assets/img/many-boxes-4-full.jpg",
+                      "pos": [
+                        1,
+                        2
+                      ]
                     },
                     {
                       "type": "image",
                       "medium": "assets/img/many-boxes-rock.gif",
                       "w": 560,
-                      "h": 746
+                      "h": 746,
+                      "pos": [
+                        2,
+                        1
+                      ]
                     }
                   ]
                 },
@@ -507,35 +505,6 @@ window.SITE_DATA = (function () {
                       "full": "assets/img/relief-study-4-full.jpg"
                     }
                   ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "year-2",
-          "title": "Year 2",
-          "blurb": "",
-          "courses": [
-            {
-              "id": "new-course",
-              "title": "Studio b",
-              "short": "",
-              "blurb": "",
-              "works": [
-                {
-                  "id": "new-project",
-                  "title": "",
-                  "year": 2026,
-                  "category": "Studio exercise",
-                  "size": "medium",
-                  "draft": true,
-                  "blurb": "",
-                  "intro": "",
-                  "process": "",
-                  "materials": [],
-                  "images": null,
-                  "gallery": []
                 }
               ]
             }
