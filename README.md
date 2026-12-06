@@ -37,7 +37,7 @@ shared.js            Everything the pages do, and everything they share
 data/works.js        ALL content: your name, bio, links, and every work
 docs/CONTENT.md      What every field means, and how the studio works
 assets/originals/    Your source photos (one per work, plus -2/-3 variants)
-assets/img/          Generated medium (600px webp) + full (1600px jpg) images
+assets/img/          Generated medium (600px) + full (1600px) images, webp
 scripts/
   generate-images.py Builds the medium/full images from your originals
 tools/
@@ -118,7 +118,9 @@ home page scroll order and the Previous/Next links on the project page.
    This creates, for every image in `assets/originals/`:
    - `assets/img/<name>-medium.webp` — 600px wide, used in project galleries
      and the home-page hover preview
-   - `assets/img/<name>-full.jpg` — 1600px wide, used on the project page
+   - `assets/img/<name>-full.webp` — 1600px wide, used on the project page
+     (`.jpg` instead where JPEG happened to come out smaller, which on
+     a photograph it does not)
 4. The script prints the `images` block for every file it makes —
    paths, and the medium's pixel size — ready to paste into
    `data/works.js`. The size matters: the page holds that shape open

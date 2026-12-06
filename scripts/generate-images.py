@@ -9,10 +9,15 @@ e.g. lamp.jpg, then lamp-2.jpg, lamp-3.jpg for gallery images) and run:
 
 For each originals/<name>.<ext> it writes:
   - assets/img/<name>-medium.webp   600px wide, the feed cards and galleries
-  - assets/img/<name>-full.jpg      1600px wide, the project page
-                                    (.webp instead for a cut-out, which has
-                                     transparency a JPEG cannot hold)
+  - assets/img/<name>-full.webp     1600px wide, the project page
+    or <name>-full.jpg              whichever of the two came out smaller
 A GIF is copied across untouched, animation intact.
+
+The large one is written both ways and the smaller file kept, which is
+what the studio (admin.html) does with the same photograph. On these
+photographs WebP wins every time and by a lot — a noisy 1600px
+photograph is around 900KB of JPEG and around 300KB of WebP, on a card
+that is a photograph behind a drawn line.
 
 It then prints, for every image, the block data/works.js wants — paths
 and the medium's pixel size, which is the shape the page holds open
@@ -44,6 +49,9 @@ MEDIUM_WIDTH = 600
 FULL_WIDTH = 1600
 MEDIUM_QUALITY = 78
 FULL_QUALITY = 85
+# WebP's scale is not JPEG's: 80 here is about the same picture as 85
+# there, in a fraction of the bytes.
+FULL_WEBP_QUALITY = 80
 
 STILL_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 COPIED_EXT = {".gif"}
@@ -87,13 +95,19 @@ def process_still(path):
     medium.save(medium_path, "WEBP", quality=MEDIUM_QUALITY)
 
     full = resize_to_width(img, FULL_WIDTH)
-    if transparent:
-        # JPEG has no alpha channel, so a cut-out keeps its WebP form.
-        full_path = OUT_DIR / f"{name}-full.webp"
-        full.save(full_path, "WEBP", quality=FULL_QUALITY)
-    else:
-        full_path = OUT_DIR / f"{name}-full.jpg"
-        full.save(full_path, "JPEG", quality=FULL_QUALITY)
+    full_path = OUT_DIR / f"{name}-full.webp"
+    full.save(full_path, "WEBP", quality=FULL_WEBP_QUALITY, method=6)
+    if not transparent:
+        # JPEG has no alpha channel, so a cut-out has nothing to
+        # compare against and keeps its WebP form. Everything else is
+        # written both ways and the smaller file kept.
+        rival = OUT_DIR / f"{name}-full.jpg"
+        full.save(rival, "JPEG", quality=FULL_QUALITY)
+        if rival.stat().st_size < full_path.stat().st_size:
+            full_path.unlink()
+            full_path = rival
+        else:
+            rival.unlink()
 
     block = {
         "medium": str(medium_path.relative_to(ROOT)),

@@ -68,7 +68,7 @@ with the same names, so the two can be used side by side:
 | file | width | used by |
 | --- | --- | --- |
 | `assets/img/<name>-medium.webp` | 600px | the feed cards and galleries |
-| `assets/img/<name>-full.jpg` | 1600px | the project page |
+| `assets/img/<name>-full.webp` | 1600px | the project page |
 | `assets/originals/<name>.<ext>` | untouched | the record of what it was made from |
 
 Those two widths are written in `scripts/generate-images.py` and in
@@ -82,10 +82,15 @@ Every photograph on the site paints the small file first and swaps in
 the large one once it has arrived and decoded — a card, a gallery
 photo and the hero alike. That is what the two sizes are for.
 
+- The large copy is written both as WebP and as JPEG and the smaller
+  file kept. On a photograph WebP wins every time and by a lot: the
+  site's own photographs went from 8.6MB of JPEG to 3.2MB, same pixels.
+  A `.jpg` in the content file is simply one where JPEG happened to
+  win.
 - A cut-out photo — a PNG or WebP with transparency — keeps its alpha:
-  its large size is written as `-full.webp`, since a JPEG cannot hold
-  transparency, and the item is marked `cutout: true` so the page puts
-  its own surface behind it.
+  it has no JPEG rival at all, since a JPEG cannot hold transparency,
+  and the item is marked `cutout: true` so the page puts its own
+  surface behind it.
 - The extension a file gets is whatever the browser actually encoded,
   not whatever was asked for. A browser that cannot write WebP answers
   a request for one with PNG and says so only in passing; the studio
@@ -151,7 +156,7 @@ in its course. It is the mirror of a course's own list, below.
 ### A gallery item
 
 ```js
-{ type: "image", medium: "…-medium.webp", full: "…-full.jpg",
+{ type: "image", medium: "…-medium.webp", full: "…-full.webp",
   w: 600, h: 800, caption: "", pos: [1, 1] }
 ```
 

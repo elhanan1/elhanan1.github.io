@@ -48,7 +48,7 @@ window.SITE_DATA = (function () {
           "medium": "assets/img/looker-chair-medium.webp",
           "w": 600,
           "h": 800,
-          "full": "assets/img/looker-chair-full.jpg"
+          "full": "assets/img/looker-chair-full.webp"
         },
         "gallery": [
           {
@@ -60,7 +60,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/looker-chair-2-medium.webp",
             "w": 600,
             "h": 800,
-            "full": "assets/img/looker-chair-2-full.jpg"
+            "full": "assets/img/looker-chair-2-full.webp"
           },
           {
             "type": "image",
@@ -71,7 +71,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/looker-chair-3-medium.webp",
             "w": 600,
             "h": 800,
-            "full": "assets/img/looker-chair-3-full.jpg"
+            "full": "assets/img/looker-chair-3-full.webp"
           },
           {
             "type": "image",
@@ -79,7 +79,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/looker-chair-4-medium.webp",
             "w": 600,
             "h": 222,
-            "full": "assets/img/looker-chair-4-full.jpg"
+            "full": "assets/img/looker-chair-4-full.webp"
           }
         ]
       },
@@ -118,7 +118,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/bottle-fifo-2-medium.webp",
             "w": 600,
             "h": 800,
-            "full": "assets/img/bottle-fifo-2-full.jpg"
+            "full": "assets/img/bottle-fifo-2-full.webp"
           },
           {
             "type": "image",
@@ -129,7 +129,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/bottle-fifo-3-medium.webp",
             "w": 600,
             "h": 450,
-            "full": "assets/img/bottle-fifo-3-full.jpg"
+            "full": "assets/img/bottle-fifo-3-full.webp"
           },
           {
             "type": "image",
@@ -137,7 +137,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/bottle-fifo-4-medium.webp",
             "w": 600,
             "h": 417,
-            "full": "assets/img/bottle-fifo-4-full.jpg"
+            "full": "assets/img/bottle-fifo-4-full.webp"
           }
         ]
       },
@@ -179,7 +179,7 @@ window.SITE_DATA = (function () {
                     "medium": "assets/img/box-medium.webp",
                     "w": 600,
                     "h": 800,
-                    "full": "assets/img/box-full.jpg"
+                    "full": "assets/img/box-full.webp"
                   },
                   "gallery": [
                     {
@@ -187,7 +187,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/box-2-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/box-2-full.jpg"
+                      "full": "assets/img/box-2-full.webp"
                     }
                   ]
                 },
@@ -210,7 +210,7 @@ window.SITE_DATA = (function () {
                   },
                   "images": {
                     "medium": "assets/img/many-boxes-medium.webp",
-                    "full": "assets/img/many-boxes-full.jpg",
+                    "full": "assets/img/many-boxes-full.webp",
                     "w": 600,
                     "h": 800
                   },
@@ -224,14 +224,14 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/many-boxes-3-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/many-boxes-3-full.jpg"
+                      "full": "assets/img/many-boxes-3-full.webp"
                     },
                     {
                       "type": "image",
                       "medium": "assets/img/many-boxes-4-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/many-boxes-4-full.jpg",
+                      "full": "assets/img/many-boxes-4-full.webp",
                       "pos": [
                         1,
                         2
@@ -267,7 +267,7 @@ window.SITE_DATA = (function () {
                   },
                   "images": {
                     "medium": "assets/img/work-2-3-medium.webp",
-                    "full": "assets/img/work-2-3-full.jpg",
+                    "full": "assets/img/work-2-3-full.webp",
                     "w": 600,
                     "h": 800
                   },
@@ -275,7 +275,7 @@ window.SITE_DATA = (function () {
                     {
                       "type": "image",
                       "medium": "assets/img/work-2-4-medium.webp",
-                      "full": "assets/img/work-2-4-full.jpg",
+                      "full": "assets/img/work-2-4-full.webp",
                       "w": 600,
                       "h": 800,
                       "caption": "",
@@ -287,7 +287,7 @@ window.SITE_DATA = (function () {
                     {
                       "type": "image",
                       "medium": "assets/img/work-2-5-medium.webp",
-                      "full": "assets/img/work-2-5-full.jpg",
+                      "full": "assets/img/work-2-5-full.webp",
                       "w": 600,
                       "h": 800,
                       "caption": "",
@@ -299,7 +299,7 @@ window.SITE_DATA = (function () {
                     {
                       "type": "image",
                       "medium": "assets/img/work-2-6-medium.webp",
-                      "full": "assets/img/work-2-6-full.jpg",
+                      "full": "assets/img/work-2-6-full.webp",
                       "w": 600,
                       "h": 800,
                       "caption": "",
@@ -330,7 +330,7 @@ window.SITE_DATA = (function () {
                     "medium": "assets/img/column-kilo-medium.webp",
                     "w": 600,
                     "h": 800,
-                    "full": "assets/img/column-kilo-full.jpg"
+                    "full": "assets/img/column-kilo-full.webp"
                   },
                   "gallery": [
                     {
@@ -342,7 +342,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/column-kilo-2-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/column-kilo-2-full.jpg"
+                      "full": "assets/img/column-kilo-2-full.webp"
                     },
                     {
                       "type": "image",
@@ -353,7 +353,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/column-kilo-3-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/column-kilo-3-full.jpg"
+                      "full": "assets/img/column-kilo-3-full.webp"
                     }
                   ]
                 },
@@ -385,7 +385,7 @@ window.SITE_DATA = (function () {
                     "medium": "assets/img/beam-medium.webp",
                     "w": 600,
                     "h": 400,
-                    "full": "assets/img/beam-full.jpg"
+                    "full": "assets/img/beam-full.webp"
                   },
                   "gallery": [
                     {
@@ -394,7 +394,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/beam-2-medium.webp",
                       "w": 600,
                       "h": 400,
-                      "full": "assets/img/beam-2-full.jpg"
+                      "full": "assets/img/beam-2-full.webp"
                     },
                     {
                       "type": "image",
@@ -402,7 +402,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/beam-3-medium.webp",
                       "w": 600,
                       "h": 400,
-                      "full": "assets/img/beam-3-full.jpg"
+                      "full": "assets/img/beam-3-full.webp"
                     }
                   ]
                 }
@@ -443,7 +443,7 @@ window.SITE_DATA = (function () {
                     "medium": "assets/img/milo-study-medium.webp",
                     "w": 600,
                     "h": 800,
-                    "full": "assets/img/milo-study-full.jpg"
+                    "full": "assets/img/milo-study-full.webp"
                   },
                   "gallery": [
                     {
@@ -455,7 +455,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/milo-study-2-medium.webp",
                       "w": 600,
                       "h": 799,
-                      "full": "assets/img/milo-study-2-full.jpg"
+                      "full": "assets/img/milo-study-2-full.webp"
                     },
                     {
                       "type": "image",
@@ -467,7 +467,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/milo-study-3-medium.webp",
                       "w": 600,
                       "h": 894,
-                      "full": "assets/img/milo-study-3-full.jpg"
+                      "full": "assets/img/milo-study-3-full.webp"
                     }
                   ]
                 },
@@ -489,7 +489,7 @@ window.SITE_DATA = (function () {
                     "medium": "assets/img/relief-study-medium.webp",
                     "w": 600,
                     "h": 801,
-                    "full": "assets/img/relief-study-full.jpg"
+                    "full": "assets/img/relief-study-full.webp"
                   },
                   "gallery": [
                     {
@@ -502,7 +502,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/relief-study-3-medium.webp",
                       "w": 600,
                       "h": 600,
-                      "full": "assets/img/relief-study-3-full.jpg"
+                      "full": "assets/img/relief-study-3-full.webp"
                     },
                     {
                       "type": "image",
@@ -513,7 +513,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/relief-study-2-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/relief-study-2-full.jpg"
+                      "full": "assets/img/relief-study-2-full.webp"
                     },
                     {
                       "type": "image",
@@ -524,7 +524,7 @@ window.SITE_DATA = (function () {
                       "medium": "assets/img/relief-study-4-medium.webp",
                       "w": 600,
                       "h": 800,
-                      "full": "assets/img/relief-study-4-full.jpg"
+                      "full": "assets/img/relief-study-4-full.webp"
                     }
                   ]
                 }
