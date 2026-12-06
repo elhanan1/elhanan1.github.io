@@ -91,8 +91,8 @@ window.SITE_DATA = (function () {
         "category": "Transit furniture",
         "size": "small",
         "blurb": "An airport seat that locks your carry-on in place the moment you sit down.",
-        "intro": "Transit Hold is a waiting-area seat built around a single problem: a bag on the floor next to you is a bag someone else can walk off with. A slot under the front edge of the seat holds a carry-on case, and a spring bolt in the seat frame locks onto it the instant your weight settles — releasing again only once you stand up.",
-        "process": "The locking sequence was worked out first as a small paper-and-chipboard study model, with a wooden dowel standing in for the bolt: a block representing the case slides into the slot from the side, the seat drops onto it, and the dowel pins it in place until the seat lifts again. The storyboard sketch maps that same three-step sequence — slide, sit, lock — which later became the brief for the actual spring-bolt mechanism.",
+        "intro": "",
+        "process": "",
         "materials": [
           "carton"
         ],
@@ -154,8 +154,8 @@ window.SITE_DATA = (function () {
         "category": "Retail tool",
         "size": "small",
         "blurb": "A café restocking tool that draws a whole row of bottles forward at once, so new stock goes in behind.",
-        "intro": "While working in a café I kept running into the same awkwardness in restocking: to put new bottles in behind the ones already on the shelf — which is what FIFO asks for — you first have to take every bottle out. I designed a device that draws the whole row forward in one movement and lets a new bottle be fed in from behind, which makes refilling far quicker.",
-        "process": "This is the first study model: a body cut from corrugated plastic, a strip of sheet metal for the rail and a ball of plasticine standing in for a bottle, tried in place on a working café fridge rather than on the desk. The storyboard at the end of the page sets out the sequence it has to carry out, from taking hold of the row to feeding the new bottle in behind it.",
+        "intro": "",
+        "process": "",
         "materials": [
           "Corrugated plastic",
           "Sheet metal",
@@ -235,8 +235,8 @@ window.SITE_DATA = (function () {
                   "category": "Studio exercise",
                   "size": "medium",
                   "blurb": "One box, with a different pattern cut into each of its faces.",
-                  "intro": "The first exercise is a single volume: one box, and what happens to it when its faces are worked on. Each side carries a pattern of its own — parallel diagonals on one, a woven zigzag on another — cut into the board rather than drawn onto it, so the face keeps one colour and the pattern shows only where an edge stands up off it.",
-                  "process": "The lines are scored and the strip beside each one lifted, which leaves the surface its own colour and gives it a shadow. The inside of the box is cut the same way as the outside, so the pattern carries on across the fold rather than stopping at the corner.",
+                  "intro": "",
+                  "process": "",
                   "materials": [
                     "Cardboard"
                   ],
@@ -263,8 +263,8 @@ window.SITE_DATA = (function () {
                   "category": "Studio exercise",
                   "size": "large",
                   "blurb": "Several boxes in one body, set around a curve the whole thing rocks on.",
-                  "intro": "The second exercise takes the single box and multiplies it. The volumes share their walls, and where those walls meet they cross into the X frames that hold the piece open; the openings between them are the boxes themselves. The outer edges are curved, so it stands on an arc and rocks rather than sitting flat.",
-                  "process": "Cut from the same board as the first exercise, white on the outside and left as it is within, so each opening reads darker than the frame around it. A bamboo skewer runs through the top edge, where the upper panels meet.",
+                  "intro": "",
+                  "process": "",
                   "materials": [
                     "Cardboard",
                     "Bamboo skewer"
@@ -375,10 +375,10 @@ window.SITE_DATA = (function () {
                   "category": "Studio exercise",
                   "size": "medium",
                   "blurb": "A paper column cut into one long spiral, standing under a kilo.",
-                  "intro": "The column has to hold a kilogram and it has to be paper, so the exercise is in what can be taken away and still leave something to stand on. One cut runs around the cylinder from the bottom edge to the top, which leaves a single band winding all the way up: the weight on the lid still has an unbroken path of paper down to the floor, it just goes around the column rather than straight down it.",
-                  "process": "The cylinder is rolled and closed before it is cut, and the cut is left slightly open so the bands lift off one another and the spiral shows. A disc closes the top, where the weight sits. The last photograph has a lamp standing inside it — the gaps the cut opened are where the light comes out.",
+                  "intro": "",
+                  "process": "",
                   "materials": [
-                    "Paper"
+                    "קרטון ביצוע"
                   ],
                   "images": {
                     "medium": "assets/img/column-kilo-medium.webp",
@@ -417,9 +417,9 @@ window.SITE_DATA = (function () {
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "large",
-                  "blurb": "A card beam crossing the room over a doorway, deep and braced in the middle and thin at the ends.",
-                  "intro": "The third exercise is a span. The beam reaches from one wall to the other across the corner of the studio, passing over a doorway on the way, and carries nothing but its own weight. Card has almost no stiffness lying flat, so the whole exercise is in the section: how deep the beam is at any point along its length, and what holds that depth open.",
-                  "process": "Strips are laminated into one long band and set on edge, which puts the material where the bending is. Over the middle of the span a row of short ribs stands up off the top edge, each with a triangular web folded behind it. Towards the ends, where there is less to resist, the band narrows and its layers fan apart until it comes to a point at the wall.",
+                  "blurb": "A card beam crossing the room over a doorway.",
+                  "intro": "",
+                  "process": "",
                   "materials": [
                     "Cardboard"
                   ],
