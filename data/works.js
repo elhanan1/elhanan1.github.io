@@ -333,6 +333,51 @@ window.SITE_DATA = {
                     full: "assets/img/many-boxes-4-full.jpg"
                   }
                 ]
+              },
+              {
+                id: "beam",
+                title: "Beam",
+                year: 2026,
+                category: "Studio exercise",
+                size: "large",
+                blurb: "A card beam crossing the room over a doorway, deep "
+                  + "and braced in the middle and thin at the ends.",
+                intro: "The third exercise is a span. The beam reaches from "
+                  + "one wall to the other across the corner of the studio, "
+                  + "passing over a doorway on the way, and carries nothing "
+                  + "but its own weight. Card has almost no stiffness lying "
+                  + "flat, so the whole exercise is in the section: how deep "
+                  + "the beam is at any point along its length, and what "
+                  + "holds that depth open.",
+                process: "Strips are laminated into one long band and set on "
+                  + "edge, which puts the material where the bending is. "
+                  + "Over the middle of the span a row of short ribs stands "
+                  + "up off the top edge, each with a triangular web folded "
+                  + "behind it. Towards the ends, where there is less to "
+                  + "resist, the band narrows and its layers fan apart until "
+                  + "it comes to a point at the wall.",
+                materials: ["Cardboard"],
+                images: {
+                  medium: "assets/img/beam-medium.webp",
+                  w: 600, h: 400,
+                  full: "assets/img/beam-full.jpg"
+                },
+                gallery: [
+                  {
+                    type: "image",
+                    wide: true,
+                    medium: "assets/img/beam-2-medium.webp",
+                    w: 600, h: 400,
+                    full: "assets/img/beam-2-full.jpg"
+                  },
+                  {
+                    type: "image",
+                    wide: true,
+                    medium: "assets/img/beam-3-medium.webp",
+                    w: 600, h: 400,
+                    full: "assets/img/beam-3-full.jpg"
+                  }
+                ]
               }
             ]
           },
