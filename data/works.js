@@ -498,10 +498,11 @@ window.SITE_DATA = (function () {
                         1,
                         1
                       ],
-                      "medium": "assets/img/relief-study-2-medium.webp",
+                      "caption": "The reference.",
+                      "medium": "assets/img/relief-study-3-medium.webp",
                       "w": 600,
-                      "h": 800,
-                      "full": "assets/img/relief-study-2-full.jpg"
+                      "h": 600,
+                      "full": "assets/img/relief-study-3-full.jpg"
                     },
                     {
                       "type": "image",
@@ -509,11 +510,10 @@ window.SITE_DATA = (function () {
                         1,
                         2
                       ],
-                      "caption": "The reference.",
-                      "medium": "assets/img/relief-study-3-medium.webp",
+                      "medium": "assets/img/relief-study-2-medium.webp",
                       "w": 600,
-                      "h": 600,
-                      "full": "assets/img/relief-study-3-full.jpg"
+                      "h": 800,
+                      "full": "assets/img/relief-study-2-full.jpg"
                     },
                     {
                       "type": "image",
