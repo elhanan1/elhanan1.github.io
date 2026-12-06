@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cue lab — the arrow in the card's corner</title>
+<!--
+  A bench for one thing: the diagonal arrow in the bottom corner of a
+  card, and the beat it makes on a touch screen.
+
+  On the site it has no hover to be discovered by, so it discovers
+  itself: every three seconds it makes the travel a pointer would draw
+  out of it — in from up and to the right, down into the corner — twice,
+  back to back. That is the keyframe called cue-beat, and it is what is
+  being tuned here.
+
+  The cards are the site's own: the real markup, the real tokens, the
+  real works read out of data/works.js. Only the arrow's animation is
+  different, and only because every number in it is a dial. The
+  keyframes are written from the dials each time one moves.
+
+  Scroll it on a phone. When it looks right, press "Read the settings".
+
+  Nothing here is loaded by the site. It is one file on its own.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&amp;display=swap" />
+<link rel="stylesheet" href="../style.css" />
+<style>
+/* The site's stylesheet above is the real thing, unedited. Everything
+   below is the bench: the arrow's animation replaced by one written
+   from the dials, and the panel to turn them with. */
+
+body { padding-bottom: 42vh; }
+
+.lab-feed { padding: 5rem 0 0; }
+
+/* The site hands the beat to a touch screen only. The bench has to
+   show it on a laptop too, or it cannot be looked at anywhere but a
+   phone — so the touch rules are asked for here outright. */
+.work-preview { opacity: var(--preview-dim); }
+.work-card .work-caption { margin-top: .9rem; }
+
+/* The dial-written animation. The name changes every time the
+   keyframes are rewritten, because a browser will not restart an
+   animation whose name it already knows. */
+.work-visual .work-cue {
+  animation-duration: var(--cycle);
+  animation-timing-function: var(--cue-ease);
+  animation-iteration-count: infinite;
+}
+
+/* Steady: no beat at all, the arrow simply there. */
+body.steady .work-visual .work-cue {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+
+/* A bench is for watching the movement, so this one does not take the
+   setting's advice. The site does. */
+@media (prefers-reduced-motion: reduce) {
+  .work-visual .work-cue { opacity: 1; }
+}
+
+/* ---------------------------------------------------------------
+   The panel.
+   --------------------------------------------------------------- */
+
+.tally {
+  position: fixed;
+  top: .5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: .35rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: var(--bg);
+  font-size: .62rem;
+  letter-spacing: .06em;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
+.tally b { font-weight: 400; color: var(--fg); font-variant-numeric: tabular-nums; }
+.tally.over { color: var(--accent); border-color: var(--accent); }
+
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: .4rem .9rem calc(.9rem + env(safe-area-inset-bottom));
+  max-height: 66vh;
+  overflow: auto;
+  transform: translateY(0);
+  transition: transform .25s var(--ease);
+}
+.panel.down { transform: translateY(calc(100% - 2.4rem)); }
+
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 2rem;
+  margin: 0 0 .3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: .66rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dial { padding: .25rem 0; }
+.dial .top { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.dial label { font-size: .7rem; color: var(--fg-soft); }
+.dial output { font-size: .7rem; color: var(--fg); font-variant-numeric: tabular-nums; }
+.dial .why { margin: .05rem 0 .1rem; font-size: .61rem; line-height: 1.45; color: var(--fg-faint); }
+.dial input[type=range] { width: 100%; accent-color: var(--accent); margin: .1rem 0 0; display: block; }
+
+.pick { display: flex; gap: .35rem; flex-wrap: wrap; margin: .2rem 0 .1rem; }
+.pick button {
+  padding: .35rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: none;
+  color: var(--fg-faint);
+  font: inherit;
+  font-size: .66rem;
+  cursor: pointer;
+}
+.pick button.on { border-color: var(--accent); color: var(--accent); }
+
+.row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; }
+button.act {
+  flex: 1 1 auto;
+  padding: .55rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: none;
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: .7rem;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+.readout {
+  margin: .7rem 0 0;
+  padding: .6rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--surface);
+  font-size: .66rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--fg-soft);
+}
+.readout:empty { display: none; }
+
+hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; }
+.group { margin: 0; font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-faint); }
+</style>
+</head>
+<body>
+
+<div class="tally" id="tally">cycle <b id="t-cycle">3.0s</b> &middot; beat <b id="t-beat">0ms</b></div>
+
+<main class="works-feed lab-feed" id="feed"></main>
+
+<form class="panel down" id="panel" onsubmit="return false">
+  <button class="handle" type="button" id="handle">
+    <span>Dials</span><span id="handle-hint">show</span>
+  </button>
+
+  <p class="group">The beat</p>
+
+  <div class="dial">
+    <p class="why">How many times it arrives, back to back, each time round. 1 is a single arrival; 0 takes the beat away and leaves the arrow simply there.</p>
+    <div class="top"><label for="d-times">times</label><output id="o-times"></output></div>
+    <input type="range" id="d-times" min="0" max="5" step="1" value="2" />
+  </div>
+
+  <div class="dial">
+    <p class="why">The whole cycle: one burst, then the rest before the next one.</p>
+    <div class="top"><label for="d-cycle">cycle</label><output id="o-cycle"></output></div>
+    <input type="range" id="d-cycle" min="600" max="9000" step="100" value="3000" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Arriving: how long one travel into the corner takes. The site's pointer does this in 600ms; the beat does it in about 360.</p>
+    <div class="top"><label for="d-in">arrive</label><output id="o-in"></output></div>
+    <input type="range" id="d-in" min="40" max="1000" step="10" value="360" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Retreating: the flick back out between one arrival and the next.</p>
+    <div class="top"><label for="d-out">retreat</label><output id="o-out"></output></div>
+    <input type="range" id="d-out" min="40" max="1000" step="10" value="150" />
+  </div>
+
+  <div class="dial">
+    <p class="why">The pause between one arrival and the next, on top of the retreat. 0 runs them straight into each other, which is what makes a pair read as one gesture.</p>
+    <div class="top"><label for="d-gap">gap</label><output id="o-gap"></output></div>
+    <input type="range" id="d-gap" min="0" max="900" step="10" value="0" />
+  </div>
+
+  <div class="dial">
+    <p class="why">The wind-up: the retreat at the very end of the cycle, which is also the start of the next burst. Only where it rests arrived.</p>
+    <div class="top"><label for="d-windup">wind-up</label><output id="o-windup"></output></div>
+    <input type="range" id="d-windup" min="0" max="900" step="10" value="240" />
+  </div>
+
+  <hr class="sep" />
+  <p class="group">The move</p>
+
+  <div class="dial">
+    <p class="why">How far out it waits, diagonally: up and to the right, the way the arrow points back along itself.</p>
+    <div class="top"><label for="d-travel">travel</label><output id="o-travel"></output></div>
+    <input type="range" id="d-travel" min="0" max="40" step="1" value="14" />
+  </div>
+
+  <div class="dial">
+    <p class="why">What the move is made of.</p>
+    <div class="pick" id="p-what">
+      <button type="button" data-v="both" class="on">fade + travel</button>
+      <button type="button" data-v="fade">fade only</button>
+      <button type="button" data-v="move">travel only</button>
+    </div>
+  </div>
+
+  <div class="dial">
+    <p class="why">Where it waits out the rest between bursts. Arrived is the site: the arrow is the only thing saying the photo is a link, so it is visible nearly all the time and the retreat hides inside the wind-up.</p>
+    <div class="pick" id="p-rest">
+      <button type="button" data-v="in" class="on">rests arrived</button>
+      <button type="button" data-v="out">rests away</button>
+    </div>
+  </div>
+
+  <div class="dial">
+    <p class="why">The curve.</p>
+    <div class="pick" id="p-ease">
+      <button type="button" data-v="site" class="on">the site's</button>
+      <button type="button" data-v="out">ease-out</button>
+      <button type="button" data-v="io">ease-in-out</button>
+      <button type="button" data-v="lin">linear</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="act" type="button" id="defaults">The site today</button>
+    <button class="act" type="button" id="still">No beat</button>
+  </div>
+  <div class="row">
+    <button class="act" type="button" id="read">Read the settings</button>
+  </div>
+
+  <p class="readout" id="readout"></p>
+</form>
+
+<script src="../data/works.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---- the cards: the site's own markup, over its own works ---- */
+
+  var DATA = window.SITE_DATA || {};
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function everyWork(data) {
+    var out = [];
+    (data.works || []).forEach(function (w) { if (w && w.id) out.push(w); });
+    ((data.studies || {}).years || []).forEach(function (y) {
+      (y.courses || []).forEach(function (c) {
+        (c.works || []).forEach(function (w) { if (w && w.id) out.push(w); });
+      });
+    });
+    return out;
+  }
+
+  function card(work) {
+    var entry = document.createElement("article");
+    entry.className = "work-entry";
+    entry.dataset.size = work.size || "small";
+
+    var visual = document.createElement("div");
+    visual.className = "work-visual";
+    if (!work.sketch) visual.classList.add("photo-only");
+
+    if (work.images && work.images.medium) {
+      var wrap = document.createElement("div");
+      wrap.className = "work-preview";
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      if (work.images.w && work.images.h) {
+        img.width = work.images.w;
+        img.height = work.images.h;
+      }
+      img.src = "../" + work.images.medium;
+      wrap.appendChild(img);
+      visual.appendChild(wrap);
+    }
+
+    var cue = document.createElement("span");
+    cue.className = "work-cue";
+    cue.setAttribute("aria-hidden", "true");
+    cue.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">'
+      + '<path d="M26 6 L6 26 M6 13 L6 26 L19 26"/></svg>';
+    visual.appendChild(cue);
+
+    if (work.sketch) {
+      var svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("class", "sketch-svg");
+      svg.setAttribute("viewBox", work.sketch.viewBox);
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      var vb = String(work.sketch.viewBox).trim().split(/[\s,]+/);
+      if (vb.length === 4 && +vb[2] > 0 && +vb[3] > 0) {
+        svg.style.aspectRatio = vb[2] + " / " + vb[3];
+      }
+      var path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", work.sketch.path);
+      svg.appendChild(path);
+      visual.appendChild(svg);
+    }
+
+    var link = document.createElement("a");
+    link.className = "work-link";
+    link.href = "#";
+    link.addEventListener("click", function (e) { e.preventDefault(); });
+    link.appendChild(visual);
+
+    var inner = document.createElement("div");
+    inner.className = "work-card";
+    inner.appendChild(link);
+
+    var meta = document.createElement("div");
+    meta.className = "work-meta";
+    meta.innerHTML = '<span class="work-title"></span><span class="work-tags"></span>';
+    meta.querySelector(".work-title").textContent = work.title || work.id;
+    meta.querySelector(".work-tags").textContent =
+      [work.year, work.category].filter(Boolean).join(" · ");
+    inner.appendChild(meta);
+
+    entry.appendChild(inner);
+    return entry;
+  }
+
+  var feed = document.getElementById("feed");
+  var works = everyWork(DATA);
+  if (!works.length) {
+    feed.innerHTML = '<p style="padding:0 7vw;color:var(--fg-faint)">'
+      + 'data/works.js did not load. Open this over a server '
+      + '(localhost or the live site), not straight off the disk.</p>';
+  }
+  works.forEach(function (w) { feed.appendChild(card(w)); });
+
+  /* ---- the dials ---- */
+
+  var EASES = {
+    site: "cubic-bezier(.22, 1, .36, 1)",
+    out: "cubic-bezier(.33, 1, .68, 1)",
+    io: "cubic-bezier(.65, 0, .35, 1)",
+    lin: "linear"
+  };
+
+  var SLIDERS = [
+    { id: "times",  unit: "",   site: 2 },
+    { id: "cycle",  unit: "ms", site: 3000 },
+    { id: "in",     unit: "ms", site: 360 },
+    { id: "out",    unit: "ms", site: 150 },
+    { id: "gap",    unit: "ms", site: 0 },
+    { id: "windup", unit: "ms", site: 240 },
+    { id: "travel", unit: "px", site: 14 }
+  ];
+  var PICKS = [
+    { id: "what", site: "both" },
+    { id: "rest", site: "in" },
+    { id: "ease", site: "site" }
+  ];
+
+  var val = {};
+  var pick = {};
+  var sheet = document.createElement("style");
+  document.head.appendChild(sheet);
+  var tick = 0;
+
+  var root = document.documentElement;
+  var tally = document.getElementById("tally");
+
+  function away() {
+    var t = val.travel;
+    var bits = [];
+    if (pick.what !== "move") bits.push("opacity: 0");
+    if (pick.what !== "fade") bits.push("transform: translate(" + t + "px, " + -t + "px)");
+    else bits.push("transform: none");
+    return bits.join("; ");
+  }
+  function here() {
+    var bits = [];
+    if (pick.what !== "move") bits.push("opacity: 1");
+    bits.push("transform: translate(0, 0)");
+    return bits.join("; ");
+  }
+
+  /* The keyframes, written from the dials. Every stop is a share of
+     the cycle, because that is the only thing a keyframe understands:
+     a time in milliseconds has to be turned into a percentage of the
+     whole before it can be written down. */
+  function build() {
+    var C = val.cycle;
+    var n = val.times;
+
+    if (!n) {
+      document.body.classList.add("steady");
+      sheet.textContent = "";
+      tally.className = "tally";
+      document.getElementById("t-cycle").textContent = "—";
+      document.getElementById("t-beat").textContent = "steady";
+      return;
+    }
+    document.body.classList.remove("steady");
+
+    var stops = [];
+    var t = 0;
+    function at(ms, css) {
+      stops.push({ pc: Math.max(0, Math.min(100, ms / C * 100)), css: css });
+    }
+
+    at(0, away());
+    for (var i = 0; i < n; i++) {
+      t += val["in"];
+      at(t, here());
+      if (i < n - 1) {
+        t += val.out;
+        at(t, away());
+        t += val.gap;
+        if (val.gap) at(t, away());
+      }
+    }
+    var burst = t;
+
+    if (pick.rest === "in") {
+      // Stays arrived through the rest, and the retreat at the end is
+      // the wind-up for the next burst.
+      var holdTo = Math.max(burst, C - val.windup);
+      if (holdTo > burst) at(holdTo, here());
+      at(C, away());
+    } else {
+      // Leaves straight after the burst and waits away.
+      t += val.out;
+      at(Math.min(t, C), away());
+      at(C, away());
+    }
+
+    // Two stops on the same percentage make the later one win, which
+    // is a jump rather than a move. Nudge them apart.
+    for (var k = 1; k < stops.length; k++) {
+      if (stops[k].pc <= stops[k - 1].pc) {
+        stops[k].pc = Math.min(100, stops[k - 1].pc + 0.01);
+      }
+    }
+
+    tick++;
+    var name = "cue-lab-" + tick;
+    sheet.textContent = "@keyframes " + name + " {\n"
+      + stops.map(function (s) {
+          return "  " + s.pc.toFixed(2) + "% { " + s.css + "; }";
+        }).join("\n")
+      + "\n}\n"
+      + ".work-visual .work-cue { animation-name: " + name + "; }";
+
+    root.style.setProperty("--cycle", C + "ms");
+    root.style.setProperty("--cue-ease", EASES[pick.ease]);
+
+    var over = burst + (pick.rest === "in" ? val.windup : val.out) > C;
+    tally.className = "tally" + (over ? " over" : "");
+    document.getElementById("t-cycle").textContent = (C / 1000).toFixed(1) + "s";
+    document.getElementById("t-beat").textContent =
+      over ? "burst " + burst + "ms — longer than the cycle" : burst + "ms";
+  }
+
+  function readDials() {
+    SLIDERS.forEach(function (d) {
+      var input = document.getElementById("d-" + d.id);
+      val[d.id] = +input.value;
+      document.getElementById("o-" + d.id).textContent =
+        d.id === "times" ? (input.value === "0" ? "none" : input.value)
+                         : input.value + d.unit;
+    });
+    build();
+  }
+
+  SLIDERS.forEach(function (d) {
+    document.getElementById("d-" + d.id).addEventListener("input", readDials);
+  });
+
+  PICKS.forEach(function (p) {
+    var box = document.getElementById("p-" + p.id);
+    pick[p.id] = p.site;
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      pick[p.id] = b.dataset.v;
+      [].forEach.call(box.children, function (c) { c.classList.toggle("on", c === b); });
+      build();
+    });
+  });
+
+  function setAll(fromSite) {
+    SLIDERS.forEach(function (d) {
+      document.getElementById("d-" + d.id).value = fromSite ? d.site : 0;
+    });
+    if (fromSite) {
+      PICKS.forEach(function (p) {
+        pick[p.id] = p.site;
+        var box = document.getElementById("p-" + p.id);
+        [].forEach.call(box.children, function (c) {
+          c.classList.toggle("on", c.dataset.v === p.site);
+        });
+      });
+    }
+    readDials();
+  }
+
+  document.getElementById("defaults").addEventListener("click", function () {
+    setAll(true);
+  });
+  document.getElementById("still").addEventListener("click", function () {
+    document.getElementById("d-times").value = 0;
+    readDials();
+  });
+
+  document.getElementById("read").addEventListener("click", function () {
+    var lines = SLIDERS.map(function (d) {
+      return d.id + ": " + (d.id === "times" && !val[d.id] ? "none" : val[d.id] + d.unit)
+        + (val[d.id] === d.site ? "" : "   (site: " + d.site + d.unit + ")");
+    }).concat(PICKS.map(function (p) {
+      return p.id + ": " + pick[p.id] + (pick[p.id] === p.site ? "" : "   (site: " + p.site + ")");
+    }));
+    document.getElementById("readout").textContent = lines.join("\n");
+  });
+
+  var panel = document.getElementById("panel");
+  var hint = document.getElementById("handle-hint");
+  document.getElementById("handle").addEventListener("click", function () {
+    hint.textContent = panel.classList.toggle("down") ? "show" : "hide";
+  });
+
+  readDials();
+}());
+</script>
+</body>
+</html>
