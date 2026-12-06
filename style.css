@@ -959,6 +959,10 @@ html[data-settling] .work-visual .sketch-svg,
 html[data-settling] .work-visual .work-cue {
   opacity: 0;
   transition: none;
+  /* A running animation outranks a plain declaration, so the pulse
+     below has to be called off here as well — otherwise the arrow
+     carries on beating over a photo that is mid-flight. */
+  animation: none;
 }
 
 /* The photo is a link and the card has no chrome to say so, so an
@@ -1119,6 +1123,42 @@ html[data-settling] .work-visual .work-cue {
 @media (hover: none), (pointer: coarse) {
   .work-preview { opacity: var(--preview-dim); }
   .work-card .work-caption { margin-top: .9rem; }
+
+  /* The arrow has no hover to be discovered by, so it discovers itself.
+     It makes the same travel a pointer draws out of it — in from up and
+     to the right, down into the corner it reaches for — twice in quick
+     succession, and then stays put for a few seconds before doing it
+     again. Two beats rather than one because a single one at this
+     interval reads as something having gone wrong on the page; a pair
+     reads as a pulse, and the second is what tells you the first was on
+     purpose.
+
+     It rests arrived rather than away: the arrow is the only thing
+     saying the photo is a link, so the cycle ends on the visible state
+     and the retreat is folded into the last moment before the loop,
+     where it becomes the wind-up for the next pair. */
+  .work-visual .work-cue {
+    animation: cue-beat 5.5s var(--ease) infinite;
+  }
+}
+
+@keyframes cue-beat {
+  0%           { opacity: 0; transform: translate(.9rem, -.9rem); }
+  11%          { opacity: 1; transform: translate(0, 0); }
+  16%          { opacity: 1; transform: translate(0, 0); }
+  20%          { opacity: 0; transform: translate(.9rem, -.9rem); }
+  31%, 95%     { opacity: 1; transform: translate(0, 0); }
+  100%         { opacity: 0; transform: translate(.9rem, -.9rem); }
+}
+
+/* A pulse on a loop is exactly the kind of movement this setting is
+   asking to be spared, and the arrow still has to be visible. */
+@media (prefers-reduced-motion: reduce) {
+  .work-visual .work-cue {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* A work with no line drawn for it yet. The photo is normally a hint
