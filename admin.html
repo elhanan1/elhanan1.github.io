@@ -532,6 +532,25 @@ function drawTo(bitmap, width) {
   return canvas;
 }
 
+/* The extension a blob actually deserves. `toBlob` is asked for a type
+   and is allowed to ignore it: a browser that cannot encode the one it
+   was given falls back to PNG and says so only in `blob.type`. That is
+   how six 600px cards came to be written as `-medium.webp` holding
+   three-quarters of a megabyte of PNG each — seventy times the size of
+   the same picture as WebP, under a name that said otherwise. So the
+   name is taken from what came back rather than from what was asked
+   for, and the caller is told which it got. */
+var EXT_FOR_TYPE = {
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/gif": "gif"
+};
+
+function extFor(type) {
+  return EXT_FOR_TYPE[String(type).toLowerCase()] || "png";
+}
+
 function canvasToBase64(canvas, type, quality) {
   return new Promise(function (resolve, reject) {
     canvas.toBlob(function (blob) {
@@ -539,7 +558,15 @@ function canvasToBase64(canvas, type, quality) {
       var reader = new FileReader();
       reader.onload = function () {
         var url = String(reader.result);
-        resolve({ base64: url.slice(url.indexOf(",") + 1), url: url, bytes: blob.size });
+        resolve({
+          base64: url.slice(url.indexOf(",") + 1),
+          url: url,
+          bytes: blob.size,
+          // What the browser gave us, which is not always what we asked
+          // for. The file is named after this.
+          type: blob.type || type,
+          ext: extFor(blob.type || type)
+        });
       };
       reader.onerror = function () { reject(new Error("Could not read the encoded image.")); };
       reader.readAsDataURL(blob);

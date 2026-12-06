@@ -284,7 +284,6 @@ window.SITE_DATA = (function () {
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "medium",
-                  "draft": true,
                   "blurb": "",
                   "intro": "",
                   "process": "",
