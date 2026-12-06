@@ -1128,38 +1128,41 @@ ul { margin: 0; padding: 0; list-style: none; }
   .work-preview { opacity: var(--preview-dim); }
   .work-card .work-caption { margin-top: .9rem; }
 
-  /* The arrow has no hover to be discovered by, so it discovers itself.
-     Every three seconds it makes the travel a pointer draws out of it —
-     in from up and to the right, down into the corner it reaches for —
-     twice, back to back, the pair over and done inside a second.
+  /* The arrow has no hover to be discovered by, so it discovers
+     itself. Every 1.8 seconds it makes the travel a pointer draws out
+     of it — in from up and to the right, down into the corner it
+     reaches for — twice, back to back, the pair over and done inside
+     a second. It is the two arriving close enough to read as one
+     gesture that makes it a beat rather than a fidget.
 
-     Run at the pointer's own .6s each, two of these take longer than
-     the rest between them and read as a fidget rather than a pulse, so
-     the legs are shorter here: about a third of a second in, a sixth
-     back out, and straight into the second. It is the two arriving
-     close enough to feel like one gesture that makes it a beat.
+     The curve is linear, not the site's: the beat is a short
+     mechanical pair, and an eased leg spends its last third barely
+     moving, which at this length reads as a hesitation.
 
      It rests arrived rather than away: the arrow is the only thing
      saying the photo is a link, so the cycle ends on the visible state
      and the retreat is folded into the last moment before the loop,
      where it becomes the wind-up for the next pair rather than a blink
-     in the middle of the rest. */
+     in the middle of the rest.
+
+     Tuned in tools/cue-lab.html, which is the same beat with every
+     number in it on a dial. */
   .work-visual .work-cue {
-    animation: cue-beat 3s var(--ease) infinite;
+    animation: cue-beat 1.8s linear infinite;
   }
 }
 
 /* The stops are shares of the cycle, not times, so they read against
-   its three seconds: in by 360ms, back out by 510ms, in again by
-   990ms — the pair inside a second — then a shade under two seconds
-   sitting still, and a quarter-second retreat that is the wind-up for
-   the next pair. */
+   its 1.8 seconds: in by 360ms, back out by 450ms, in again by 810ms
+   — the pair inside a second — then three quarters of a second
+   sitting still, and a 240ms retreat that is the wind-up for the next
+   pair. */
 @keyframes cue-beat {
-  0%           { opacity: 0; transform: translate(.9rem, -.9rem); }
-  12%          { opacity: 1; transform: translate(0, 0); }
-  17%          { opacity: 0; transform: translate(.9rem, -.9rem); }
-  33%, 92%     { opacity: 1; transform: translate(0, 0); }
-  100%         { opacity: 0; transform: translate(.9rem, -.9rem); }
+  0%             { opacity: 0; transform: translate(.9rem, -.9rem); }
+  20%            { opacity: 1; transform: translate(0, 0); }
+  25%            { opacity: 0; transform: translate(.9rem, -.9rem); }
+  45%, 86.67%    { opacity: 1; transform: translate(0, 0); }
+  100%           { opacity: 0; transform: translate(.9rem, -.9rem); }
 }
 
 /* A pulse on a loop is exactly the kind of movement this setting is
