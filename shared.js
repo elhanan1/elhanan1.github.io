@@ -52,7 +52,7 @@
      works" out of the main feed, the course's own name out of a
      course. */
   var inCourse = null;
-  var backToLabel = "selected works";
+  var backToLabel = "works";
 
   /* Read before anything asks anything of it, and after the drafts have
      been taken out: what is indexed is what the site shows. */
@@ -70,7 +70,7 @@
      site, not to what is in it. `data-nav` is what initNav marks the
      current one by. */
   var SECTIONS = [
-    { href: "index.html#work", nav: "work", label: "Selected works" },
+    { href: "index.html#work", nav: "work", label: "works" },
     { href: "studies.html", nav: "studies", label: "Studies" },
     { href: "about.html", nav: "about", label: "About" }
   ];
@@ -1112,7 +1112,7 @@
       works: index.feed,
       course: null,
       url: "index.html",
-      label: "selected works"
+      label: "works"
     };
   }
 
@@ -1731,7 +1731,7 @@
       document.getElementById("project-root").innerHTML =
         '<div class="not-found">' +
         '<p>This project could not be found.</p>' +
-        '<p><a href="index.html#work">Back to selected works</a></p>' +
+        '<p><a href="index.html#work">Back to works</a></p>' +
         "</div>";
       document.title = "Not found — " + DATA.person.name;
       return;
