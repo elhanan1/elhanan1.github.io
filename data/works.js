@@ -371,42 +371,51 @@ window.SITE_DATA = (function () {
                   "materials": [
                     "Mounting board"
                   ],
-                  "sketch": {
-                    "viewBox": "0 0 400 267",
-                    "entry": [
-                      373.5,
-                      0.2
-                    ],
-                    "exit": [
-                      39.4,
-                      1.8
-                    ],
-                    "path": "M373.5,0.2 L372.3,107.3 L326.9,100.1 L276.6,95.8 L231,93 L164.2,95.5 L131.4,106.9 L109,123.8 L91.9,146.8 L69.9,184.2 L53.4,216.9 L42.2,242.8 L55.2,235.8 L77.6,204.5 L88.1,173 L91.4,146.7 L118.8,118.9 L146.9,102.7 L164.1,95.6 L230.8,93.6 L256,97.3 L296.1,103.1 L346.2,107.5 L371.6,108 L371.5,264.7 L361.4,108 L242.6,94.1 L164.3,95.1 L122.4,115.5 L100.4,136.3 L88.1,159 L81.9,182.9 L68.5,211.7 L43,242 L39.3,264 L39.4,1.8"
-                  },
                   "images": {
-                    "medium": "assets/img/beam-medium.webp",
+                    "medium": "assets/img/beam-medium.jpg",
+                    "full": "assets/img/beam-full.jpg",
                     "w": 600,
-                    "h": 400,
-                    "full": "assets/img/beam-full.webp"
+                    "h": 400
                   },
                   "gallery": [
                     {
                       "type": "image",
-                      "wide": true,
-                      "medium": "assets/img/beam-2-medium.webp",
+                      "medium": "assets/img/beam-3-medium.jpg",
+                      "full": "assets/img/beam-3-full.jpg",
                       "w": 600,
                       "h": 400,
-                      "full": "assets/img/beam-2-full.webp"
+                      "caption": "",
+                      "wide": true
                     },
                     {
                       "type": "image",
-                      "wide": true,
-                      "medium": "assets/img/beam-3-medium.webp",
+                      "medium": "assets/img/beam-2-medium.jpg",
+                      "full": "assets/img/beam-2-full.jpg",
+                      "w": 600,
+                      "h": 899,
+                      "caption": "",
+                      "pos": [
+                        2,
+                        1
+                      ]
+                    },
+                    {
+                      "type": "image",
+                      "medium": "assets/img/beam-4-medium.jpg",
+                      "full": "assets/img/beam-4-full.jpg",
                       "w": 600,
                       "h": 400,
-                      "full": "assets/img/beam-3-full.webp"
+                      "caption": "",
+                      "pos": [
+                        2,
+                        2
+                      ]
                     }
-                  ]
+                  ],
+                  "sketch": {
+                    "viewBox": "0 0 400 267",
+                    "path": "M380.8,5.4 L374.5,87.7 Q372.8,108.6 352,106.2 L330.3,103.6 Q309.4,101.2 288.5,100.1 L257.4,98.6 Q236.5,97.6 215.5,98.6 L182.4,100.2 Q161.4,101.2 142,109.2 L141.3,109.5 Q121.9,117.6 110.2,135 L109.4,136.1 Q97.7,153.5 87.8,172 L74.9,196.2 Q67.7,209.8 59.4,222.6 L59.4,222.6 Q51,235.5 50.1,250.8 L49,267"
+                  }
                 },
                 {
                   "id": "negative-space",
