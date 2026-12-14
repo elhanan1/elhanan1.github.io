@@ -244,13 +244,12 @@ window.SITE_DATA = (function () {
                     },
                     {
                       "type": "image",
-                      "medium": "assets/img/many-boxes-rock.gif",
-                      "w": 560,
-                      "h": 746,
-                      "pos": [
-                        2,
-                        1
-                      ]
+                      "medium": "assets/img/many-boxes-2.gif",
+                      "full": "assets/img/many-boxes-2.gif",
+                      "w": 900,
+                      "h": 1200,
+                      "caption": "",
+                      "wide": true
                     }
                   ]
                 },
