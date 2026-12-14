@@ -181,18 +181,35 @@ window.SITE_DATA = (function () {
                     "path": "M250.6,142 L303.6,267.6 Q306.3,274 303.7,280.5 L227.9,473.1 Q225.4,479.7 220,475.2 L105.5,381 Q100.1,376.6 103.9,370.7 L240.5,159.7 Q244.3,153.8 237.3,153.5 L164.3,151 Q157.3,150.8 152.9,156.3 L7.3,337.9 Q2.9,343.3 9.4,345.8 L82.9,373.9 Q89.4,376.5 82.7,374.4 L17.9,354.3 Q11.2,352.2 16.9,356.2 L130.3,435.6 Q136,439.6 142.2,442.8 L212.5,478.7"
                   },
                   "images": {
-                    "medium": "assets/img/box-medium.webp",
+                    "medium": "assets/img/box-medium.jpg",
+                    "full": "assets/img/box-full.jpg",
                     "w": 600,
-                    "h": 800,
-                    "full": "assets/img/box-full.webp"
+                    "h": 800
                   },
                   "gallery": [
                     {
                       "type": "image",
-                      "medium": "assets/img/box-2-medium.webp",
+                      "medium": "assets/img/box-2-medium.jpg",
+                      "full": "assets/img/box-2-full.jpg",
                       "w": 600,
-                      "h": 800,
-                      "full": "assets/img/box-2-full.webp"
+                      "h": 801,
+                      "caption": "",
+                      "pos": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "type": "image",
+                      "medium": "assets/img/box-3-medium.jpg",
+                      "full": "assets/img/box-3-full.jpg",
+                      "w": 600,
+                      "h": 801,
+                      "caption": "",
+                      "pos": [
+                        1,
+                        2
+                      ]
                     }
                   ]
                 },
