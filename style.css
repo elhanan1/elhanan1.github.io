@@ -1478,12 +1478,20 @@ html[data-settling] .work-visual .work-cue {
 
 /* Two elements can't carry the same transition name: the browser throws
    the whole transition away, which is what stopped the lift happening
-   at all once this copy of the header existed. The real Back link is
-   also held still while the work slides out from under it, so the one
-   in here would only be a second copy drifting past it. */
+   at all once this copy of the header existed.
+
+   It used to be hidden as well, on the grounds that the page's own
+   Back link is held still while the work slides out from under it and
+   this one would be a second copy drifting past it. True, until the
+   peek has covered the screen — which it does at the end of every
+   move, taking the held one behind it and leaving no way back on
+   screen at all for the last third of a second. So this one is held
+   still too (see slideDeck), in the same place, and the peek's own box
+   clips it until that corner of the screen is the peek's. The two
+   never show at once and they are never in different places: what
+   crosses from one work to the next is a line that does not move. */
 .work-peek .back-link {
   view-transition-name: none;
-  visibility: hidden;
 }
 
 /* A way back out of a work that comes to meet you when you turn around.

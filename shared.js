@@ -2173,14 +2173,33 @@
       place(backLink, offset ? "translateX(calc(-1 * " + offset + "))" : "", animate);
     }
 
+    /* The work coming in, and the Back link inside it held still in
+       exactly the same way — because by the end of a move the peek
+       covers the whole screen, and the page's own held link is behind
+       it. Lifting that one over the peek is not open to us: the
+       surface carries a transform, which makes it a stacking context
+       its children cannot climb out of. So the peek brings its own,
+       pinned to the same spot, and its box clips it until the peek has
+       reached that corner of the screen — which is the same instant
+       the other one goes behind. The hand-over happens where the two
+       are the same words in the same place, so there is nothing to
+       see. In vw rather than %: a percentage on the link would be read
+       against the link's own width, not the screen's. */
+    function placePeek(side, offset, animate) {
+      var peek = peeks[side];
+      if (!peek) return;
+      place(peek, offset ? "translateX(" + offset + ")" : "", animate);
+      place(peek.querySelector(".back-link"),
+        offset ? "translateX(calc(-1 * (" + offset + ")))" : "", animate);
+    }
+
     function show(side, dx) {
       ["prev", "next"].forEach(function (other) {
         if (peeks[other]) peeks[other].classList.toggle("is-showing", other === side);
       });
-      var peek = peeks[side];
-      if (!peek) return;
-      var parked = side === "next" ? "100%" : "-100%";
-      place(peek, "translateX(calc(" + parked + " + " + Math.round(dx) + "px))", false);
+      if (!peeks[side]) return;
+      var parked = side === "next" ? "100vw" : "-100vw";
+      placePeek(side, "calc(" + parked + " + " + Math.round(dx) + "px)", false);
     }
 
     function rest(animate) {
@@ -2188,7 +2207,7 @@
       ["prev", "next"].forEach(function (side) {
         var peek = peeks[side];
         if (!peek) return;
-        place(peek, "", animate);
+        placePeek(side, "", animate);
         window.setTimeout(function () { peek.classList.remove("is-showing"); }, 700);
       });
     }
@@ -2255,8 +2274,15 @@
       // Carry both the rest of the way, then step across to the real
       // page underneath what is already on screen.
       leaving = true;
+      /* And the floating way back bows out as the carry starts. It
+         stands in for the header's Back link while that one is
+         scrolled away, and the work arriving has its own, on screen
+         from this moment — two of them at once is the thing this
+         whole arrangement is built to avoid. */
+      var pill = document.querySelector(".back-float");
+      if (pill) pill.classList.remove("is-shown");
       moveSurface(side === "next" ? "-100vw" : "100vw", true);
-      place(peeks[side], "translateX(0)", true);
+      placePeek(side, "0px", true);
       window.setTimeout(function () { goToWork(going, side, true); }, 320);
     });
   }
