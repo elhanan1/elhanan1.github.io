@@ -1534,16 +1534,22 @@
   }
 
   /* Where a sketch's own box has to sit for its line to be finished:
-     the end of the stretch the draw is spread across, which is its top
-     edge at the top of the viewport while the work fits in one, the
-     work centred once it is taller than that, and never higher than the
-     page can actually scroll (the last work can't reach either of the
-     first two). Shared with the draw loop below so the two can't drift:
-     a return to the feed aims at exactly the position the loop calls
-     fully drawn. */
+     the work sitting centred in the window, and never higher than the
+     page can actually scroll (the last work can't reach the centre).
+
+     It used to be the top edge at the top of the viewport, which is the
+     last moment a line could possibly be finished at — the work was
+     already on its way off the screen while the end of its drawing was
+     still arriving. tools/draw-lab.html is the bench that was moved on;
+     its finish dial reads 60% of the window, and from 50% up that dial
+     never bites, because the centred position is always the one that
+     wins. So this is that setting written out plainly.
+
+     Shared with the draw loop below so the two can't drift: a return to
+     the feed aims at exactly the position the loop calls fully drawn. */
   function drawnTop(rect, vh, maxScroll, scrolled) {
     var reachableTop = rect.top + scrolled - maxScroll;
-    return Math.max(reachableTop, Math.min(0, (vh - rect.height) / 2));
+    return Math.max(reachableTop, (vh - rect.height) / 2);
   }
 
   /* The scroll position that leaves a work's sketch drawn to the end. */
@@ -1652,45 +1658,48 @@
       return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     }
 
-    // Progress 0 is the moment a work becomes FULLY visible (its top
-    // edge reaches the bottom of the viewport minus its own height —
-    // i.e. the whole thing has just finished entering), and progress 1
-    // is the moment its top edge reaches the top of the viewport —
-    // i.e. the instant before any part of it starts exiting the screen.
-    // Drawing is spread across the entire time the work sits fully
-    // inside the viewport, so it's never still mid-draw while part of
-    // it has already scrolled out of view (which looked like one part
-    // of the sketch vanishing while another part was still appearing).
+    // Progress 0 is the moment half of the work has come over the
+    // bottom edge of the window, and progress 1 is the moment it is
+    // sitting centred in it. Half in to centred: the stretch where the
+    // work is the thing being looked at.
     //
-    // On a short viewport, a tall/large work may never be fully
-    // visible at once (vh - rect.height goes to zero or negative) — a
-    // previous version fell back to a different formula for that case
-    // (finishing exactly as the work fully exits), which reintroduced
-    // the same "still mid-draw while part of it is already gone" bug,
-    // just only for the larger sizes on a short enough window. Instead
-    // the draw ends at whichever scroll position shows the most of the
-    // work — its top edge at the top of the viewport while it fits,
-    // and the work sitting centered once it is taller than the window
-    // — and the stretch leading up to that is floored at a fraction of
-    // the viewport height, so it tightens on a short window rather
-    // than collapsing into that broken behaviour.
+    // Both ends were further on. The line waited for the whole work to
+    // be on screen and then finished only as its top edge hit the top
+    // of the window, so it set off after the work had arrived and was
+    // still arriving itself as the work began to leave. The numbers
+    // here were read off tools/draw-lab.html, which puts both ends on
+    // dials over the site's own cards.
+    //
+    // On a short viewport a tall work is never fully on screen at
+    // once, and the centred end covers that case on its own: centred
+    // is the most of a work that can ever be shown. The stretch
+    // leading up to it is floored at a fraction of the viewport
+    // height, so on a short window it tightens rather than collapsing
+    // to nothing — a line with no stretch to be drawn across appears
+    // all at once, which is the one thing this is not.
     //
     // The last work has one more constraint: the page stops scrolling
     // while it is still some way down the screen (there is only its own
     // bottom margin, the feed's padding and the footer underneath it),
-    // so its top edge never reaches the top of the viewport and a draw
-    // aimed there would stop partway — on a tall window it froze around
-    // three quarters drawn, with no scroll left to finish it. So the
-    // end position is also clamped to the highest the work can actually
-    // get: whatever its top edge reads once the page is scrolled all
-    // the way down. Works that aren't last can still reach their own
-    // end long before that, and are unaffected.
+    // so it never reaches the centre and a draw aimed there would stop
+    // partway — on a tall window it froze around three quarters drawn,
+    // with no scroll left to finish it. So the end position is also
+    // clamped to the highest the work can actually get: whatever its
+    // top edge reads once the page is scrolled all the way down. Works
+    // that aren't last can still reach their own end long before that,
+    // and are unaffected.
     function draw(entry, vh, max, scrolled) {
       var rect = entry.el.getBoundingClientRect();
       var end = drawnTop(rect, vh, max, scrolled);
-      var start = Math.max(vh - rect.height, end + vh * 0.15);
-      var progress = (start - rect.top) / (start - end);
-      progress = Math.max(0, Math.min(1, progress));
+      var start = Math.max(vh - rect.height * 0.5, end + vh * 0.15);
+      var through = (start - rect.top) / (start - end);
+      through = Math.max(0, Math.min(1, through));
+      // Quick off the mark and slow into the end. The scroll is the
+      // clock either way; this is only how the line is spread along
+      // it. It means the drawing is already well under way by the time
+      // the work has your attention, and the last of it lands while
+      // the work is settling into the middle of the window.
+      var progress = 1 - (1 - through) * (1 - through);
       entry.progress = progress;
       entry.path.style.strokeDashoffset = entry.length * (1 - progress);
       if (progress >= 0.985) entry.drawn = true;
