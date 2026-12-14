@@ -9,13 +9,13 @@
   spread across. Not how fast the line moves — the scroll is the clock —
   but where that clock starts and where it stops.
 
-  The site today starts the draw once half the work has come over the
-  bottom edge of the window and finishes it as the work settles into the
-  middle of the window — start 50%, finish 60%, quick then slow. It used
-  to be start 100% and finish 0%: nothing drawn until the whole work was
-  in, and the last of the line still arriving as the work left the top
-  of the screen. That is the complaint this bench was built for, and
-  those numbers are still a slider away.
+  The site today starts the draw once a quarter of the work has come
+  over the bottom edge of the window and finishes it a tenth of the way
+  down the window — start 25%, finish 10%, linear. It used to be start
+  100% and finish 0%: nothing drawn until the whole work was in, and the
+  last of the line still arriving as the work left the top of the
+  screen. That is the complaint this bench was built for, and those
+  numbers are still a slider away.
 
   Two dials move those two ends:
 
@@ -281,15 +281,15 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; 
   <p class="group">The two ends</p>
 
   <div class="dial">
-    <p class="why">How much of the work has to be on screen before the first pixel of line appears. 0% is the instant its top edge crosses the bottom of the window — the line sets off as the photo arrives. 50% is the site today. 100% waits for the whole work to be in, which is what it used to do.</p>
+    <p class="why">How much of the work has to be on screen before the first pixel of line appears. 0% is the instant its top edge crosses the bottom of the window — the line sets off as the photo arrives. 25% is the site today. 100% waits for the whole work to be in, which is what it used to do.</p>
     <div class="top"><label for="d-start">start</label><output id="o-start"></output></div>
-    <input type="range" id="d-start" min="0" max="120" step="5" value="50" />
+    <input type="range" id="d-start" min="0" max="120" step="5" value="25" />
   </div>
 
   <div class="dial">
-    <p class="why">Where the work's top edge sits when the line is complete, measured down from the top of the window. 60% is the site today, which comes out as the work sitting centred: past 50% this dial stops biting, because the centred position is always the one that wins. 0% is what it used to be — finished at the last moment, with the work about to leave.</p>
+    <p class="why">Where the work's top edge sits when the line is complete, measured down from the top of the window. 10% is the site today. Past 50% the dial stops biting altogether, because a work can never be centred lower than halfway and the centred position wins from there on. 0% is what it used to be — finished at the last moment, with the work about to leave.</p>
     <div class="top"><label for="d-finish">finish</label><output id="o-finish"></output></div>
-    <input type="range" id="d-finish" min="0" max="70" step="5" value="60" />
+    <input type="range" id="d-finish" min="0" max="70" step="5" value="10" />
   </div>
 
   <div class="dial">
@@ -302,10 +302,10 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; 
   <p class="group">The pace between them</p>
 
   <div class="dial">
-    <p class="why">The scroll is the clock, so this is only how the line is paced across the stretch. Quick then slow is the site. Linear is an inch of line per inch of scroll, anywhere in the stretch, which is what it used to be.</p>
+    <p class="why">The scroll is the clock, so this is only how the line is paced across the stretch. Linear is the site: an inch of scroll is an inch of line, anywhere in the stretch.</p>
     <div class="pick" id="p-ease">
-      <button type="button" data-v="lin">linear</button>
-      <button type="button" data-v="out" class="on">quick, then slow</button>
+      <button type="button" data-v="lin" class="on">linear</button>
+      <button type="button" data-v="out">quick, then slow</button>
       <button type="button" data-v="in">slow, then quick</button>
       <button type="button" data-v="io">slow at both ends</button>
     </div>
@@ -493,8 +493,8 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; 
     io: function (p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
   };
 
-  var SITE_EASE = "out";
-  var val = { start: 50, finish: 60, span: 15 };
+  var SITE_EASE = "lin";
+  var val = { start: 25, finish: 10, span: 15 };
   var pick = { ease: SITE_EASE };
 
   /* Where a work's own box has to sit for its line to be finished. The
@@ -584,8 +584,8 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; 
   /* ---- the dials ---- */
 
   var SLIDERS = [
-    { id: "start",  unit: "%", site: 50 },
-    { id: "finish", unit: "%", site: 60 },
+    { id: "start",  unit: "%", site: 25 },
+    { id: "finish", unit: "%", site: 10 },
     { id: "span",   unit: "%", site: 15 }
   ];
 
@@ -635,7 +635,7 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; 
   }
 
   document.getElementById("defaults").addEventListener("click", function () {
-    setAll(50, 60, 15, SITE_EASE);
+    setAll(25, 10, 15, SITE_EASE);
   });
   document.getElementById("before").addEventListener("click", function () {
     setAll(100, 0, 15, "lin");
