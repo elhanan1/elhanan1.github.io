@@ -197,62 +197,6 @@ window.SITE_DATA = (function () {
                   ]
                 },
                 {
-                  "id": "negative-space",
-                  "title": "Negative space",
-                  "year": 2026,
-                  "category": "Studio exercise",
-                  "size": "small",
-                  "blurb": "A box with a profile cut out of it, so the figure is the part that is missing.",
-                  "intro": "",
-                  "process": "",
-                  "materials": [
-                    "Mounting board"
-                  ],
-                  "sketch": {
-                    "viewBox": "0 0 400 599",
-                    "path": "M88,111 Q118,118 147,150 L126,210 L117,249 L100,290 L80,316 L207,210 L243,211 L321,463 L316,506 L240,472 L192,521 L204,485 L288,416 L290,420 L206,489 L192,521 L75,314 L80,316 L21,311 L64,302 L60,287 L69,284 L68,274 L76,271 L75,260 L96,258 Q92,220 84,180 L88,111"
-                  },
-                  "images": {
-                    "medium": "assets/img/negative-space-medium.webp",
-                    "w": 600,
-                    "h": 899,
-                    "full": "assets/img/negative-space-full.webp"
-                  },
-                  "gallery": [
-                    {
-                      "type": "image",
-                      "pos": [
-                        1,
-                        1
-                      ],
-                      "medium": "assets/img/negative-space-2-medium.webp",
-                      "w": 600,
-                      "h": 400,
-                      "full": "assets/img/negative-space-2-full.webp"
-                    },
-                    {
-                      "type": "image",
-                      "pos": [
-                        1,
-                        2
-                      ],
-                      "medium": "assets/img/negative-space-3-medium.webp",
-                      "w": 600,
-                      "h": 400,
-                      "full": "assets/img/negative-space-3-full.webp"
-                    },
-                    {
-                      "type": "image",
-                      "wide": true,
-                      "caption": "The reference.",
-                      "medium": "assets/img/negative-space-4-medium.webp",
-                      "w": 600,
-                      "h": 401,
-                      "full": "assets/img/negative-space-4-full.webp"
-                    }
-                  ]
-                },
-                {
                   "id": "many-boxes",
                   "title": "Many boxes",
                   "year": 2026,
@@ -464,6 +408,62 @@ window.SITE_DATA = (function () {
                       "w": 600,
                       "h": 400,
                       "full": "assets/img/beam-3-full.webp"
+                    }
+                  ]
+                },
+                {
+                  "id": "negative-space",
+                  "title": "Negative space",
+                  "year": 2026,
+                  "category": "Studio exercise",
+                  "size": "small",
+                  "blurb": "A box with a profile cut out of it, so the figure is the part that is missing.",
+                  "intro": "",
+                  "process": "",
+                  "materials": [
+                    "Mounting board"
+                  ],
+                  "sketch": {
+                    "viewBox": "0 0 400 599",
+                    "path": "M88,111 Q118,118 147,150 L126,210 L117,249 L100,290 L80,316 L207,210 L243,211 L321,463 L316,506 L240,472 L192,521 L204,485 L288,416 L290,420 L206,489 L192,521 L75,314 L80,316 L21,311 L64,302 L60,287 L69,284 L68,274 L76,271 L75,260 L96,258 Q92,220 84,180 L88,111"
+                  },
+                  "images": {
+                    "medium": "assets/img/negative-space-medium.webp",
+                    "w": 600,
+                    "h": 899,
+                    "full": "assets/img/negative-space-full.webp"
+                  },
+                  "gallery": [
+                    {
+                      "type": "image",
+                      "pos": [
+                        1,
+                        1
+                      ],
+                      "medium": "assets/img/negative-space-2-medium.webp",
+                      "w": 600,
+                      "h": 400,
+                      "full": "assets/img/negative-space-2-full.webp"
+                    },
+                    {
+                      "type": "image",
+                      "pos": [
+                        1,
+                        2
+                      ],
+                      "medium": "assets/img/negative-space-3-medium.webp",
+                      "w": 600,
+                      "h": 400,
+                      "full": "assets/img/negative-space-3-full.webp"
+                    },
+                    {
+                      "type": "image",
+                      "wide": true,
+                      "caption": "The reference.",
+                      "medium": "assets/img/negative-space-4-medium.webp",
+                      "w": 600,
+                      "h": 401,
+                      "full": "assets/img/negative-space-4-full.webp"
                     }
                   ]
                 }
