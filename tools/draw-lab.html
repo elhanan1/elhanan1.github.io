@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Draw lab — where a sketch's line starts and ends</title>
+<!--
+  A bench for one thing: the stretch of scrolling a card's drawn line is
+  spread across. Not how fast the line moves — the scroll is the clock —
+  but where that clock starts and where it stops.
+
+  The site today starts the draw at the moment a work is FULLY on screen
+  (its top edge at the bottom of the window minus its own height) and
+  finishes it when its top edge reaches the top of the window. That is
+  the whole complaint this bench exists for: it begins late and it ends
+  at the very last moment it could.
+
+  Two dials move those two ends:
+
+    start   how much of the work has to be on screen before the first
+            pixel of line appears. 0% is the instant its top edge
+            crosses the bottom of the window — the line starts as the
+            photo starts arriving. 100% is the site today.
+
+    finish  where the work's top edge sits when the line is complete,
+            measured down from the top of the window. 0% is the site
+            today, the top edge against the top of the window. 30%
+            finishes the line while the work is still most of the way
+            down the screen.
+
+  The cards are the site's own: the real markup, the real tokens, the
+  real works out of data/works.js. Only the two ends are different, and
+  only because they are dials here.
+
+  Scroll it. The marks across the screen say where this card's line
+  begins and where it is finished, and the number in its corner is how
+  far along it is. When it looks right, press "Read the settings" and
+  tell me what it says.
+
+  Nothing here is loaded by the site. It is one file on its own.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&amp;display=swap" />
+<link rel="stylesheet" href="../style.css" />
+<style>
+/* The site's stylesheet above is the real thing, unedited. Everything
+   below is the bench. */
+
+body { padding-bottom: 46vh; }
+
+.lab-feed { padding: 5rem 0 0; }
+
+/* The site reveals the photo on hover, which on a laptop means the
+   line is being judged over an empty card until the mouse lands on it.
+   The touch screen's answer — the photo simply there — is asked for
+   outright here. */
+.work-preview { opacity: var(--preview-dim); }
+.work-card .work-caption { margin-top: .9rem; }
+
+/* A bench is for watching the line move. The site takes the setting's
+   advice and draws them instantly; this does not. */
+@media (prefers-reduced-motion: reduce) {
+  .work-visual .sketch-svg path { stroke-dashoffset: inherit; }
+}
+
+/* The rest of the line, faint, under the part that is drawn: it says
+   where the line is going before it gets there, which is most of what
+   you need to see to judge when it should set off. */
+.work-visual .sketch-svg path.ghost {
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+  opacity: .16;
+}
+body.no-ghost .work-visual .sketch-svg path.ghost { display: none; }
+
+/* How far along this card's line is, in its own corner. */
+.at {
+  position: absolute;
+  top: .55rem;
+  right: .6rem;
+  z-index: 3;
+  padding: .1rem .4rem;
+  border-radius: 2em;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: .58rem;
+  letter-spacing: .04em;
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.at.live { color: var(--accent); border-color: var(--accent); }
+body.no-marks .at { display: none; }
+
+/* ---------------------------------------------------------------
+   The marks: two lines across the window, where the card nearest the
+   middle of the screen has to put its top edge for its line to begin
+   and to be finished.
+   --------------------------------------------------------------- */
+
+.marks {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+body.no-marks .marks { display: none; }
+
+.marks i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+  height: 0;
+  border-top: 1px solid var(--accent);
+  opacity: .55;
+}
+.marks i.done { border-top-style: dashed; }
+.marks i.off { display: none; }
+
+.marks b {
+  position: absolute;
+  right: .5rem;
+  transform: translateY(-50%);
+  padding: .05rem .4rem;
+  border-radius: 2em;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: .55rem;
+  font-weight: 400;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.marks b.off { display: none; }
+
+/* The work's own top edge, so the two marks have something to be read
+   against while it travels between them. */
+.marks i.edge {
+  border-top: 1px solid var(--fg);
+  opacity: .35;
+}
+
+/* ---------------------------------------------------------------
+   The panel.
+   --------------------------------------------------------------- */
+
+.tally {
+  position: fixed;
+  top: .5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: .35rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: var(--bg);
+  font-size: .62rem;
+  letter-spacing: .06em;
+  color: var(--fg-faint);
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tally b { font-weight: 400; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-top: 2px solid var(--accent);
+  box-shadow: 0 -18px 40px -12px rgba(0, 0, 0, .35);
+  padding: 0 .9rem calc(.9rem + env(safe-area-inset-bottom));
+  max-height: 46vh;
+  overflow: auto;
+  transform: translateY(0);
+  transition: transform .25s var(--ease);
+}
+.panel.down { transform: translateY(calc(100% - 3rem)); }
+
+.handle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  height: 3rem;
+  margin: 0 0 .3rem;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--accent);
+  font: inherit;
+  font-size: .7rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.handle .chev { transition: transform .25s var(--ease); }
+.panel.down .handle .chev { transform: rotate(180deg); }
+
+.dial { padding: .25rem 0; }
+.dial .top { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+.dial label { font-size: .7rem; color: var(--fg-soft); }
+.dial output { font-size: .7rem; color: var(--fg); font-variant-numeric: tabular-nums; }
+.dial .why { margin: .05rem 0 .1rem; font-size: .61rem; line-height: 1.45; color: var(--fg-faint); }
+.dial input[type=range] { width: 100%; accent-color: var(--accent); margin: .1rem 0 0; display: block; }
+
+.pick { display: flex; gap: .35rem; flex-wrap: wrap; margin: .2rem 0 .1rem; }
+.pick button {
+  padding: .35rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: none;
+  color: var(--fg-faint);
+  font: inherit;
+  font-size: .66rem;
+  cursor: pointer;
+}
+.pick button.on { border-color: var(--accent); color: var(--accent); }
+
+.row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; }
+button.act {
+  flex: 1 1 auto;
+  padding: .55rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: 2em;
+  background: none;
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: .7rem;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+button.act.on { border-color: var(--accent); color: var(--accent); }
+
+.readout {
+  margin: .7rem 0 0;
+  padding: .6rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--surface);
+  font-size: .66rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--fg-soft);
+}
+.readout:empty { display: none; }
+
+hr.sep { border: 0; border-top: 1px solid var(--border); margin: .7rem 0 .4rem; }
+.group { margin: 0; font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-faint); }
+</style>
+</head>
+<body>
+
+<div class="tally" id="tally">scroll to a card</div>
+
+<div class="marks" id="marks">
+  <i class="start" id="m-start"></i><b class="start" id="l-start">starts</b>
+  <i class="done" id="m-done"></i><b class="done" id="l-done">finished</b>
+  <i class="edge" id="m-edge"></i>
+</div>
+
+<main class="works-feed lab-feed" id="feed"></main>
+
+<form class="panel" id="panel" onsubmit="return false">
+  <button class="handle" type="button" id="handle">
+    <span>Dials</span><span id="handle-hint">hide<span class="chev"> &#9662;</span></span>
+  </button>
+
+  <p class="group">The two ends</p>
+
+  <div class="dial">
+    <p class="why">How much of the work has to be on screen before the first pixel of line appears. 0% is the instant its top edge crosses the bottom of the window — the line sets off as the photo arrives. 100% is the site today: nothing is drawn until the whole work is in.</p>
+    <div class="top"><label for="d-start">start</label><output id="o-start"></output></div>
+    <input type="range" id="d-start" min="0" max="120" step="5" value="100" />
+  </div>
+
+  <div class="dial">
+    <p class="why">Where the work's top edge sits when the line is complete, measured down from the top of the window. 0% is the site today — it finishes at the last moment, with the work about to leave. 30% finishes it while the work is still well down the screen.</p>
+    <div class="top"><label for="d-finish">finish</label><output id="o-finish"></output></div>
+    <input type="range" id="d-finish" min="0" max="70" step="5" value="0" />
+  </div>
+
+  <div class="dial">
+    <p class="why">The least scrolling the draw is ever spread across, as a share of the window. It only bites on a work taller than the window, where the two ends above would otherwise collapse into each other.</p>
+    <div class="top"><label for="d-span">least span</label><output id="o-span"></output></div>
+    <input type="range" id="d-span" min="5" max="80" step="5" value="15" />
+  </div>
+
+  <hr class="sep" />
+  <p class="group">The pace between them</p>
+
+  <div class="dial">
+    <p class="why">The scroll is the clock, so this is only how the line is paced across the stretch. Linear is the site: an inch of scroll is an inch of line, anywhere in the stretch.</p>
+    <div class="pick" id="p-ease">
+      <button type="button" data-v="lin" class="on">linear</button>
+      <button type="button" data-v="out">quick, then slow</button>
+      <button type="button" data-v="in">slow, then quick</button>
+      <button type="button" data-v="io">slow at both ends</button>
+    </div>
+  </div>
+
+  <hr class="sep" />
+  <p class="group">The bench itself</p>
+
+  <div class="row">
+    <button class="act on" type="button" id="t-marks">Marks on</button>
+    <button class="act on" type="button" id="t-ghost">Ghost line on</button>
+  </div>
+
+  <div class="row">
+    <button class="act" type="button" id="defaults">The site today</button>
+    <button class="act" type="button" id="onentry">Starts on entry</button>
+  </div>
+  <div class="row">
+    <button class="act" type="button" id="read">Read the settings</button>
+  </div>
+
+  <p class="readout" id="readout"></p>
+</form>
+
+<script src="../data/works.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---- the cards: the site's own markup, over its own works ---- */
+
+  var DATA = window.SITE_DATA || {};
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function everyWork(data) {
+    var out = [];
+    (data.works || []).forEach(function (w) { if (w && w.id) out.push(w); });
+    ((data.studies || {}).years || []).forEach(function (y) {
+      (y.courses || []).forEach(function (c) {
+        (c.works || []).forEach(function (w) { if (w && w.id) out.push(w); });
+      });
+    });
+    return out;
+  }
+
+  function card(work) {
+    var entry = document.createElement("article");
+    entry.className = "work-entry";
+    entry.dataset.size = work.size || "small";
+
+    var visual = document.createElement("div");
+    visual.className = "work-visual";
+    if (!work.sketch) visual.classList.add("photo-only");
+
+    if (work.images && work.images.medium) {
+      var wrap = document.createElement("div");
+      wrap.className = "work-preview";
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      if (work.images.w && work.images.h) {
+        img.width = work.images.w;
+        img.height = work.images.h;
+      }
+      img.src = "../" + work.images.medium;
+      wrap.appendChild(img);
+      visual.appendChild(wrap);
+    }
+
+    var cue = document.createElement("span");
+    cue.className = "work-cue";
+    cue.setAttribute("aria-hidden", "true");
+    cue.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">'
+      + '<path d="M26 6 L6 26 M6 13 L6 26 L19 26"/></svg>';
+    visual.appendChild(cue);
+
+    var path = null;
+    if (work.sketch) {
+      var svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("class", "sketch-svg");
+      svg.setAttribute("viewBox", work.sketch.viewBox);
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      var vb = String(work.sketch.viewBox).trim().split(/[\s,]+/);
+      if (vb.length === 4 && +vb[2] > 0 && +vb[3] > 0) {
+        svg.style.aspectRatio = vb[2] + " / " + vb[3];
+      }
+      // The faint whole line first, so it sits under the drawn one.
+      var ghost = document.createElementNS(SVG_NS, "path");
+      ghost.setAttribute("d", work.sketch.path);
+      ghost.setAttribute("class", "ghost");
+      svg.appendChild(ghost);
+      path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", work.sketch.path);
+      svg.appendChild(path);
+      visual.appendChild(svg);
+    }
+
+    var at = document.createElement("span");
+    at.className = "at";
+    at.textContent = "0";
+    visual.appendChild(at);
+
+    var link = document.createElement("a");
+    link.className = "work-link";
+    link.href = "#";
+    link.addEventListener("click", function (e) { e.preventDefault(); });
+    link.appendChild(visual);
+
+    var inner = document.createElement("div");
+    inner.className = "work-card";
+    inner.appendChild(link);
+
+    var meta = document.createElement("div");
+    meta.className = "work-meta";
+    meta.innerHTML = '<span class="work-title"></span><span class="work-tags"></span>';
+    meta.querySelector(".work-title").textContent = work.title || work.id;
+    meta.querySelector(".work-tags").textContent =
+      [work.year, work.category].filter(Boolean).join(" · ");
+    inner.appendChild(meta);
+
+    entry.appendChild(inner);
+    return { el: entry, visual: visual, path: path, at: at, work: work };
+  }
+
+  var feed = document.getElementById("feed");
+  var works = everyWork(DATA);
+  if (!works.length) {
+    feed.innerHTML = '<p style="padding:0 7vw;color:var(--fg-faint)">'
+      + 'data/works.js did not load. Open this over a server '
+      + '(localhost or the live site), not straight off the disk.</p>';
+  }
+
+  var cards = [];
+  works.forEach(function (w) {
+    var built = card(w);
+    feed.appendChild(built.el);
+    if (built.path) {
+      cards.push({
+        el: built.visual,
+        path: built.path,
+        at: built.at,
+        title: w.title || w.id,
+        length: 0,
+        progress: 0
+      });
+    }
+  });
+
+  /* ---- the draw, with the two ends on dials ----
+
+     This is shared.js's own loop, with three numbers pulled out of it:
+     where the stretch starts, where it ends, and the floor under its
+     length. Everything else — measuring the stroke in screen pixels,
+     the clamp that keeps the last work's end reachable — is as the site
+     has it, so what is read off this bench can be moved across
+     unchanged. */
+
+  function strokeLength(path) {
+    var len = path.getTotalLength();
+    var ctm = path.getScreenCTM();
+    if (!ctm) return len;
+    var scale = Math.sqrt(Math.abs(ctm.a * ctm.d - ctm.b * ctm.c));
+    return scale ? len * scale : len;
+  }
+
+  function measure() {
+    cards.forEach(function (c) {
+      c.length = strokeLength(c.path);
+      c.path.style.strokeDasharray = c.length;
+    });
+  }
+
+  function scrollNow() {
+    return window.scrollY || window.pageYOffset || 0;
+  }
+
+  function maxScroll() {
+    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  }
+
+  var EASES = {
+    lin: function (p) { return p; },
+    out: function (p) { return 1 - Math.pow(1 - p, 2); },
+    "in": function (p) { return p * p; },
+    io: function (p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+  };
+
+  var val = { start: 100, finish: 0, span: 15 };
+  var pick = { ease: "lin" };
+
+  /* Where a work's own box has to sit for its line to be finished. The
+     site's version aims at 0 — the top edge against the top of the
+     window — and this one aims wherever `finish` says, except that a
+     work taller than the window is still centred (the most of it that
+     can ever be shown at once) and nothing is ever aimed higher than
+     the page can actually scroll, which is what keeps the last work's
+     line from stopping partway. */
+  function endFor(rect, vh, max, scrolled) {
+    var reachableTop = rect.top + scrolled - max;
+    var aim = Math.min(vh * (val.finish / 100), (vh - rect.height) / 2);
+    return Math.max(reachableTop, aim);
+  }
+
+  /* Where its box has to sit for the first pixel of line to appear:
+     its top edge at the bottom of the window, less whatever share of
+     its own height `start` asks to have arrived first. */
+  function startFor(rect, vh, end) {
+    return Math.max(
+      vh - rect.height * (val.start / 100),
+      end + vh * (val.span / 100));
+  }
+
+  var mStart = document.getElementById("m-start");
+  var mDone = document.getElementById("m-done");
+  var mEdge = document.getElementById("m-edge");
+  var lStart = document.getElementById("l-start");
+  var lDone = document.getElementById("l-done");
+  var tally = document.getElementById("tally");
+
+  function place(line, label, y, vh) {
+    var off = y < -2 || y > vh + 2;
+    line.classList.toggle("off", off);
+    if (label) label.classList.toggle("off", off);
+    if (off) return;
+    line.style.top = y + "px";
+    if (label) label.style.top = y + "px";
+  }
+
+  function update() {
+    var vh = window.innerHeight;
+    var max = maxScroll();
+    var scrolled = scrollNow();
+    var ease = EASES[pick.ease] || EASES.lin;
+
+    var nearest = null;
+    var nearestBy = Infinity;
+
+    cards.forEach(function (c) {
+      var rect = c.el.getBoundingClientRect();
+      var end = endFor(rect, vh, max, scrolled);
+      var start = startFor(rect, vh, end);
+      var raw = (start - rect.top) / (start - end);
+      raw = Math.max(0, Math.min(1, raw));
+      var p = ease(raw);
+      c.progress = p;
+      c.path.style.strokeDashoffset = c.length * (1 - p);
+      c.at.textContent = Math.round(p * 100);
+
+      // The one the marks are about: whichever card's middle is
+      // closest to the middle of the window.
+      var by = Math.abs(rect.top + rect.height / 2 - vh / 2);
+      if (by < nearestBy) {
+        nearestBy = by;
+        nearest = { c: c, rect: rect, start: start, end: end, p: p };
+      }
+    });
+
+    cards.forEach(function (c) {
+      c.at.classList.toggle("live", !!nearest && nearest.c === c);
+    });
+
+    if (!nearest) return;
+
+    place(mStart, lStart, nearest.start, vh);
+    place(mDone, lDone, nearest.end, vh);
+    place(mEdge, null, nearest.rect.top, vh);
+
+    var stretch = Math.round(nearest.start - nearest.end);
+    tally.innerHTML = "<b>" + nearest.c.title + "</b> &middot; "
+      + "drawn <b>" + Math.round(nearest.p * 100) + "%</b> &middot; "
+      + "over <b>" + stretch + "px</b> of scroll"
+      + " (<b>" + Math.round(stretch / vh * 100) + "%</b> of the window)";
+  }
+
+  /* ---- the dials ---- */
+
+  var SLIDERS = [
+    { id: "start",  unit: "%", site: 100 },
+    { id: "finish", unit: "%", site: 0 },
+    { id: "span",   unit: "%", site: 15 }
+  ];
+
+  function readDials() {
+    SLIDERS.forEach(function (d) {
+      var input = document.getElementById("d-" + d.id);
+      val[d.id] = +input.value;
+      var out = document.getElementById("o-" + d.id);
+      if (d.id === "start") {
+        out.textContent = input.value + "%"
+          + (+input.value === 0 ? " — on entry"
+            : +input.value === 100 ? " — fully in" : "");
+      } else if (d.id === "finish") {
+        out.textContent = input.value + "%"
+          + (+input.value === 0 ? " — at the top" : " down");
+      } else {
+        out.textContent = input.value + "% of the window";
+      }
+    });
+    update();
+  }
+
+  SLIDERS.forEach(function (d) {
+    document.getElementById("d-" + d.id).addEventListener("input", readDials);
+  });
+
+  var easeBox = document.getElementById("p-ease");
+  easeBox.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    pick.ease = b.dataset.v;
+    [].forEach.call(easeBox.children, function (c) {
+      c.classList.toggle("on", c === b);
+    });
+    update();
+  });
+
+  function setAll(start, finish, span) {
+    document.getElementById("d-start").value = start;
+    document.getElementById("d-finish").value = finish;
+    document.getElementById("d-span").value = span;
+    readDials();
+  }
+
+  document.getElementById("defaults").addEventListener("click", function () {
+    setAll(100, 0, 15);
+  });
+  document.getElementById("onentry").addEventListener("click", function () {
+    setAll(0, 20, 15);
+  });
+
+  function toggle(button, cls) {
+    var on = true;
+    var label = button.textContent;
+    button.addEventListener("click", function () {
+      on = !on;
+      document.body.classList.toggle(cls, !on);
+      button.classList.toggle("on", on);
+      button.textContent = label.replace(/on$/, on ? "on" : "off");
+    });
+  }
+  toggle(document.getElementById("t-marks"), "no-marks");
+  toggle(document.getElementById("t-ghost"), "no-ghost");
+
+  document.getElementById("read").addEventListener("click", function () {
+    var lines = SLIDERS.map(function (d) {
+      return d.id + ": " + val[d.id] + d.unit
+        + (val[d.id] === d.site ? "   (the site today)" : "   (site: " + d.site + d.unit + ")");
+    });
+    lines.push("pace: " + pick.ease + (pick.ease === "lin" ? "   (the site today)" : "   (site: lin)"));
+    lines.push("");
+    lines.push("in shared.js that reads:");
+    lines.push("  end   = max(reachable, min(vh * " + (val.finish / 100).toFixed(2)
+      + ", (vh - h) / 2))");
+    lines.push("  start = max(vh - h * " + (val.start / 100).toFixed(2)
+      + ", end + vh * " + (val.span / 100).toFixed(2) + ")");
+    document.getElementById("readout").textContent = lines.join("\n");
+  });
+
+  var panel = document.getElementById("panel");
+  var hint = document.getElementById("handle-hint");
+
+  function label() {
+    hint.innerHTML = (panel.classList.contains("down") ? "show" : "hide")
+      + '<span class="chev"> ▾</span>';
+  }
+  document.getElementById("handle").addEventListener("click", function () {
+    panel.classList.toggle("down");
+    label();
+  });
+  if (window.innerHeight < 560) panel.classList.add("down");
+  label();
+
+  /* ---- the frame ---- */
+
+  var pending = false;
+  function frame() {
+    pending = false;
+    update();
+  }
+  function queue() {
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(frame);
+  }
+
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", function () { measure(); queue(); }, { passive: true });
+  window.addEventListener("orientationchange", function () { measure(); queue(); });
+
+  // The cards' heights move as their photos land, and a line measured
+  // against a box that has since grown is a line drawn to the wrong
+  // place. Re-measure as they arrive.
+  [].forEach.call(document.querySelectorAll(".work-preview img"), function (img) {
+    img.addEventListener("load", function () { measure(); queue(); });
+  });
+
+  measure();
+  readDials();
+}());
+</script>
+</body>
+</html>
