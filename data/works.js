@@ -401,10 +401,7 @@ window.SITE_DATA = (function () {
                       "w": 600,
                       "h": 400,
                       "caption": "",
-                      "pos": [
-                        1,
-                        1
-                      ]
+                      "wide": true
                     },
                     {
                       "type": "image",
@@ -414,8 +411,8 @@ window.SITE_DATA = (function () {
                       "h": 400,
                       "caption": "",
                       "pos": [
-                        1,
-                        2
+                        2,
+                        1
                       ]
                     },
                     {
@@ -427,7 +424,7 @@ window.SITE_DATA = (function () {
                       "caption": "",
                       "pos": [
                         2,
-                        1
+                        2
                       ]
                     }
                   ],
