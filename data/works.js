@@ -401,17 +401,8 @@ window.SITE_DATA = (function () {
                       "w": 600,
                       "h": 400,
                       "caption": "",
-                      "wide": true
-                    },
-                    {
-                      "type": "image",
-                      "medium": "assets/img/beam-2-medium.jpg",
-                      "full": "assets/img/beam-2-full.jpg",
-                      "w": 600,
-                      "h": 899,
-                      "caption": "",
                       "pos": [
-                        2,
+                        1,
                         1
                       ]
                     },
@@ -423,8 +414,20 @@ window.SITE_DATA = (function () {
                       "h": 400,
                       "caption": "",
                       "pos": [
-                        2,
+                        1,
                         2
+                      ]
+                    },
+                    {
+                      "type": "image",
+                      "medium": "assets/img/beam-2-medium.jpg",
+                      "full": "assets/img/beam-2-full.jpg",
+                      "w": 600,
+                      "h": 899,
+                      "caption": "",
+                      "pos": [
+                        2,
+                        1
                       ]
                     }
                   ],
