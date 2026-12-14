@@ -40,6 +40,12 @@
   --dur-swipe: .55s;
 
   --page-pad: 7vw;
+
+  /* How wide a photograph gets to be. The hero and the gallery under
+     it are the same run of pictures, so they are one measure: a hero
+     held narrower than the photos below it read as a mistake, which is
+     what it was. */
+  --photo-max: 52em;
   /* How far up the photograph behind a sketch comes. Short of 1 on
      purpose: the photo is a hint of the work and the drawn line stays
      the thing you read. Under a pointer it rests at nothing until the
@@ -1301,10 +1307,12 @@ html[data-settling] .work-visual .work-cue {
 }
 
 .project-hero-visual {
-  /* Capped so a photo is never scaled up past its own pixel width —
-     these are phone photos, and upscaling is what makes them look soft. */
+  /* The gallery's own measure, so the work's main photograph and the
+     ones under it line up down both edges. Still capped: these are
+     phone photos, and a photo scaled up past its own pixel width is
+     what makes one look soft. */
   margin: 1rem auto 5rem;
-  max-width: min(44em, 100% - var(--page-pad) * 2);
+  max-width: min(var(--photo-max), 100% - var(--page-pad) * 2);
   width: 100%;
   /* No panel behind it. The box is held open at the photo's shape
      before the photo is there, and a tinted box in that space is what
@@ -1367,7 +1375,7 @@ html[data-settling] .work-visual .work-cue {
 .project-gallery {
   padding: 0 0 5rem;
   margin-inline: auto;
-  max-width: min(52em, 100% - var(--page-pad) * 2);
+  max-width: min(var(--photo-max), 100% - var(--page-pad) * 2);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 1.4rem;
