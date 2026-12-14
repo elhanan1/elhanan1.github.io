@@ -266,17 +266,34 @@ window.SITE_DATA = (function () {
                   "materials": [
                     "Mounting board"
                   ],
-                  "sketch": {
-                    "viewBox": "0 0 400 533",
-                    "path": "M297.9,240.8 L217,238.1 L216.5,252 L208.9,258.9 L211.2,274.9 L204.4,288.6 L204.3,302.5 L198.9,315.5 L202.2,324.7 L196.3,332.3 L203.3,337.9 L208.4,364 L197.9,375.3 L196.9,403.1 L222.2,404.5 L253.4,396.8 L319.2,401.5 L296.4,382.9 L289.8,372.8 L289.5,346.5 L310.7,243.7 L288.1,240.2 L245.6,240.3 L222.5,244.5 L179.2,241.2 L190.1,250 L186.8,273.4 L191.5,290.5 L189.2,306.8 L192.5,320.4 L187,332.1 L194.4,351.7 L192.7,402.1 L80.4,400.1 L102,384.9 L109.8,360.6 L109.7,323.8 L99.7,274.2 L97.9,243.4 L181.9,240.8"
-                  },
                   "images": {
-                    "medium": "assets/img/work-2-3-medium.webp",
-                    "full": "assets/img/work-2-3-full.webp",
+                    "medium": "assets/img/work-2-2-medium.jpg",
+                    "full": "assets/img/work-2-2-full.jpg",
                     "w": 600,
-                    "h": 800
+                    "h": 801
                   },
                   "gallery": [
+                    {
+                      "type": "image",
+                      "medium": "assets/img/work-2-6-medium.webp",
+                      "full": "assets/img/work-2-6-full.webp",
+                      "w": 600,
+                      "h": 800,
+                      "caption": "",
+                      "wide": true
+                    },
+                    {
+                      "type": "image",
+                      "medium": "assets/img/work-2-3-medium.jpg",
+                      "full": "assets/img/work-2-3-full.jpg",
+                      "w": 600,
+                      "h": 800,
+                      "caption": "",
+                      "pos": [
+                        2,
+                        1
+                      ]
+                    },
                     {
                       "type": "image",
                       "medium": "assets/img/work-2-4-medium.webp",
@@ -285,32 +302,8 @@ window.SITE_DATA = (function () {
                       "h": 800,
                       "caption": "",
                       "pos": [
-                        1,
-                        1
-                      ]
-                    },
-                    {
-                      "type": "image",
-                      "medium": "assets/img/work-2-5-medium.webp",
-                      "full": "assets/img/work-2-5-full.webp",
-                      "w": 600,
-                      "h": 800,
-                      "caption": "",
-                      "pos": [
-                        1,
-                        2
-                      ]
-                    },
-                    {
-                      "type": "image",
-                      "medium": "assets/img/work-2-6-medium.webp",
-                      "full": "assets/img/work-2-6-full.webp",
-                      "w": 600,
-                      "h": 800,
-                      "caption": "",
-                      "pos": [
                         2,
-                        1
+                        2
                       ]
                     }
                   ]
