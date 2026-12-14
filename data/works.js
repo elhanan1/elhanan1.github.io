@@ -417,7 +417,7 @@ window.SITE_DATA = (function () {
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "small",
-                  "blurb": "A box with a profile cut out of it, so the figure is the part that is missing.",
+                  "blurb": "The space between a face and the phone it's scrolling.",
                   "intro": "",
                   "process": "",
                   "materials": [
