@@ -1185,12 +1185,12 @@
         window.history.replaceState(window.history.state, "",
           window.location.pathname + window.location.search);
       } catch (e) {}
-      /* Not the middle of the screen but the point the sketch is
-         finished at: the work you came back to is the whole drawing,
-         rather than a line caught partway with the rest of it waiting
-         on a scroll you haven't made yet. */
+      /* Not the middle of the screen but the top of it, where the
+         sketch is long since finished: the work you came back to is
+         the whole drawing, rather than a line caught partway with the
+         rest of it waiting on a scroll you haven't made yet. */
       var visual = el.querySelector(".work-visual");
-      if (visual) window.scrollTo(0, drawnScrollTop(visual));
+      if (visual) window.scrollTo(0, restingScrollTop(visual));
       else el.scrollIntoView({ block: "center" });
       return;
     }
@@ -1533,9 +1533,18 @@
     return scale ? len * scale : len;
   }
 
+  /* The highest a work's own box can ever get: whatever its top edge
+     reads once the page is scrolled all the way down. The last work is
+     the one this is about — the page stops scrolling while it is still
+     some way down the screen, so it never reaches the two positions
+     below and anything aimed at them would be aiming past the end of
+     the page. */
+  function reachableTop(rect, maxScroll, scrolled) {
+    return rect.top + scrolled - maxScroll;
+  }
+
   /* Where a sketch's own box has to sit for its line to be finished:
-     the work sitting centred in the window, and never higher than the
-     page can actually scroll (the last work can't reach the centre).
+     the work sitting centred in the window.
 
      It used to be the top edge at the top of the viewport, which is the
      last moment a line could possibly be finished at — the work was
@@ -1543,24 +1552,38 @@
      still arriving. tools/draw-lab.html is the bench that was moved on;
      its finish dial reads 60% of the window, and from 50% up that dial
      never bites, because the centred position is always the one that
-     wins. So this is that setting written out plainly.
-
-     Shared with the draw loop below so the two can't drift: a return to
-     the feed aims at exactly the position the loop calls fully drawn. */
+     wins. So this is that setting written out plainly. */
   function drawnTop(rect, vh, maxScroll, scrolled) {
-    var reachableTop = rect.top + scrolled - maxScroll;
-    return Math.max(reachableTop, (vh - rect.height) / 2);
+    return Math.max(reachableTop(rect, maxScroll, scrolled),
+                    (vh - rect.height) / 2);
   }
 
-  /* The scroll position that leaves a work's sketch drawn to the end. */
-  function drawnScrollTop(visual) {
+  /* Where a return to the feed puts the work you came back from: its
+     top edge at the top of the window while it fits in one, the work
+     centred once it is taller than that.
+
+     This is further on than the position above, not the same one — the
+     line is finished at the centre and stays finished for the rest of
+     the way up, so the work still has its whole drawing here. The two
+     were one function while they happened to agree. They are apart
+     because the draw now ends halfway up the screen and a return has no
+     reason to follow it there: coming back to a work means reading it,
+     and a card sitting in the middle of the window with the next one
+     below the fold is a worse place to read it from than the top. */
+  function restingTop(rect, vh, maxScroll, scrolled) {
+    return Math.max(reachableTop(rect, maxScroll, scrolled),
+                    Math.min(0, (vh - rect.height) / 2));
+  }
+
+  /* The scroll position that leaves a work at rest, its sketch whole. */
+  function restingScrollTop(visual) {
     var vh = window.innerHeight;
     var scrolled = window.scrollY || window.pageYOffset || 0;
     var maxScroll = Math.max(
       0, document.documentElement.scrollHeight - vh);
     var rect = visual.getBoundingClientRect();
-    var end = drawnTop(rect, vh, maxScroll, scrolled);
-    return Math.max(0, Math.min(maxScroll, scrolled + rect.top - end));
+    var top = restingTop(rect, vh, maxScroll, scrolled);
+    return Math.max(0, Math.min(maxScroll, scrolled + rect.top - top));
   }
 
   /* The line and the arrow keep off a photo that is still travelling,
@@ -1636,6 +1659,14 @@
           var at = live.indexOf(entry);
           if (sighting.isIntersecting) {
             if (at === -1) live.push(entry);
+            /* Drawn as it arrives, rather than left wherever it was
+               until the next scroll. A page restored part-way down —
+               coming back to the feed from a work — scrolls itself
+               into place before these sightings land, so the scroll
+               that should have drawn these lines happened while the
+               set was still empty, and the card you came back to sat
+               there blank until you nudged the page. */
+            draw(entry, window.innerHeight, maxScroll(), scrollNow());
           } else if (at > -1) {
             live.splice(at, 1);
             // The parting shot, so it rests drawn or undrawn rather
