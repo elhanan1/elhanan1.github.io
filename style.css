@@ -1763,13 +1763,24 @@ html[data-settling] .work-visual .work-cue {
 
 /* The arrow waits for the pointer, the same way the about page's rows
    do — and on a touch screen, where there is no pointer to find it
-   with, it is simply there. */
+   with, it is simply there.
+
+   It comes a long way in, over the longer beat: four pixels in a
+   quarter of a second is a thing you find already arrived rather than
+   one you watch arrive, and this row is the only thing on the page
+   that answers a pointer at all. */
 .course-links a .arrow {
   flex: none;
   opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity var(--dur-fast) var(--ease),
-              transform var(--dur-fast) var(--ease);
+  transform: translateX(-20px);
+  transition: opacity var(--dur-med) var(--ease),
+              transform var(--dur-med) var(--ease);
+}
+
+/* And the name gives way as it comes, so the whole row moves rather
+   than one glyph in the corner of it. */
+.course-links .course-main {
+  transition: transform var(--dur-med) var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1777,6 +1788,7 @@ html[data-settling] .work-visual .work-cue {
     opacity: 1;
     transform: translateX(0);
   }
+  .course-links a:hover .course-main { transform: translateX(8px); }
   .course-links a:hover .course-name { color: var(--fg); }
 }
 
