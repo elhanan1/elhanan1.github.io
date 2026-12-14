@@ -1724,6 +1724,17 @@
       var rect = entry.el.getBoundingClientRect();
       var end = drawnTop(rect, vh, max, scrolled);
       var start = Math.max(vh - rect.height * 0.25, end + vh * 0.15);
+      /* A work high enough on the page to be on screen before a single
+         scroll has happened would open partway drawn: a course page
+         came up with half of its first line already there, and no
+         scroll behind it to have drawn it. So a start that sits above
+         where the work actually is with the page at rest is pulled
+         down to meet it. The work opens undrawn, and its line is drawn
+         across what is left of the run, which is quicker — the only
+         honest answer, since the run itself is shorter. Floored so
+         there is always some of it to draw across. */
+      var atRest = rect.top + scrolled;
+      if (atRest < start) start = Math.max(atRest, end + vh * 0.05);
       // An inch of scroll is an inch of line, anywhere in the stretch.
       var progress = (start - rect.top) / (start - end);
       progress = Math.max(0, Math.min(1, progress));
