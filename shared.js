@@ -140,11 +140,13 @@
     initNav();
     /* The footer's one line, which every page carries and none of them
        spells out: the name is in the content file, and the year is
-       whatever year it is. */
+       whatever year it is. No © in front of it — the work is the
+       claim, and a reserved-rights mark on a student's portfolio is a
+       small thing asserting itself. */
     var copyright = document.getElementById("copyright");
     if (copyright) {
-      copyright.textContent = "© " + new Date().getFullYear()
-        + (DATA && DATA.person ? " " + DATA.person.name : "");
+      copyright.textContent = (DATA && DATA.person ? DATA.person.name + " " : "")
+        + new Date().getFullYear();
     }
     // A page coming back from the back/forward cache carries whatever
     // state it was frozen with; an arming that never fired is part of
