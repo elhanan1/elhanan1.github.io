@@ -145,8 +145,8 @@
        small thing asserting itself. */
     var copyright = document.getElementById("copyright");
     if (copyright) {
-      copyright.textContent = (DATA && DATA.person ? DATA.person.name + " " : "")
-        + new Date().getFullYear();
+      copyright.textContent = new Date().getFullYear()
+        + (DATA && DATA.person ? " " + DATA.person.name : "");
     }
     // A page coming back from the back/forward cache carries whatever
     // state it was frozen with; an arming that never fired is part of
