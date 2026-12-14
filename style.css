@@ -120,7 +120,7 @@
    read as a flicker rather than as the card's own text and photo being
    carried to a new place. */
 ::view-transition-group(*) {
-  animation-duration: var(--dur-lift);
+  animation-duration: var(--dur-med);
   animation-timing-function: var(--ease);
 }
 
@@ -130,8 +130,39 @@
    its box was still only a third of the way up the screen. */
 ::view-transition-old(*),
 ::view-transition-new(*) {
-  animation-duration: var(--dur-lift);
+  animation-duration: var(--dur-med);
   animation-timing-function: var(--ease);
+}
+
+/* The long way is for the pieces that actually travel, and for nothing
+   else. A view transition takes the page out of reach for as long as it
+   runs — a real click during one raises no click, and no hover either —
+   and the site-nav is named on every single page, so every trip between
+   two pages that lift nothing was still holding the arrival inert for a
+   second and a half. You arrived at Studies, went to press a course,
+   and the row did not answer: no arrow, no tap, until the clock ran
+   out. The nav and the back link are furniture, in the same place at
+   both ends, with nothing to do over that time but hold the door shut.
+   Named here rather than overriding the furniture, so that it is the
+   quiet trip, not the inert one, that a new name falls into. */
+::view-transition-group(lift-visual),
+::view-transition-group(lift-title),
+::view-transition-group(lift-meta),
+::view-transition-group(lift-blurb),
+::view-transition-group(lift-course),
+::view-transition-group(project-intro),
+::view-transition-new(project-intro),
+::view-transition-old(lift-visual),
+::view-transition-new(lift-visual),
+::view-transition-old(lift-title),
+::view-transition-new(lift-title),
+::view-transition-old(lift-meta),
+::view-transition-new(lift-meta),
+::view-transition-old(lift-blurb),
+::view-transition-new(lift-blurb),
+::view-transition-old(lift-course),
+::view-transition-new(lift-course) {
+  animation-duration: var(--dur-lift);
 }
 
 /* Everything that isn't travelling — the rest of both pages — changes
