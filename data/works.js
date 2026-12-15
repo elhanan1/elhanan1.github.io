@@ -481,7 +481,7 @@ window.SITE_DATA = (function () {
                     {
                       "type": "image",
                       "wide": true,
-                      "caption": "The reference.",
+                      "caption": "",
                       "medium": "assets/img/negative-space-4-medium.webp",
                       "w": 600,
                       "h": 401,
