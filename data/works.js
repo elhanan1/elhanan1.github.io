@@ -488,6 +488,52 @@ window.SITE_DATA = (function () {
                       "full": "assets/img/negative-space-4-full.webp"
                     }
                   ]
+                },
+                {
+                  "id": "chair-transformation",
+                  "title": "Chair transformation",
+                  "year": 2026,
+                  "category": "Studio exercise",
+                  "size": "small",
+                  "blurb": "A folding chair stood in a sheet-metal sleeve until it reads as a flower in a vase.",
+                  "intro": "",
+                  "process": "",
+                  "materials": [
+                    "Folding chair",
+                    "Sheet metal"
+                  ],
+                  "images": {
+                    "medium": "assets/img/chair-transformation-medium.webp",
+                    "full": "assets/img/chair-transformation-full.webp",
+                    "w": 600,
+                    "h": 801
+                  },
+                  "gallery": [
+                    {
+                      "type": "image",
+                      "medium": "assets/img/chair-transformation-3.gif",
+                      "full": "assets/img/chair-transformation-3.gif",
+                      "w": 600,
+                      "h": 801,
+                      "caption": "",
+                      "pos": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "type": "image",
+                      "medium": "assets/img/chair-transformation-2-medium.webp",
+                      "full": "assets/img/chair-transformation-2-full.webp",
+                      "w": 600,
+                      "h": 801,
+                      "caption": "",
+                      "pos": [
+                        1,
+                        2
+                      ]
+                    }
+                  ]
                 }
               ]
             },
