@@ -495,12 +495,11 @@ window.SITE_DATA = (function () {
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "small",
-                  "blurb": "A folding chair stood in a sheet-metal sleeve until it reads as a flower in a vase.",
+                  "blurb": "Green bouquet.",
                   "intro": "",
                   "process": "",
                   "materials": [
-                    "Folding chair",
-                    "Sheet metal"
+                    "Mounting board"
                   ],
                   "images": {
                     "medium": "assets/img/chair-transformation-medium.webp",
