@@ -515,10 +515,7 @@ window.SITE_DATA = (function () {
                       "w": 600,
                       "h": 801,
                       "caption": "",
-                      "pos": [
-                        1,
-                        1
-                      ]
+                      "wide": true
                     },
                     {
                       "type": "image",
@@ -527,10 +524,7 @@ window.SITE_DATA = (function () {
                       "w": 600,
                       "h": 801,
                       "caption": "",
-                      "pos": [
-                        1,
-                        2
-                      ]
+                      "wide": true
                     }
                   ],
                   "sketch": {
