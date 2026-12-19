@@ -510,8 +510,8 @@ window.SITE_DATA = (function () {
                   "gallery": [
                     {
                       "type": "image",
-                      "medium": "assets/img/chair-transformation-3.gif",
-                      "full": "assets/img/chair-transformation-3.gif",
+                      "medium": "assets/img/chair-transformation-2-medium.webp",
+                      "full": "assets/img/chair-transformation-2-full.webp",
                       "w": 600,
                       "h": 801,
                       "caption": "",
@@ -522,8 +522,8 @@ window.SITE_DATA = (function () {
                     },
                     {
                       "type": "image",
-                      "medium": "assets/img/chair-transformation-2-medium.webp",
-                      "full": "assets/img/chair-transformation-2-full.webp",
+                      "medium": "assets/img/chair-transformation-3.gif",
+                      "full": "assets/img/chair-transformation-3.gif",
                       "w": 600,
                       "h": 801,
                       "caption": "",
