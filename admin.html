@@ -708,27 +708,60 @@ function encodeCanvas(canvas, keepAlpha, quality) {
    large size, since a JPEG cannot hold transparency.
 
    The original goes to assets/originals/, so that folder stays the
-   record of what the site was built from. A GIF is passed through
-   exactly as it is, original included: it is animated, and re-encoding
-   it would flatten it.
+   record of what the site was built from. An animated file is passed
+   through exactly as it is, original included: re-encoding it here
+   would keep its first frame and throw the animation away. A GIF is
+   always animation's format; a WebP only sometimes, so the bytes are
+   asked (see isAnimatedWebp).
 
    Returns the piece of content a work's `images` field wants. */
 function processPhoto(file, name) {
   var ext = (file.name.match(/\.[a-z0-9]+$/i) || [".jpg"])[0].toLowerCase();
 
-  if (file.type === "image/gif") {
-    return Promise.all([
-      createImageBitmap(file),
-      fileToBase64(file)
-    ]).then(function (both) {
-      var bitmap = both[0], read = both[1];
-      var path = "assets/img/" + name + ".gif";
-      stage(path, read);
-      stage("assets/originals/" + name + ".gif", read);
-      return { medium: path, full: path, w: bitmap.width, h: bitmap.height };
-    });
-  }
+  return animatedExt(file).then(function (animated) {
+    if (animated) return passThrough(file, name, animated);
+    return resizePhoto(file, name, ext);
+  });
+}
 
+/* ".gif" or ".webp" if the file is animated, otherwise nothing. */
+function animatedExt(file) {
+  if (file.type === "image/gif") return Promise.resolve(".gif");
+  if (file.type !== "image/webp") return Promise.resolve(null);
+  return file.slice(0, 64).arrayBuffer().then(function (head) {
+    return isAnimatedWebp(head) ? ".webp" : null;
+  }, function () { return null; });
+}
+
+/* A WebP is a RIFF file of chunks. An animated one carries a VP8X
+   header whose flags have the animation bit set, and the chunk that
+   follows is "ANIM". A still one has neither, so the first 64 bytes
+   are enough to tell them apart — and they have to be told apart,
+   because createImageBitmap on an animated WebP hands back its first
+   frame with nothing to say that the rest existed. */
+function isAnimatedWebp(head) {
+  var b = new Uint8Array(head);
+  var text = "";
+  for (var i = 0; i < b.length; i++) text += String.fromCharCode(b[i]);
+  if (text.slice(0, 4) !== "RIFF" || text.slice(8, 12) !== "WEBP") return false;
+  return text.indexOf("ANIM") > -1;
+}
+
+/* An animated file, written out byte for byte under its own extension. */
+function passThrough(file, name, ext) {
+  return Promise.all([
+    createImageBitmap(file),
+    fileToBase64(file)
+  ]).then(function (both) {
+    var bitmap = both[0], read = both[1];
+    var path = "assets/img/" + name + ext;
+    stage(path, read);
+    stage("assets/originals/" + name + ext, read);
+    return { medium: path, full: path, w: bitmap.width, h: bitmap.height };
+  });
+}
+
+function resizePhoto(file, name, ext) {
   return createImageBitmap(file, { imageOrientation: "from-image" }).then(function (bitmap) {
     var mediumCanvas = drawTo(bitmap, MEDIUM_WIDTH);
     var fullCanvas = drawTo(bitmap, FULL_WIDTH);

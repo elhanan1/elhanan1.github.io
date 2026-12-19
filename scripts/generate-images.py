@@ -11,7 +11,8 @@ For each originals/<name>.<ext> it writes:
   - assets/img/<name>-medium.webp   600px wide, the feed cards and galleries
   - assets/img/<name>-full.webp     1600px wide, the project page
     or <name>-full.jpg              whichever of the two came out smaller
-A GIF is copied across untouched, animation intact.
+An animated file — a GIF, or a WebP that turns out to hold more than one
+frame — is copied across untouched, animation intact.
 
 The large one is written both ways and the smaller file kept, which is
 what the studio (admin.html) does with the same photograph. On these
@@ -55,6 +56,23 @@ FULL_WEBP_QUALITY = 80
 
 STILL_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 COPIED_EXT = {".gif"}
+
+
+def is_animated(path):
+    """Whether this file holds more than one frame.
+
+    A GIF is animation's format and is taken at its word; a WebP is
+    both formats at once, and the only way to know which one is in
+    front of you is to ask the file. Resizing an animated one would
+    keep its first frame and throw the rest away, so it matters.
+    """
+    if path.suffix.lower() in COPIED_EXT:
+        return True
+    try:
+        with Image.open(path) as img:
+            return getattr(img, "n_frames", 1) > 1
+    except Exception:
+        return False
 
 
 def resize_to_width(img, width):
@@ -121,7 +139,7 @@ def process_still(path):
 
 
 def process_copied(path):
-    """An animated GIF: one file at one size, re-encoding would flatten it."""
+    """An animated file: one size, as it came. Re-encoding would flatten it."""
     name = path.stem
     out = OUT_DIR / f"{name}{path.suffix.lower()}"
     if path.resolve() != out.resolve():
@@ -153,7 +171,7 @@ def main():
 
     blocks = {}
     for path in sources:
-        if path.suffix.lower() in COPIED_EXT:
+        if is_animated(path):
             block, written = process_copied(path)
         else:
             block, written = process_still(path)

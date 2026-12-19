@@ -98,7 +98,16 @@ photo and the hero alike. That is what the two sizes are for.
   of PNG into a file called `-medium.webp`. Now the name follows the
   bytes, and where there is no transparency to keep it tries JPEG as
   well and keeps whichever came out smaller.
-- A GIF is committed exactly as it is, animation intact.
+- An animated file is committed exactly as it is, animation intact: a
+  GIF, or a WebP that holds more than one frame. A GIF is animation's
+  format and is taken at its word; a WebP is both formats at once, so
+  the file itself is asked — the studio reads the first 64 bytes for
+  the `ANIM` chunk a RIFF/WEBP header carries, and the script counts
+  the frames Pillow finds. Resizing one would keep its first frame and
+  throw the rest away. An animated WebP is the better of the two for a
+  photographic sequence: a GIF holds 256 colours, and on a picture with
+  one strong colour in it the greys of a shadow are what gets pushed
+  out.
 - An MP4 or WebM becomes a `type: "video"` gallery item.
 - Names follow the project's id: `<id>`, then `<id>-2`, `<id>-3`, and so
   on. Renaming a project later does not rename its photos; they keep

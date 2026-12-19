@@ -519,10 +519,10 @@ window.SITE_DATA = (function () {
                     },
                     {
                       "type": "image",
-                      "medium": "assets/img/chair-transformation-3.gif",
-                      "full": "assets/img/chair-transformation-3.gif",
-                      "w": 600,
-                      "h": 801,
+                      "medium": "assets/img/chair-transformation-3.webp",
+                      "full": "assets/img/chair-transformation-3.webp",
+                      "w": 1200,
+                      "h": 1602,
                       "caption": "",
                       "wide": true
                     }
