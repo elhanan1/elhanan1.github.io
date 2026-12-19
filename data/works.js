@@ -541,7 +541,39 @@ window.SITE_DATA = (function () {
               "id": "studio-a",
               "title": "Studio A",
               "blurb": "",
-              "works": []
+              "works": [
+                {
+                  "id": "frozen-motion",
+                  "title": "Frozen motion",
+                  "year": 2026,
+                  "category": "Studio exercise",
+                  "size": "small",
+                  "blurb": "A pair of jeans caught mid-step, hung from a cord with the body taken out of them.",
+                  "intro": "",
+                  "process": "",
+                  "materials": [
+                    "Jeans",
+                    "Cord"
+                  ],
+                  "images": {
+                    "medium": "assets/img/frozen-motion-medium.webp",
+                    "full": "assets/img/frozen-motion-full.webp",
+                    "w": 600,
+                    "h": 801
+                  },
+                  "gallery": [
+                    {
+                      "type": "image",
+                      "medium": "assets/img/frozen-motion-2-medium.webp",
+                      "full": "assets/img/frozen-motion-2-full.webp",
+                      "w": 600,
+                      "h": 849,
+                      "caption": "",
+                      "wide": true
+                    }
+                  ]
+                }
+              ]
             },
             {
               "id": "technology",
