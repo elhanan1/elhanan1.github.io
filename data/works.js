@@ -146,9 +146,6 @@ window.SITE_DATA = (function () {
           }
         ]
       },
-      "many-boxes",
-      "column-kilo",
-      "relief-study",
       {
         "id": "key-hook",
         "title": "Key hook",
@@ -222,7 +219,11 @@ window.SITE_DATA = (function () {
           "viewBox": "0 0 400 533",
           "path": "M195.8,124.8 L208.6,207.9 Q210.9,222.7 216.7,208.9 L228.9,179.7 Q234.7,165.9 233.7,180.9 L225.3,307.6 Q224.3,322.5 210,327.3 L169.2,340.8 Q154.9,345.6 161.1,331.9 L205.3,234.7 Q211.5,221.1 209,206.3 L197.5,137 Q195,122.2 193,137.1 L164.5,344.3 Q162.5,359.2 176.2,353.2 L187.6,348.2 Q201.3,342.1 202.5,327.2 L205.7,285.4 Q206.8,270.4 213.9,257.2 L216.2,253 Q222.6,241 220.3,254.4 L219,261.6 Q217.9,267.9 211.8,269.5 L205.7,271.1"
         }
-      }
+      },
+      "many-boxes",
+      "column-kilo",
+      "chair-transformation",
+      "relief-study"
     ],
     "studies": {
       "intro": "Course work from my industrial design degree, year by year.",
