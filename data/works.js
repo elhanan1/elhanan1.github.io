@@ -198,7 +198,7 @@ window.SITE_DATA = (function () {
             "medium": "assets/img/key-hook-5-medium.webp",
             "full": "assets/img/key-hook-5-full.webp",
             "w": 600,
-            "h": 800,
+            "h": 801,
             "caption": "Cardboard mock-up",
             "pos": [
               2,
