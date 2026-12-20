@@ -1480,6 +1480,21 @@
     }
   }
 
+  /* The photograph's proportion — its width over its height — written
+     on the box that holds it, as a plain number the stylesheet can do
+     arithmetic with. It is what lets a photo be capped by the height
+     of the window rather than by width alone: see --photo-vcap. A
+     cropped item is the shape of its crop, not of its file, since the
+     crop is what is on the page. Nothing is written when the shape is
+     unknown, and the stylesheet's own default then caps nothing. */
+  function shapeBox(box, item) {
+    if (!box || !item) return;
+    var ratio = item.crop && item.crop.ratio > 0
+      ? item.crop.ratio
+      : (item.w && item.h ? item.w / item.h : 0);
+    if (ratio > 0) box.style.setProperty("--ar", ratio.toFixed(4));
+  }
+
   /* A crop is a shape and a place to look, never a second file:
      `crop: { ratio, x, y }` on a gallery item, where ratio is width
      over height and x/y say which part of the photo survives when the
@@ -1810,6 +1825,7 @@
       heroImg.loading = "eager";
       heroImg.fetchPriority = "high";
       reserveShape(heroImg, work.images);
+      shapeBox(heroVisual, work.images);
       paintThenSharpen(heroImg, work.images);
     }
 
@@ -1966,6 +1982,7 @@
           applyCrop(img, item.crop);
           fig.appendChild(img);
         }
+        shapeBox(fig, item);
         if (item.caption) {
           var cap = document.createElement("figcaption");
           cap.textContent = item.caption;

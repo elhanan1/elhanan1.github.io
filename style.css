@@ -46,6 +46,18 @@
      held narrower than the photos below it read as a mistake, which is
      what it was. */
   --photo-max: 52em;
+  /* How tall a photograph gets to be: the window's own height, less
+     room enough to see that the page carries on under it. A photograph
+     was laid out on width alone, so a portrait phone photo on a laptop
+     came out half as tall again as the window it was being read in —
+     you scrolled, and still never saw the whole of it. The cap is a
+     height, but what it sets is a width: a box holding a photograph of
+     proportion --ar (its width over its height, written on the box by
+     shared.js) is this tall exactly when it is --photo-vcap * --ar
+     wide. svh is the small viewport height — the window as it is with
+     a phone's address bar showing, so the photo does not need the bar
+     to go away to fit. vh first for anything that has not met svh. */
+  --photo-vcap: 78vh;
   /* How far up the photograph behind a sketch comes. Short of 1 on
      purpose: the photo is a hint of the work and the drawn line stays
      the thing you read. Under a pointer it rests at nothing until the
@@ -1343,7 +1355,17 @@ html[data-settling] .work-visual .work-cue {
      phone photos, and a photo scaled up past its own pixel width is
      what makes one look soft. */
   margin: 1rem auto 5rem;
-  max-width: min(var(--photo-max), 100% - var(--page-pad) * 2);
+  /* Three caps, and the photo takes the smallest: the measure it
+     shares with the gallery, the width of the page, and the width at
+     which it is --photo-vcap tall. --ar is the photo's own proportion;
+     where it is missing the third cap is 99 times the height, which no
+     window ever reaches, so nothing is capped by a shape we don't
+     know. */
+  max-width: min(
+    var(--photo-max),
+    100% - var(--page-pad) * 2,
+    var(--photo-vcap) * var(--ar, 99)
+  );
   width: 100%;
   /* No panel behind it. The box is held open at the photo's shape
      before the photo is there, and a tinted box in that space is what
@@ -1366,7 +1388,7 @@ html[data-settling] .work-visual .work-cue {
    the later one is the one that counts. */
 @media (max-width: 720px) {
   .project-hero-visual {
-    max-width: 100%;
+    max-width: min(100%, var(--photo-vcap) * var(--ar, 99));
     border-radius: 0;
   }
 }
@@ -1440,6 +1462,18 @@ html[data-settling] .work-visual .work-cue {
   margin-top: .6rem;
   font-size: .78rem;
   color: var(--fg-faint);
+}
+
+/* Every photo in the gallery meets the window the same way the hero
+   does, so every one takes the same cap — the wide ones, which run the
+   whole measure, and the two-column ones, which are tall enough to
+   reach it on a short window. Centred, because a figure held back from
+   the window's height is narrower than the column it sits in; two in a
+   row that share a shape still come out level, since the cap gives
+   them the same width. */
+.project-gallery .gallery-item {
+  max-width: min(100%, var(--photo-vcap) * var(--ar, 99));
+  margin-inline: auto;
 }
 
 .project-gallery .gallery-item.wide {
@@ -1594,6 +1628,14 @@ html[data-settling] .work-visual .work-cue {
   .work-arrow:hover { opacity: .9; }
   .work-arrow.prev:hover { transform: translateY(-50%) translateX(-4px); }
   .work-arrow.next:hover { transform: translateY(-50%) translateX(4px); }
+}
+
+/* The window as the phone leaves it when its address bar is showing.
+   Held back from the root block so that a browser without svh keeps
+   the vh above and the cap still works, just measured against the
+   window at its tallest. */
+@supports (height: 1svh) {
+  :root { --photo-vcap: 78svh; }
 }
 
 /* Cut-outs (images: { cutout: true } in data/works.js) sit on the plate
