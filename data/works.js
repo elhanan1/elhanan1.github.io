@@ -192,6 +192,30 @@ window.SITE_DATA = (function () {
               1,
               2
             ]
+          },
+          {
+            "type": "image",
+            "medium": "assets/img/key-hook-5-medium.webp",
+            "full": "assets/img/key-hook-5-full.webp",
+            "w": 600,
+            "h": 800,
+            "caption": "Cardboard mock-up",
+            "pos": [
+              2,
+              1
+            ]
+          },
+          {
+            "type": "image",
+            "medium": "assets/img/key-hook-4-medium.webp",
+            "full": "assets/img/key-hook-4-full.webp",
+            "w": 600,
+            "h": 450,
+            "caption": "The laser-cut blank, before folding",
+            "pos": [
+              2,
+              2
+            ]
           }
         ]
       }
