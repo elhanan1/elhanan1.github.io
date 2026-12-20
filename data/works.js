@@ -156,7 +156,7 @@ window.SITE_DATA = (function () {
         "category": "Wall fitting",
         "size": "small",
         "blurb": "",
-        "intro": "",
+        "intro": "An Illustrator exercise: something that holds something.",
         "process": "",
         "materials": [
           "0.5mm aluminium",
