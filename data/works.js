@@ -598,7 +598,10 @@ window.SITE_DATA = (function () {
                       "w": 1200,
                       "h": 1602,
                       "caption": "",
-                      "wide": true
+                      "pos": [
+                        2,
+                        1
+                      ]
                     }
                   ],
                   "sketch": {
