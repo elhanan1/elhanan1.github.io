@@ -148,7 +148,53 @@ window.SITE_DATA = (function () {
       },
       "many-boxes",
       "column-kilo",
-      "relief-study"
+      "relief-study",
+      {
+        "id": "key-hook",
+        "title": "Key hook",
+        "year": 2026,
+        "category": "Wall fitting",
+        "size": "small",
+        "blurb": "",
+        "intro": "",
+        "process": "",
+        "materials": [
+          "0.5mm aluminium",
+          "Laser cut"
+        ],
+        "images": {
+          "medium": "assets/img/key-hook-medium.webp",
+          "full": "assets/img/key-hook-full.webp",
+          "w": 600,
+          "h": 800
+        },
+        "gallery": [
+          {
+            "type": "image",
+            "medium": "assets/img/key-hook-3-medium.webp",
+            "full": "assets/img/key-hook-3-full.webp",
+            "w": 600,
+            "h": 800,
+            "caption": "",
+            "pos": [
+              1,
+              1
+            ]
+          },
+          {
+            "type": "image",
+            "medium": "assets/img/key-hook-2-medium.webp",
+            "full": "assets/img/key-hook-2-full.webp",
+            "w": 600,
+            "h": 800,
+            "caption": "",
+            "pos": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
     ],
     "studies": {
       "intro": "Course work from my industrial design degree, year by year.",
