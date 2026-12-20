@@ -566,7 +566,7 @@ window.SITE_DATA = (function () {
                 },
                 {
                   "id": "chair-transformation",
-                  "title": "Chair transformation",
+                  "title": "Chair Displacement",
                   "year": 2026,
                   "category": "Studio exercise",
                   "size": "small",
@@ -599,10 +599,7 @@ window.SITE_DATA = (function () {
                       "w": 1200,
                       "h": 1602,
                       "caption": "",
-                      "pos": [
-                        2,
-                        1
-                      ]
+                      "wide": true
                     }
                   ],
                   "sketch": {
