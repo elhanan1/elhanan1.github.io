@@ -281,7 +281,11 @@ body[data-page="lab"] {
   /* Written per card from the photo's own width and height, so nothing
      is letterboxed and nothing shifts as an image arrives. */
   aspect-ratio: var(--ar, 3 / 4);
-  background: var(--surface);
+  /* No ground of its own. Where a square hasn't arrived yet, or a mask
+     hasn't reached, what shows through is the page — the same paper the
+     feed is printed on. A tint here would make every half-built card a
+     grey panel, which is a shape the finished card doesn't have. */
+  background: none;
 }
 
 .lab-visual > img,
