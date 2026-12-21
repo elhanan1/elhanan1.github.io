@@ -488,20 +488,22 @@ ul { margin: 0; padding: 0; list-style: none; }
   position: relative;
   display: flex;
   align-items: center;
-  width: 26px;
+  /* The mark is wider than it is tall (283 x 178), so it is given more
+     width than the one before it to carry the same weight in the row. */
+  width: 34px;
   color: var(--fg);
   opacity: 1;
   transition: opacity var(--dur-fast) var(--ease);
 }
 
-/* The mark itself is 26x20 — far too small to hit with a thumb. This
-   pads the touch target out to roughly 58x48 without changing anything
+/* The mark itself is 34x21 — far too small to hit with a thumb. This
+   pads the touch target out to roughly 58x49 without changing anything
    that's drawn. Absolutely positioned, so it stays out of the flex
    layout rather than becoming a second item in it. */
 .site-nav .menu-logo::before {
   content: "";
   position: absolute;
-  inset: -14px -16px;
+  inset: -14px -12px;
 }
 
 .site-nav .menu-logo svg {

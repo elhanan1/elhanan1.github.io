@@ -75,23 +75,22 @@
     { href: "about.html", nav: "about", label: "About" }
   ];
 
-  /* The mark is two of the same letter, the second one carrying a wide
-     stroke of the page's own colour behind it so that it cuts a gap out
-     of the first where the two cross. One shape, drawn three times —
-     <use> rather than three copies of the three paths, which is what it
-     was in all five pages. Stroke and width are set on each <use> and
-     inherited into the clone, so the shape itself holds no colour. */
+  /* The mark: two discs with a chevron cut out of each, and a line down
+     the middle where they meet. It is drawn in the page's own two
+     colours rather than in black and white — the discs take the ink
+     and the cuts take the paper — so it turns over with the theme
+     instead of staying a black blob on a dark page. */
   function logoSvg() {
-    var paths = '<path d="M22 18 L78 82"/>'
-      + '<path d="M78 18 L78 36 Q78 50 60 56"/>'
-      + '<path d="M22 82 L22 64 Q22 50 40 44"/>';
-    return '<svg viewBox="10 6 114 86" aria-hidden="true" focusable="false">'
-      + '<defs><g id="logo-mark" fill="none">' + paths + '</g></defs>'
-      + '<use href="#logo-mark" stroke="var(--fg)" stroke-width="12"/>'
-      + '<use href="#logo-mark" stroke="var(--bg)" stroke-width="22"'
-      + ' transform="translate(36,0)"/>'
-      + '<use href="#logo-mark" stroke="var(--fg)" stroke-width="12"'
-      + ' transform="translate(36,0)"/>'
+    return '<svg viewBox="0 0 283.344 178.063" aria-hidden="true"'
+      + ' focusable="false">'
+      + '<circle cx="89.031" cy="89.031" r="89.031" fill="var(--fg)"/>'
+      + '<circle cx="194.313" cy="89.031" r="89.031" fill="var(--fg)"/>'
+      + '<g fill="none" stroke="var(--bg)" stroke-width="18"'
+      + ' stroke-miterlimit="10">'
+      + '<polyline points="28.236,23.988 89.031,89.031 23.988,149.826"/>'
+      + '<polyline points="255.108,23.988 194.313,89.031 259.356,149.826"/>'
+      + '<line x1="141.672" y1="0" x2="141.672" y2="178.063"/>'
+      + '</g>'
       + '</svg>';
   }
 
