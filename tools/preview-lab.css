@@ -483,3 +483,135 @@ body[data-page="lab"] {
 @media (prefers-reduced-motion: reduce) {
   .lab-visual { --p: 1 !important; }
 }
+
+/* ---------------------------------------------------------------------
+   Swap in place
+
+   One card, pinned in the middle of the window, with the works trading
+   places inside it. The scroll is no longer carrying anything past you;
+   it is turning pages.
+
+   The stage is tall — a stretch of scroll per work — and the card
+   inside it is sticky, so it stays while that height goes by. `--t` is
+   how far through one crossing the scroll has got, written once a
+   frame, and every square reads it against its own --d.
+   ------------------------------------------------------------------ */
+
+.lab-stage {
+  position: relative;
+  /* A screen for the first work to rest on, then a stretch per crossing.
+     The sticky card is one screen tall, so this leaves exactly
+     steps × hold of travel. */
+  height: calc(100vh + var(--steps) * var(--hold));
+  height: calc(100svh + var(--steps) * var(--hold));
+}
+
+.lab-stage-inner {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lab-stage-card {
+  /* Capped by the height of the window as well as its width, so the
+     meta line below the photograph stays on screen — on a phone a tall
+     frame would otherwise take the lot. The cap is written as a width
+     worked out from the proportion (--arn, the frame's width over its
+     height): capping the height of a box that has an aspect ratio
+     distorts it instead of shrinking it. */
+  max-width: calc(var(--arn, .75) * 72svh);
+  max-width: calc(var(--arn, .75) * 72vh);
+}
+
+.lab-swap > .lab-tiles {
+  position: absolute;
+  inset: 0;
+}
+
+/* A square is a window onto an image the size of the whole frame: the
+   image is laid out cols × rows squares wide and shifted up and across
+   until its own part is the part showing. `cover` then crops a
+   photograph whose proportions aren't the frame's exactly as the rest
+   of the site would. */
+.lab-swap .lab-tiles > i {
+  position: relative;
+  overflow: hidden;
+  margin: -.5px;
+}
+
+.lab-swap .lab-tiles > i > img {
+  position: absolute;
+  width: calc(var(--cols) * 100%);
+  height: calc(var(--rows) * 100%);
+  max-width: none;
+  object-fit: cover;
+  inset-inline-start: calc(var(--col) * -100%);
+  top: calc(var(--row) * -100%);
+}
+
+/* The work standing there: whole, until the next one takes its squares.
+   With the gap on, a square leaves a moment before its replacement
+   lands, so the page shows through in between. */
+.lab-swap .lab-under > i { opacity: 1; }
+
+.lab-swap[data-gap="true"] .lab-under > i {
+  opacity: calc(1 - clamp(0, calc((var(--t) - var(--d) * var(--spread) + var(--lead)) / var(--soft)), 1));
+}
+
+/* The work coming: each square waits for its own moment in the crossing.
+   With the softness at nothing, --soft is a hair above zero and the
+   square simply changes. */
+.lab-swap .lab-over > i {
+  opacity: clamp(0, calc((var(--t) - var(--d) * var(--spread)) / var(--soft)), 1);
+}
+
+/* The two meta lines sit in the same place and cross over with the
+   photograph — a touch behind it, so the title has not changed before
+   the picture has. */
+.lab-swap-meta {
+  position: relative;
+  display: block;
+  min-height: 1.5em;
+}
+
+.lab-swap-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lab-swap-line.is-over {
+  position: absolute;
+  inset: 0;
+}
+
+/* The one goes before the other comes. Crossing them over the same
+   stretch leaves both titles legible on top of each other in the
+   middle, which reads as a mistake rather than a change. */
+.lab-swap[data-text="true"] ~ .lab-swap-meta .is-under {
+  opacity: clamp(0, calc((.45 - var(--t)) / .2), 1);
+}
+
+.lab-swap[data-text="true"] ~ .lab-swap-meta .is-over {
+  opacity: clamp(0, calc((var(--t) - .55) / .2), 1);
+}
+
+.lab-swap[data-text="false"] ~ .lab-swap-meta .is-over { opacity: 0; }
+
+.lab-stage-count {
+  margin-top: .5rem;
+  font-size: .72rem;
+  letter-spacing: .12em;
+  color: var(--fg-faint);
+  direction: ltr;
+  text-align: start;
+}
+
+/* Reduced motion: no crossing to watch, so each work simply stands. */
+@media (prefers-reduced-motion: reduce) {
+  .lab-swap { --t: 0 !important; }
+}

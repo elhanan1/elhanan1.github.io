@@ -84,7 +84,8 @@
       group: "השולחן", always: true, fields: [
         { id: "mode", type: "select", label: "מה מוצג", value: "compare", options: [
           ["compare", "עבודה אחת · כל התצוגות"],
-          ["feed", "כל העבודות · תצוגה אחת"]
+          ["feed", "כל העבודות · תצוגה אחת"],
+          ["swap", "החלפה במקום · עבודה נבנית על הקודמת"]
         ] },
         { id: "work", type: "select", label: "עבודה", value: WORKS[0].id,
           options: WORKS.map(function (w) { return [w.id, w.title]; }) },
@@ -117,6 +118,24 @@
         { id: "span", type: "range", label: "נמרח על פני הגלילה", value: 35, min: 5, max: 100, step: 5, unit: "%" },
         { id: "gap", type: "range", label: "קו שיער ביניהם", value: 0, min: 0, max: 6, step: 1, unit: "px" },
         { id: "grow", type: "toggle", label: "לגדול לתוך המקום", value: true }
+      ]
+    },
+    {
+      group: "החלפה במקום", owner: ["swap"], fields: [
+        { id: "swapcols", type: "range", label: "ריבועים לרוחב", value: 10, min: 2, max: 24, step: 1 },
+        { id: "swaporder", type: "select", label: "סדר", value: "scatter", options: [
+          ["scatter", "מפוזר"], ["centre", "מהמרכז החוצה"],
+          ["rows", "שורה אחר שורה"], ["cols", "עמודה אחר עמודה"],
+          ["diagonal", "באלכסון"], ["edges", "מהקצוות פנימה"]
+        ] },
+        { id: "swapspan", type: "range", label: "נמרח על פני ההחלפה", value: 65, min: 5, max: 100, step: 5, unit: "%" },
+        { id: "swapfade", type: "range", label: "רכות של ריבוע בודד", value: 0, min: 0, max: 100, step: 5, unit: "%" },
+        { id: "swapgap", type: "toggle", label: "הישן נעלם לרקע לפני שהחדש מגיע", value: false },
+        { id: "swaphold", type: "range", label: "כמה גלילה לכל עבודה", value: 110, min: 40, max: 300, step: 10, unit: "%" },
+        { id: "swapshape", type: "select", label: "פרופורציית המסגרת", value: "3 / 4", options: [
+          ["3 / 4", "לאורך"], ["1 / 1", "ריבוע"], ["4 / 3", "לרוחב"], ["16 / 9", "רחב"]
+        ] },
+        { id: "swaptext", type: "toggle", label: "הטקסט מתחלף יחד", value: true }
       ]
     },
     {
@@ -644,6 +663,13 @@
   function build() {
     feed.textContent = "";
     cards = [];
+    stage = null;
+    if (V.mode === "swap") {
+      buildStage();
+      dressStage();
+      frame();
+      return;
+    }
     if (V.mode === "compare") {
       var work = workById(V.work);
       TREATMENTS.forEach(function (t) { buildCard(work, t[0]); });
@@ -653,6 +679,213 @@
     cards.forEach(dress);
     measure();
     frame();
+  }
+
+
+  /* -------------------------------------------------------------------
+     Swap in place.
+
+     Not a feed at all: one card, pinned in the middle of the window,
+     and the scroll walks through the works inside it. Each work is cut
+     into the same grid of squares, and the next one is built square by
+     square over the one standing there — so a work is replaced where it
+     stands rather than scrolled past.
+
+     Two grids, one over the other. The lower holds the work you are on,
+     the upper the work coming, with each of its squares waiting for its
+     own moment in the crossing. When the crossing is done the two trade
+     places, which is a change of src on each square rather than a
+     rebuild.
+
+     A square is an <img> the size of the whole frame, shifted so that
+     its own part shows. That way `object-fit: cover` does the cropping,
+     and a photograph whose proportions differ from the frame's is
+     cropped exactly as it would be anywhere else on the site.
+     ----------------------------------------------------------------- */
+  var stage = null;
+
+  function buildStage() {
+    var el = document.createElement("section");
+    el.className = "lab-stage";
+
+    var inner = document.createElement("div");
+    inner.className = "lab-stage-inner";
+
+    var card = document.createElement("div");
+    card.className = "lab-stage-card";
+
+    var visual = document.createElement("div");
+    visual.className = "lab-visual lab-swap";
+
+    var under = document.createElement("div");
+    under.className = "lab-tiles lab-under";
+    var over = document.createElement("div");
+    over.className = "lab-tiles lab-over";
+    visual.appendChild(under);
+    visual.appendChild(over);
+
+    // Two meta lines in the same place, crossing over with the photo.
+    var meta = document.createElement("div");
+    meta.className = "lab-meta lab-swap-meta";
+    function line(cls) {
+      var row = document.createElement("div");
+      row.className = "lab-swap-line " + cls;
+      var title = document.createElement("span");
+      title.className = "lab-title";
+      var tags = document.createElement("span");
+      row.appendChild(title);
+      row.appendChild(tags);
+      meta.appendChild(row);
+      return { row: row, title: title, tags: tags };
+    }
+    var lineA = line("is-under");
+    var lineB = line("is-over");
+
+    var count = document.createElement("div");
+    count.className = "lab-stage-count";
+
+    card.appendChild(visual);
+    card.appendChild(meta);
+    card.appendChild(count);
+    inner.appendChild(card);
+    el.appendChild(inner);
+    feed.appendChild(el);
+
+    stage = {
+      el: el, inner: inner, card: card, visual: visual,
+      under: under, over: over, lineA: lineA, lineB: lineB,
+      count: count, index: -1, t: -1, sig: ""
+    };
+  }
+
+  /* One grid of squares, each an <img> shifted to show its own part. */
+  function fillStageLayer(layer, cols, rows, order) {
+    layer.textContent = "";
+    var frag = document.createDocumentFragment();
+    for (var row = 0; row < rows; row++) {
+      for (var col = 0; col < cols; col++) {
+        var cell = document.createElement("i");
+        cell.style.setProperty("--col", col);
+        cell.style.setProperty("--row", row);
+        cell.style.setProperty("--d", delayFor(order, col, row, cols, rows).toFixed(3));
+        var img = document.createElement("img");
+        img.alt = "";
+        img.decoding = "async";
+        cell.appendChild(img);
+        frag.appendChild(cell);
+      }
+    }
+    layer.appendChild(frag);
+  }
+
+  function dressStage() {
+    var cols = V.swapcols;
+    var shape = V.swapshape.split("/");
+    var ar = (+shape[0]) / (+shape[1]);
+    // Square-ish cells: as many rows as fit the frame at the same size.
+    var rows = Math.max(1, Math.round(cols / ar));
+    var sig = [cols, rows, V.swaporder].join(":");
+
+    stage.visual.style.setProperty("--ar", V.swapshape);
+    stage.cols = cols;
+    stage.rows = rows;
+
+    [stage.under, stage.over].forEach(function (layer) {
+      layer.style.setProperty("--cols", cols);
+      layer.style.setProperty("--rows", rows);
+    });
+
+    var span = V.swapspan / 100;
+    // A square's own crossing. At nothing it simply changes, which is
+    // the whole point of the mode; a little softness blurs the moment.
+    var soft = Math.max(0.004, (V.swapfade / 100) * span);
+    /* How far into the crossing the last square waits. The spread is
+       read as a share of the whole crossing — at 100% the last square
+       lands as the crossing ends — so the wait has to leave that square
+       its own moment to change in. Spreading over (1 - span) instead,
+       the way the scrolled treatments do, finished the whole swap in
+       the first third of the scroll and left the rest of it still. */
+    var spread = Math.max(0, span - soft);
+    stage.visual.style.setProperty("--spread", spread);
+    stage.visual.style.setProperty("--soft", soft);
+    stage.visual.style.setProperty("--lead", 0.1);
+    stage.visual.dataset.gap = V.swapgap ? "true" : "false";
+    stage.card.style.width = V.width + "%";
+    // The frame is also capped by the height of the window, so a tall
+    // photograph doesn't push its own title off the bottom. The cap is
+    // a width, worked out from the proportion, because capping the
+    // height of a box that has an aspect ratio just distorts it.
+    stage.card.style.setProperty("--arn", ar.toFixed(4));
+    stage.el.style.setProperty("--hold", V.swaphold + "vh");
+    stage.el.style.setProperty("--steps", Math.max(1, WORKS.length - 1));
+    stage.visual.dataset.text = V.swaptext ? "true" : "false";
+
+    if (stage.sig !== sig) {
+      stage.sig = sig;
+      fillStageLayer(stage.under, cols, rows, V.swaporder);
+      fillStageLayer(stage.over, cols, rows, V.swaporder);
+      stage.index = -1;
+    }
+    showPair(0, true);
+  }
+
+  /* Which two works the frame is holding. Called when the scroll crosses
+     into another pair, not every frame. */
+  function showPair(i, force) {
+    if (!force && stage.index === i) return;
+    stage.index = i;
+    var cur = WORKS[i];
+    var next = WORKS[i + 1] || null;
+
+    function paint(layer, work) {
+      var src = work ? srcOf(work) : "";
+      var cells = layer.children;
+      for (var k = 0; k < cells.length; k++) {
+        var img = cells[k].firstChild;
+        if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      }
+      layer.style.visibility = work ? "" : "hidden";
+    }
+    paint(stage.under, cur);
+    paint(stage.over, next);
+
+    function say(line, work) {
+      line.title.textContent = work ? work.title : "";
+      line.tags.textContent = work
+        ? (work.year || "") + (work.category ? " · " + work.category : "") : "";
+    }
+    say(stage.lineA, cur);
+    say(stage.lineB, next);
+    stage.count.textContent = (i + 1) + " / " + WORKS.length;
+  }
+
+  /* The scroll, turned into a place in the run of works: which pair the
+     frame is holding, and how far through their crossing it is. */
+  function frameStage() {
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var r = stage.el.getBoundingClientRect();
+    var steps = Math.max(1, WORKS.length - 1);
+    var travel = r.height - vh;
+    if (travel <= 0) return;
+
+    var u = -r.top / travel;
+    u = u < 0 ? 0 : u > 1 ? 1 : u;
+
+    var x = u * steps;
+    var i = Math.min(steps - 1, Math.floor(x));
+    var t = x - i;
+    // The last work has nothing coming after it, so it simply rests.
+    if (u >= 1) { i = steps; t = 0; }
+
+    showPair(i);
+    var q = Math.round(t * 1000) / 1000;
+    if (q !== stage.t) {
+      stage.t = q;
+      // On the card, not the frame: the meta line below is the frame's
+      // sibling, and a property set on the frame inherits downwards
+      // only — the two lines would never see the crossing.
+      stage.card.style.setProperty("--t", q);
+    }
   }
 
   /* -------------------------------------------------------------------
@@ -668,6 +901,7 @@
 
   function frame() {
     queued = false;
+    if (stage) { frameStage(); return; }
     if (reduceMotion) return;
     var vh = window.innerHeight || document.documentElement.clientHeight;
     var reach = (V.reach / 100) * vh;
@@ -716,13 +950,15 @@
     feed.querySelectorAll(".lab-entry").forEach(function (el) {
       el.style.width = V.width + "%";
     });
+    if (stage) stage.card.style.width = V.width + "%";
   }
 
   /* What the readout prints: the rules that would travel to style.css if
      this is the one. Only the treatment actually on screen, so it is
      something you could paste rather than a dump of the bench. */
   function describe() {
-    var t = V.mode === "compare" ? null : V.treatment;
+    var t = V.mode === "swap" ? "swap"
+      : V.mode === "compare" ? null : V.treatment;
     var lines = [];
     function say(name, pairs) {
       lines.push("/* " + name + " */");
@@ -750,14 +986,28 @@
         return [["count", V.slits], ["running", V.slitdir],
           ["order", V.slitorder], ["--span", (V.slitspan / 100).toFixed(2)]];
       },
+      swap: function () {
+        return [["--cols", V.swapcols], ["rows", "from " + V.swapshape],
+          ["--span", (V.swapspan / 100).toFixed(2)],
+          ["--soft", Math.max(0.004, (V.swapfade / 100) * (V.swapspan / 100)).toFixed(3)],
+          ["order", V.swaporder], ["hold", V.swaphold + "vh a work"],
+          ["gap-to-background", V.swapgap], ["text-swaps", V.swaptext]];
+      },
       window: function () {
         return [["mask-image", maskFor("window")],
           ["mask-size", (V.winshape === "band" ? "100% " : V.win + "% ") + V.win + "%"],
           ["travel", V.wintravel]];
       }
     };
-    lines.push("גלילה: " + V.cycle + ", " + V.curve + ", על פני " + V.reach + "% מהמסך");
-    lines.push("כרטיס: ברוחב " + V.width + "%, קו " + (V.sketch ? "דלוק" : "כבוי"));
+    if (V.mode === "swap") {
+      // The scrolled treatments' clock doesn't run in this mode: the
+      // scroll is walking through the works, not carrying one past.
+      lines.push("החלפה במקום: " + WORKS.length + " עבודות, " + V.swaphold + "% מסך לכל אחת");
+      lines.push("מסגרת: ברוחב " + V.width + "%, פרופורציה " + V.swapshape);
+    } else {
+      lines.push("גלילה: " + V.cycle + ", " + V.curve + ", על פני " + V.reach + "% מהמסך");
+      lines.push("כרטיס: ברוחב " + V.width + "%, קו " + (V.sketch ? "דלוק" : "כבוי"));
+    }
     lines.push("");
     if (t) say(t, all[t]());
     else Object.keys(all).forEach(function (k) { say(k, all[k]()); });
@@ -766,7 +1016,8 @@
 
   /* Which groups of knobs are in play, so the rest can go quiet. */
   function markGroups() {
-    var live = V.mode === "compare" ? null : V.treatment;
+    var live = V.mode === "swap" ? "swap"
+      : V.mode === "compare" ? null : V.treatment;
     Object.keys(groupEls).forEach(function (t) {
       groupEls[t].dataset.idle = live && live !== t ? "true" : "false";
     });
@@ -780,6 +1031,9 @@
     if (next !== shape) {
       shape = next;
       build();
+    } else if (stage) {
+      dressStage();
+      frame();
     } else {
       cards.forEach(dress);
       measure();
