@@ -782,6 +782,28 @@
       card.href = workHref(work);
       card.setAttribute("aria-label", work.title + ", " + work.year);
     }
+
+    /* Mid-crossing the frame holds two works at once, and a square of
+       the one arriving sits over the one leaving. A press lands on
+       whichever of them is actually under it: the square if it is
+       there to be seen, the photograph behind it otherwise. Read where
+       the press lands rather than from --t, because that is what the
+       eye went for.
+
+       A square with nothing shown in it still takes the press — it is
+       an element either way — so what counts is whether it is visible,
+       not whether it was hit. */
+    function pressedOn(e) {
+      var cell = e.target && e.target.closest && e.target.closest(".swap-tiles > i");
+      if (!cell) return null;
+      return +getComputedStyle(cell).opacity > 0.5 ? works[index + 1] || null : null;
+    }
+
+    card.addEventListener("pointerdown", function (e) {
+      var wanted = pressedOn(e) || works[index];
+      if (wanted) leadTo(wanted);
+    });
+
     tapToOpen(card, function () {
       document.documentElement.dataset.settling = "";
     });

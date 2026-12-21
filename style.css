@@ -1025,7 +1025,16 @@ body:has(.swap-stage)::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
 
 .swap-title { color: var(--fg); }
-.swap-tags { color: var(--fg-soft); }
+
+/* The line is a row with a title at one end and the year and category
+   at the other. When the second of them wraps — which it does on a
+   narrow screen — its lines stay against the end of the row, where the
+   eye is already reading them, rather than starting a new line back at
+   the beginning of their own box. */
+.swap-tags {
+  color: var(--fg-soft);
+  text-align: end;
+}
 
 .swap-line.is-under { opacity: clamp(0, calc((.52 - var(--t)) / .04), 1); }
 .swap-line.is-over { opacity: clamp(0, calc((var(--t) - .48) / .04), 1); }
