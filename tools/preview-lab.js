@@ -20,8 +20,8 @@
   var DATA = window.SITE_DATA;
   if (!DATA) {
     document.getElementById("feed").textContent =
-      "data/works.js did not load. Open this over a server " +
-      "(python3 -m http.server) rather than off the disk.";
+      "data/works.js לא נטען. פתח את העמוד דרך שרת " +
+      "(python3 -m http.server) ולא ישירות מהדיסק.";
     return;
   }
 
@@ -66,13 +66,13 @@
      mode, so the thing you are looking at says what it is.
      ----------------------------------------------------------------- */
   var TREATMENTS = [
-    ["tiles",   "Tiles",   "squares cut from the photo, arriving out of order"],
-    ["dim",     "Dim",     "the whole photo, at a strength you set"],
-    ["mask",    "Mask",    "a curtain drawn by the scroll"],
-    ["clean",   "Clean",   "photograph and type, nothing else"],
-    ["sharpen", "Sharpen", "soft and grey on the way in, itself in the middle"],
-    ["slits",   "Slits",   "blinds opening a strip at a time"],
-    ["window",  "Window",  "one aperture travelling across the photo"]
+    ["tiles",   "ריבועים", "ריבועים חתוכים מהתמונה, מגיעים בלי סדר"],
+    ["dim",     "חשיפה",   "התמונה כולה, בעוצמה שאתה קובע"],
+    ["mask",    "מסכה",    "וילון שנמשך בגלילה"],
+    ["clean",   "נקי",     "תמונה וטיפוגרפיה, כלום מעבר"],
+    ["sharpen", "חידוד",   "רכה ואפורה בכניסה, עצמה באמצע"],
+    ["slits",   "תריס",    "רצועות שנפתחות אחת-אחת"],
+    ["window",  "צוהר",    "פתח אחד שנוסע על פני התמונה"]
   ];
 
   /* -------------------------------------------------------------------
@@ -81,93 +81,93 @@
      ----------------------------------------------------------------- */
   var SPEC = [
     {
-      group: "Bench", always: true, fields: [
-        { id: "mode", type: "select", label: "Showing", value: "compare", options: [
-          ["compare", "One work · every treatment"],
-          ["feed", "Every work · one treatment"]
+      group: "השולחן", always: true, fields: [
+        { id: "mode", type: "select", label: "מה מוצג", value: "compare", options: [
+          ["compare", "עבודה אחת · כל התצוגות"],
+          ["feed", "כל העבודות · תצוגה אחת"]
         ] },
-        { id: "work", type: "select", label: "Work", value: WORKS[0].id,
+        { id: "work", type: "select", label: "עבודה", value: WORKS[0].id,
           options: WORKS.map(function (w) { return [w.id, w.title]; }) },
-        { id: "treatment", type: "select", label: "Treatment", value: "tiles",
+        { id: "treatment", type: "select", label: "תצוגה", value: "tiles",
           options: TREATMENTS.map(function (t) { return [t[0], t[1]]; }) },
-        { id: "width", type: "range", label: "Card width", value: 72, min: 30, max: 100, step: 1, unit: "%" },
-        { id: "sketch", type: "toggle", label: "Draw the line over it", value: false }
+        { id: "width", type: "range", label: "רוחב הכרטיס", value: 72, min: 30, max: 100, step: 1, unit: "%" },
+        { id: "sketch", type: "toggle", label: "לצייר את הקו מעל", value: false }
       ]
     },
     {
-      group: "Scroll", always: true, fields: [
-        { id: "cycle", type: "select", label: "Through the window", value: "bounce", options: [
-          ["bounce", "Arrives, then leaves again"],
-          ["hold", "Arrives and stays"]
+      group: "גלילה", always: true, fields: [
+        { id: "cycle", type: "select", label: "במעבר על המסך", value: "bounce", options: [
+          ["bounce", "מגיעה ואז נעלמת"],
+          ["hold", "מגיעה ונשארת"]
         ] },
-        { id: "curve", type: "select", label: "Curve", value: "ease", options: [
-          ["linear", "Even"], ["ease", "Eased"], ["late", "Late and quick"]
+        { id: "curve", type: "select", label: "עקומה", value: "ease", options: [
+          ["linear", "אחידה"], ["ease", "מרוככת"], ["late", "מאוחרת ומהירה"]
         ] },
-        { id: "reach", type: "range", label: "Over how much screen", value: 70, min: 25, max: 150, step: 5, unit: "%" }
+        { id: "reach", type: "range", label: "על פני כמה מסך", value: 70, min: 25, max: 150, step: 5, unit: "%" }
       ]
     },
     {
-      group: "Tiles", owner: ["tiles"], fields: [
-        { id: "cols", type: "range", label: "Squares across", value: 8, min: 2, max: 24, step: 1 },
-        { id: "order", type: "select", label: "Order", value: "scatter", options: [
-          ["scatter", "Scattered"], ["centre", "Out of the middle"],
-          ["rows", "Row by row"], ["cols", "Column by column"],
-          ["diagonal", "Diagonally"], ["edges", "In from the edges"]
+      group: "ריבועים", owner: ["tiles"], fields: [
+        { id: "cols", type: "range", label: "ריבועים לרוחב", value: 8, min: 2, max: 24, step: 1 },
+        { id: "order", type: "select", label: "סדר", value: "scatter", options: [
+          ["scatter", "מפוזר"], ["centre", "מהמרכז החוצה"],
+          ["rows", "שורה אחר שורה"], ["cols", "עמודה אחר עמודה"],
+          ["diagonal", "באלכסון"], ["edges", "מהקצוות פנימה"]
         ] },
-        { id: "span", type: "range", label: "Spread over the scroll", value: 35, min: 5, max: 100, step: 5, unit: "%" },
-        { id: "gap", type: "range", label: "Hairline between", value: 0, min: 0, max: 6, step: 1, unit: "px" },
-        { id: "grow", type: "toggle", label: "Grow into place", value: true }
+        { id: "span", type: "range", label: "נמרח על פני הגלילה", value: 35, min: 5, max: 100, step: 5, unit: "%" },
+        { id: "gap", type: "range", label: "קו שיער ביניהם", value: 0, min: 0, max: 6, step: 1, unit: "px" },
+        { id: "grow", type: "toggle", label: "לגדול לתוך המקום", value: true }
       ]
     },
     {
-      group: "Dim", owner: ["dim"], fields: [
-        { id: "rest", type: "range", label: "At rest", value: 50, min: 0, max: 100, step: 1, unit: "%" },
-        { id: "hover", type: "range", label: "Hovered / fully in", value: 100, min: 0, max: 100, step: 1, unit: "%" },
-        { id: "scrolllinked", type: "toggle", label: "Follow the scroll, not the pointer", value: false }
+      group: "חשיפה", owner: ["dim"], fields: [
+        { id: "rest", type: "range", label: "במנוחה", value: 50, min: 0, max: 100, step: 1, unit: "%" },
+        { id: "hover", type: "range", label: "בריחוף / כשנכנסה כולה", value: 100, min: 0, max: 100, step: 1, unit: "%" },
+        { id: "scrolllinked", type: "toggle", label: "לפי הגלילה, לא לפי העכבר", value: false }
       ]
     },
     {
-      group: "Mask", owner: ["mask"], fields: [
-        { id: "direction", type: "select", label: "Drawn from", value: "bottom", options: [
-          ["bottom", "The bottom up"], ["top", "The top down"],
-          ["left", "The left"], ["middle", "The middle out"],
-          ["corner", "The bottom-left corner"]
+      group: "מסכה", owner: ["mask"], fields: [
+        { id: "direction", type: "select", label: "נמשך מ", value: "bottom", options: [
+          ["bottom", "מלמטה למעלה"], ["top", "מלמעלה למטה"],
+          ["left", "מהצד"], ["middle", "מהאמצע החוצה"],
+          ["corner", "מהפינה התחתונה"]
         ] },
-        { id: "feather", type: "range", label: "Soft edge", value: 24, min: 0, max: 80, step: 2, unit: "%" }
+        { id: "feather", type: "range", label: "רכות הקצה", value: 24, min: 0, max: 80, step: 2, unit: "%" }
       ]
     },
     {
-      group: "Sharpen", owner: ["sharpen"], fields: [
-        { id: "blur", type: "range", label: "Blur on the way in", value: 18, min: 0, max: 60, step: 1, unit: "px" },
-        { id: "grey", type: "range", label: "Grey on the way in", value: 100, min: 0, max: 100, step: 5, unit: "%" },
-        { id: "punch", type: "range", label: "Extra contrast", value: 0, min: 0, max: 60, step: 5, unit: "%" },
-        { id: "pixels", type: "toggle", label: "Pixels instead of blur", value: false },
-        { id: "blocks", type: "range", label: "Blocks across (pixels mode)", value: 22, min: 4, max: 80, step: 2 }
+      group: "חידוד", owner: ["sharpen"], fields: [
+        { id: "blur", type: "range", label: "טשטוש בכניסה", value: 18, min: 0, max: 60, step: 1, unit: "px" },
+        { id: "grey", type: "range", label: "אפור בכניסה", value: 100, min: 0, max: 100, step: 5, unit: "%" },
+        { id: "punch", type: "range", label: "ניגודיות נוספת", value: 0, min: 0, max: 60, step: 5, unit: "%" },
+        { id: "pixels", type: "toggle", label: "פיקסלים במקום טשטוש", value: false },
+        { id: "blocks", type: "range", label: "בלוקים לרוחב (במצב פיקסלים)", value: 22, min: 4, max: 80, step: 2 }
       ]
     },
     {
-      group: "Slits", owner: ["slits"], fields: [
-        { id: "slits", type: "range", label: "How many", value: 9, min: 2, max: 40, step: 1 },
-        { id: "slitdir", type: "select", label: "Running", value: "vertical", options: [
-          ["vertical", "Up and down"], ["horizontal", "Across"]
+      group: "תריס", owner: ["slits"], fields: [
+        { id: "slits", type: "range", label: "כמה רצועות", value: 9, min: 2, max: 40, step: 1 },
+        { id: "slitdir", type: "select", label: "כיוון", value: "vertical", options: [
+          ["vertical", "אנכי"], ["horizontal", "אופקי"]
         ] },
-        { id: "slitorder", type: "select", label: "Order", value: "rows", options: [
-          ["rows", "One after another"], ["scatter", "Scattered"],
-          ["centre", "Out of the middle"], ["edges", "In from the edges"]
+        { id: "slitorder", type: "select", label: "סדר", value: "rows", options: [
+          ["rows", "אחת אחרי השנייה"], ["scatter", "מפוזר"],
+          ["centre", "מהמרכז החוצה"], ["edges", "מהקצוות פנימה"]
         ] },
-        { id: "slitspan", type: "range", label: "Spread over the scroll", value: 55, min: 5, max: 100, step: 5, unit: "%" }
+        { id: "slitspan", type: "range", label: "נמרח על פני הגלילה", value: 55, min: 5, max: 100, step: 5, unit: "%" }
       ]
     },
     {
-      group: "Window", owner: ["window"], fields: [
-        { id: "win", type: "range", label: "Size of the aperture", value: 55, min: 15, max: 140, step: 5, unit: "%" },
-        { id: "winshape", type: "select", label: "Shape", value: "circle", options: [
-          ["circle", "Round"], ["square", "Square"], ["band", "A band across"]
+      group: "צוהר", owner: ["window"], fields: [
+        { id: "win", type: "range", label: "גודל הפתח", value: 55, min: 15, max: 140, step: 5, unit: "%" },
+        { id: "winshape", type: "select", label: "צורה", value: "circle", options: [
+          ["circle", "עגול"], ["square", "מרובע"], ["band", "רצועה לרוחב"]
         ] },
-        { id: "wintravel", type: "select", label: "Travelling", value: "down", options: [
-          ["down", "Down the photo"], ["diagonal", "Corner to corner"], ["still", "Staying put"]
+        { id: "wintravel", type: "select", label: "מסלול", value: "down", options: [
+          ["down", "למטה לאורך התמונה"], ["diagonal", "מפינה לפינה"], ["still", "עומד במקום"]
         ] },
-        { id: "winfeather", type: "range", label: "Soft edge", value: 35, min: 0, max: 90, step: 5, unit: "%" }
+        { id: "winfeather", type: "range", label: "רכות הקצה", value: 35, min: 0, max: 90, step: 5, unit: "%" }
       ]
     }
   ];
@@ -273,10 +273,10 @@
   actions.className = "lab-actions";
   var copyBtn = document.createElement("button");
   copyBtn.type = "button";
-  copyBtn.textContent = "Copy";
+  copyBtn.textContent = "העתק";
   var resetBtn = document.createElement("button");
   resetBtn.type = "button";
-  resetBtn.textContent = "Reset";
+  resetBtn.textContent = "איפוס";
   actions.appendChild(copyBtn);
   actions.appendChild(resetBtn);
   body.appendChild(actions);
@@ -284,8 +284,8 @@
   copyBtn.addEventListener("click", function () {
     var text = readout.textContent;
     var done = function () {
-      copyBtn.textContent = "Copied";
-      setTimeout(function () { copyBtn.textContent = "Copy"; }, 1200);
+      copyBtn.textContent = "הועתק";
+      setTimeout(function () { copyBtn.textContent = "העתק"; }, 1200);
     };
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
     else done();
@@ -741,7 +741,7 @@
       mask: function () {
         return [["mask-image", maskFor("mask")], ["from", V.direction]];
       },
-      clean: function () { return [["nothing", "the photograph as it is"]]; },
+      clean: function () { return [["nothing", "the photograph as it is"]]; }, // the readout prints CSS, so it stays English
       sharpen: function () {
         return [["blur", V.blur + "px"], ["grayscale", V.grey + "%"],
           ["contrast", "+" + V.punch + "%"], ["mode", V.pixels ? "pixelated" : "blur"]];
@@ -756,8 +756,8 @@
           ["travel", V.wintravel]];
       }
     };
-    lines.push("scroll: " + V.cycle + ", " + V.curve + ", over " + V.reach + "% of the screen");
-    lines.push("card: " + V.width + "% wide, line " + (V.sketch ? "on" : "off"));
+    lines.push("גלילה: " + V.cycle + ", " + V.curve + ", על פני " + V.reach + "% מהמסך");
+    lines.push("כרטיס: ברוחב " + V.width + "%, קו " + (V.sketch ? "דלוק" : "כבוי"));
     lines.push("");
     if (t) say(t, all[t]());
     else Object.keys(all).forEach(function (k) { say(k, all[k]()); });
