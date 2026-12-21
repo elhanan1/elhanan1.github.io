@@ -796,7 +796,30 @@
     function pressedOn(e) {
       var cell = e.target && e.target.closest && e.target.closest(".swap-tiles > i");
       if (!cell) return null;
-      return +getComputedStyle(cell).opacity > 0.5 ? works[index + 1] || null : null;
+      if (!(+getComputedStyle(cell).opacity > 0.5)) return null;
+      var next = works[index + 1];
+      // A square shows the whole photograph rather than a crop of it,
+      // so where the work arriving is a different shape from the frame
+      // it is arriving in, a lit square can be carrying nothing at the
+      // point that was pressed — and what is seen there is the work
+      // behind. Press what you see: the square counts only inside the
+      // picture it is actually showing.
+      return next && inPicture(e, next) ? next : null;
+    }
+
+    /* Where a work's photograph really lands inside the frame: the
+       frame's box, and the largest box of the work's own proportion
+       that fits in the middle of it. */
+    function inPicture(e, work) {
+      var box = visual.getBoundingClientRect();
+      if (!box.width || !box.height) return false;
+      var ar = arOf(work);
+      var w = Math.min(box.width, box.height * ar);
+      var h = w / ar;
+      var x = box.left + (box.width - w) / 2;
+      var y = box.top + (box.height - h) / 2;
+      return e.clientX >= x && e.clientX <= x + w
+        && e.clientY >= y && e.clientY <= y + h;
     }
 
     card.addEventListener("pointerdown", function (e) {
