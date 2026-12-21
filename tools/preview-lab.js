@@ -184,6 +184,7 @@
         { id: "swapfit", type: "select", label: "חיתוך", value: "cover", options: [
           ["cover", "ממלא את המסגרת וחותך"], ["contain", "התמונה כולה, בלי לחתוך"]
         ] },
+        { id: "swapdrift", type: "range", label: "כל עבודה יושבת במקום אחר", value: 0, min: 0, max: 20, step: 1, unit: "vw" },
         { id: "swaptext", type: "toggle", label: "הטקסט מתחלף יחד", value: true }
       ]
     },
@@ -1240,6 +1241,34 @@
     return 0;
   }
 
+  /* A number between 0 and 1 that is this work's own, and the same on
+     every visit: the frame's size and where it sits are drawn from it,
+     so a work keeps its place in the run rather than jumping about. */
+  function hash01(id, salt) {
+    var n = 0;
+    var text = String(id) + "|" + salt;
+    for (var i = 0; i < text.length; i++) n = (n * 31 + text.charCodeAt(i)) % 100000;
+    var x = Math.sin(n) * 10000;
+    return x - Math.floor(x);
+  }
+
+  /* How big this work's frame is, as a share of the width the panel
+     asks for, and how far it sits from the middle of the window. */
+  function metricsOf(work) {
+    if (!work) return { size: 1, dx: 0, dy: 0 };
+    /* The same control the feed uses, so one vocabulary covers both:
+       at its widest a work's frame comes down to half the asked-for
+       width, and every work keeps its own share of it. */
+    var vary = V.sizes === "random" ? (V.sizespread / 100) * 0.5 : 0;
+    var drift = V.swapdrift;
+    return {
+      size: 1 - vary * hash01(work.id, "size"),
+      dx: (hash01(work.id, "x") * 2 - 1) * drift,
+      // Less room above and below than across, so the drift is gentler.
+      dy: (hash01(work.id, "y") * 2 - 1) * drift * 0.6
+    };
+  }
+
   function shapeAr(shape) {
     var p = String(shape).split("/");
     return (+p[0]) / (+p[1]) || 0.75;
@@ -1296,7 +1325,9 @@
     stage.visual.style.setProperty("--soft", soft);
     stage.visual.style.setProperty("--lead", 0.1);
     stage.visual.dataset.gap = V.swapgap ? "true" : "false";
-    stage.card.style.width = V.width + "%";
+    // The asked-for width, times this work's own share of it.
+    stage.card.style.width = "calc(" + V.width + "% * var(--size, 1))";
+    stage.metrics = null;
     // The frame is also capped by the height of the window, so a tall
     // photograph doesn't push its own title off the bottom. The cap is
     // a width, worked out from the proportion, because capping the
@@ -1478,6 +1509,22 @@
         if (V.swapstyle === "pixels") drawStagePixels(stage.t || 0);
       }
     }
+    /* Size and place travel across the crossing the same way the
+       proportion does, so the arriving work settles into its own. */
+    var m0 = metricsOf(WORKS[i]);
+    var m1 = WORKS[i + 1] ? metricsOf(WORKS[i + 1]) : m0;
+    var size = m0.size + (m1.size - m0.size) * t;
+    var dx = m0.dx + (m1.dx - m0.dx) * t;
+    var dy = m0.dy + (m1.dy - m0.dy) * t;
+    var had = stage.metrics;
+    if (!had || Math.abs(had.size - size) > 0.002 ||
+        Math.abs(had.dx - dx) > 0.02 || Math.abs(had.dy - dy) > 0.02) {
+      stage.metrics = { size: size, dx: dx, dy: dy };
+      stage.card.style.setProperty("--size", size.toFixed(3));
+      stage.card.style.setProperty("--dx", dx.toFixed(2));
+      stage.card.style.setProperty("--dy", dy.toFixed(2));
+    }
+
     var q = Math.round(t * 1000) / 1000;
     if (q !== stage.t) {
       stage.t = q;
@@ -1687,7 +1734,9 @@
           ["--span", (V.swapspan / 100).toFixed(2)],
           ["--soft", Math.max(0.004, (V.swapfade / 100) * (V.swapspan / 100)).toFixed(3)],
           ["order", V.swaporder], ["hold", V.swaphold + "vh a work"],
-          ["gap-to-background", V.swapgap], ["text-swaps", V.swaptext]];
+          ["gap-to-background", V.swapgap], ["text-swaps", V.swaptext],
+          ["size-vary", V.sizes === "random" ? V.sizespread + "%" : "none"],
+          ["place", V.swapdrift + "vw"]];
       },
       window: function () {
         return [["mask-image", maskFor("window")],

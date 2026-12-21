@@ -593,8 +593,12 @@ body[data-page="lab"] {
      worked out from the proportion (--arn, the frame's width over its
      height): capping the height of a box that has an aspect ratio
      distorts it instead of shrinking it. */
-  max-width: calc(var(--arn, .75) * 72svh);
-  max-width: calc(var(--arn, .75) * 72vh);
+  max-width: calc(var(--arn, .75) * 72svh * var(--size, 1));
+  max-width: calc(var(--arn, .75) * 72vh * var(--size, 1));
+  /* Each work can sit a little off the middle of the window. The shift
+     is in viewport units, so it reads as a place on the screen rather
+     than as a share of a frame that is itself changing size. */
+  transform: translate(calc(var(--dx, 0) * 1vw), calc(var(--dy, 0) * 1vh));
 }
 
 .lab-swap > .lab-tiles {
