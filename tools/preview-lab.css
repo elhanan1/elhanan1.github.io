@@ -12,6 +12,9 @@
    ------------------------------------------------------------------ */
 
 body[data-page="lab"] {
+  /* A card that drifts sideways must not widen the page. Clip, not
+     hidden: it makes no scroll container, so the stage stays sticky. */
+  overflow-x: clip;
   /* The panel sits in the end margin on a wide screen; the feed keeps
      out of its way rather than running under it. */
   --panel-w: 20rem;

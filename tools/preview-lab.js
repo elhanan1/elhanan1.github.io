@@ -92,7 +92,22 @@
         { id: "treatment", type: "select", label: "תצוגה", value: "tiles",
           options: TREATMENTS.map(function (t) { return [t[0], t[1]]; }) },
         { id: "width", type: "range", label: "רוחב הכרטיס", value: 72, min: 30, max: 100, step: 1, unit: "%" },
-        { id: "sketch", type: "toggle", label: "לצייר את הקו מעל", value: false }
+        { id: "sketch", type: "toggle", label: "לצייר את הקו מעל", value: false },
+        { id: "sizes", type: "select", label: "גודל הכרטיסים", value: "same", options: [
+          ["same", "אחיד — כולם באותו רוחב"],
+          ["random", "רנדומלי — לכל עבודה גודל משלה"]
+        ] },
+        { id: "sizespread", type: "range", label: "כמה הגדלים נבדלים", value: 50, min: 0, max: 100, step: 5, unit: "%" },
+        { id: "align", type: "select", label: "איפה הם יושבים", value: "start", options: [
+          ["start", "צמודים לצד אחד"], ["alternate", "לסירוגין"],
+          ["random", "רנדומלי"], ["scatter", "מפוזרים על פני הרוחב"],
+          ["centre", "במרכז"]
+        ] },
+        { id: "drift", type: "select", label: "זזים בגלילה", value: "none", options: [
+          ["none", "לא זזים"], ["vertical", "למעלה / למטה"],
+          ["side", "ימינה / שמאלה"], ["both", "לכל כיוון"]
+        ] },
+        { id: "driftamt", type: "range", label: "כמה הם זזים", value: 60, min: 0, max: 240, step: 10, unit: "px" }
       ]
     },
     {
@@ -463,6 +478,22 @@
     return PALETTES[V.palette] || PALETTES.pop;
   }
 
+  /* A number between 0 and 1 that belongs to a string and never moves:
+     a work keeps the size it was given across a reload, a rebuild and a
+     change of any other knob. */
+  // Which work a card is holding, for the numbers that belong to it.
+  function workKey(card) {
+    return (card.entry && card.entry.dataset.work) || "";
+  }
+
+  function hash01(seed) {
+    var n = 0;
+    var str = String(seed);
+    for (var i = 0; i < str.length; i++) n = (n * 31 + str.charCodeAt(i)) % 100000;
+    var x = Math.sin(n + 1) * 10000;
+    return x - Math.floor(x);
+  }
+
   function colourFor(col, row) {
     var set = paletteNow();
     var n = Math.sin((col + 1) * 45.233 + (row + 1) * 19.7) * 10403.77;
@@ -499,6 +530,7 @@
 
     var entry = document.createElement("article");
     entry.className = "lab-entry";
+    entry.dataset.work = work.id;
 
     var caption = document.createElement("div");
     caption.className = "lab-caption";
@@ -1520,6 +1552,33 @@
         card.visual.style.setProperty("--p", q);
       }
 
+      /* A card can also travel while it crosses the window: a drift of
+         its own, up or down or to one side, in a direction that belongs
+         to the work and at a pace set by the scroll. It is a transform,
+         so nothing below it moves — the page's own layout is untouched
+         and the drift costs one write a frame. */
+      if (V.drift !== "none" && V.driftamt > 0) {
+        var pass = (vh - mid) / vh;
+        // Only the crossing itself; beyond the window the drift holds
+        // at its end rather than running away with the scroll.
+        var k = (pass - 0.5) * 2;
+        k = k < -1 ? -1 : k > 1 ? 1 : k;
+        var hx = hash01(workKey(card) + "~dx");
+        var hy = hash01(workKey(card) + "~dy");
+        var dx = 0, dy = 0;
+        if (V.drift === "side" || V.drift === "both") {
+          dx = (hx < 0.5 ? -1 : 1) * V.driftamt * k * (0.4 + hx * 0.6);
+        }
+        if (V.drift === "vertical" || V.drift === "both") {
+          dy = (hy < 0.5 ? -1 : 1) * V.driftamt * k * (0.4 + hy * 0.6);
+        }
+        var tr = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        if (tr !== card.tr) { card.tr = tr; card.entry.style.transform = tr; }
+      } else if (card.tr) {
+        card.tr = "";
+        card.entry.style.transform = "";
+      }
+
       /* The churn, over the same arrival the other treatments use: how
          much of the card is up follows the card into the window, so it
          builds as it comes in rather than standing there finished. The
@@ -1543,8 +1602,33 @@
   }
 
   function measure() {
-    feed.querySelectorAll(".lab-entry").forEach(function (el) {
-      el.style.width = V.width + "%";
+    feed.querySelectorAll(".lab-entry").forEach(function (el, i) {
+      var key = el.dataset.work || String(i);
+      /* Either every card at the width the slider says, or each work at
+         its own — the chosen width is the largest, and the spread says
+         how far below it the smallest may fall. The number is the
+         work's own, so the run of sizes is the same every time. */
+      var f = 1;
+      if (V.sizes === "random") {
+        var low = 1 - (V.sizespread / 100) * 0.62;
+        f = low + (1 - low) * hash01(key);
+      }
+      el.style.width = (V.width * f).toFixed(2) + "%";
+
+      var side = V.align;
+      if (side === "alternate") side = i % 2 ? "end" : "start";
+      if (side === "random") side = hash01(key + "~side") < 0.5 ? "start" : "end";
+      if (side === "scatter") {
+        // Anywhere across the room the card doesn't fill, so the column
+        // of works reads as placed rather than stacked.
+        var free = Math.max(0, 100 - V.width * (V.sizes === "random"
+          ? 1 - (V.sizespread / 100) * 0.62 + ((V.sizespread / 100) * 0.62) * hash01(key) : 1));
+        el.style.marginInlineStart = (free * hash01(key + "~place")).toFixed(2) + "%";
+        el.style.marginInlineEnd = "0";
+      } else {
+        el.style.marginInlineStart = (side === "end" || side === "centre") ? "auto" : "0";
+        el.style.marginInlineEnd = (side === "start" || side === "centre") ? "auto" : "0";
+      }
     });
     if (stage) stage.card.style.width = V.width + "%";
   }
@@ -1620,7 +1704,12 @@
         ", " + (V.swapfit === "contain" ? "בלי חיתוך" : "ממלא וחותך"));
     } else {
       lines.push("גלילה: " + V.cycle + ", " + V.curve + ", על פני " + V.reach + "% מהמסך");
-      lines.push("כרטיס: ברוחב " + V.width + "%, קו " + (V.sketch ? "דלוק" : "כבוי"));
+      lines.push("כרטיס: ברוחב " + V.width + "%" +
+        (V.sizes === "random"
+          ? " (רנדומלי, הפרש עד " + Math.round(V.sizespread * 0.62) + "%)" : "") +
+        ", " + V.align +
+        (V.drift === "none" ? "" : ", drift " + V.drift + " " + V.driftamt + "px") +
+        ", קו " + (V.sketch ? "דלוק" : "כבוי"));
     }
     lines.push("");
     if (t) say(t, all[t]());
