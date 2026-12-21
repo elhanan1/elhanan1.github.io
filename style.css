@@ -899,34 +899,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   max-width: 32em;
 }
 
-.hero .scroll-cue {
-  margin-top: 4rem;
-  font-size: .78rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-  display: flex;
-  align-items: center;
-  gap: .6em;
-}
-
-.hero .scroll-cue::after {
-  content: "";
-  width: 1px;
-  height: 2.6rem;
-  background: linear-gradient(var(--fg-faint), transparent);
-  animation: cue-pulse 2.4s var(--ease) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero .scroll-cue::after { animation: none; }
-}
-
-@keyframes cue-pulse {
-  0%, 100% { opacity: .25; }
-  50% { opacity: .9; }
-}
-
 /* ---------------------------------------------------------------------
    Works feed: asymmetric, alternating layout
    ------------------------------------------------------------------- */
