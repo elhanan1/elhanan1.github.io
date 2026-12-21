@@ -1003,6 +1003,13 @@ body:has(.swap-stage)::-webkit-scrollbar { width: 0; height: 0; display: none; }
   top: calc(var(--row) * -100%);
 }
 
+/* Coming back from a work: the frame stands empty until the
+   photograph travelling back from that work's page has landed in it,
+   so there is one picture on screen rather than two. shared.js takes
+   this off the moment the transition finishes. */
+html[data-landing] .swap-plain,
+html[data-landing] .swap-tiles { opacity: 0; }
+
 /* The two titles, in the same place. One hands over to the other at
    the middle of the crossing, near enough instantly: a long crossfade
    leaves both legible at once, which reads as a mistake rather than as

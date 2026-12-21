@@ -892,7 +892,22 @@
 
     var askedFor = window.location.hash;
 
-    function restoreFromWork() {
+    /* While the photograph is on its way back from a work's page, the
+       frame it is landing in holds nothing: the frame draws its work
+       the moment the page is there, so without this the picture is
+       already sitting where the one in flight is heading, and what you
+       watch is a second copy coming down on top of it. It is shown
+       again the instant the travelling one is down — the transition
+       itself says when that is. */
+    function clearOnArrival(vt) {
+      var root = document.documentElement;
+      root.dataset.landing = "";
+      function done() { delete root.dataset.landing; }
+      if (vt && vt.finished && vt.finished.then) vt.finished.then(done, done);
+      else window.setTimeout(done, 1000);
+    }
+
+    function restoreFromWork(e) {
       var id = workIdFromUrl(cameFrom());
       if (!id) return;
       var asked = askedFor === "#w-" + id;
@@ -919,6 +934,10 @@
       // The photograph rests at full strength here, unlike a card's,
       // so the lift has nothing to fade to on the way in.
       document.documentElement.style.setProperty("--lift-photo-end", "1");
+      // Only where a photograph really is travelling: with no
+      // transition to wait on there is nothing to hold the frame back
+      // for, and hiding its work would be a blink and nothing more.
+      if (e && e.viewTransition) clearOnArrival(e.viewTransition);
     }
 
     restoreFromWork();
