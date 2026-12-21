@@ -689,6 +689,15 @@ body[data-page="lab"] {
   object-fit: cover;
 }
 
+/* The whole work, not a crop of it. Each square's picture is already
+   the size of the whole frame, so contain letterboxes the photograph
+   inside the frame and every square still shows its own part of it —
+   nothing is cut, and the frame's spare room shows the page behind. */
+.lab-swap[data-fit="contain"] .lab-plain,
+.lab-swap[data-fit="contain"] .lab-tiles > i > img {
+  object-fit: contain;
+}
+
 /* One form or the other, never both. */
 .lab-swap[data-form="tiles"] .lab-plain { display: none; }
 .lab-swap[data-form="plain"] .lab-tiles { display: none; }

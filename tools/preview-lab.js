@@ -163,7 +163,11 @@
         { id: "swapgap", type: "toggle", label: "הישן נעלם לרקע לפני שהחדש מגיע", value: false },
         { id: "swaphold", type: "range", label: "כמה גלילה לכל עבודה", value: 110, min: 40, max: 300, step: 10, unit: "%" },
         { id: "swapshape", type: "select", label: "פרופורציית המסגרת", value: "3 / 4", options: [
-          ["3 / 4", "לאורך"], ["1 / 1", "ריבוע"], ["4 / 3", "לרוחב"], ["16 / 9", "רחב"]
+          ["3 / 4", "לאורך"], ["1 / 1", "ריבוע"], ["4 / 3", "לרוחב"], ["16 / 9", "רחב"],
+          ["auto", "לפי העבודה"]
+        ] },
+        { id: "swapfit", type: "select", label: "חיתוך", value: "cover", options: [
+          ["cover", "ממלא את המסגרת וחותך"], ["contain", "התמונה כולה, בלי לחתוך"]
         ] },
         { id: "swaptext", type: "toggle", label: "הטקסט מתחלף יחד", value: true }
       ]
@@ -592,7 +596,11 @@
     if (!ctx) return;
     // Cover: fill on the tighter axis and let the other overflow, the
     // same crop `object-fit: cover` gives the photo underneath.
-    var scale = Math.max(cw / source.naturalWidth, ch / source.naturalHeight);
+    // Whole, or filling the frame — the same choice the photographs
+    // themselves are under, so the blocks land where the picture does.
+    var scale = V.swapfit === "contain"
+      ? Math.min(cw / source.naturalWidth, ch / source.naturalHeight)
+      : Math.max(cw / source.naturalWidth, ch / source.naturalHeight);
     var dw = source.naturalWidth * scale;
     var dh = source.naturalHeight * scale;
     ctx.clearRect(0, 0, cw, ch);
@@ -1128,6 +1136,38 @@
     layer.appendChild(frag);
   }
 
+  /* The proportion a work was photographed at. Read once from the
+     picture itself and kept, since the frame can be asked to take each
+     work's own shape rather than crop every one to the same box. */
+  var ARS = {};
+
+  function arOf(work) {
+    if (!work) return 0;
+    var id = work.id;
+    if (ARS[id] !== undefined) return ARS[id];
+    ARS[id] = 0;
+    var im = new Image();
+    im.decoding = "async";
+    im.addEventListener("load", function () {
+      ARS[id] = im.naturalWidth / im.naturalHeight || 0.75;
+      // It arrived late; the frame it belongs to is on screen now.
+      if (stage && stage.auto) { stage.index = -1; frameStage(); }
+    });
+    im.src = srcOf(work);
+    return 0;
+  }
+
+  function shapeAr(shape) {
+    var p = String(shape).split("/");
+    return (+p[0]) / (+p[1]) || 0.75;
+  }
+
+  // Square-ish cells: as many rows as fit the frame at the same size.
+  // A blind is one row of tall strips, however the frame is shaped.
+  function rowsFor(cols, ar, style) {
+    return style === "slits" ? 1 : Math.max(1, Math.round(cols / ar));
+  }
+
   function dressStage() {
     var style = V.swapstyle;
     // Squares, or one photograph the crossing acts on.
@@ -1137,15 +1177,19 @@
     stage.visual.dataset.tint = V.swaptint ? "flash" : "none";
 
     var cols = V.swapcols;
-    var shape = V.swapshape.split("/");
-    var ar = (+shape[0]) / (+shape[1]);
-    // Square-ish cells: as many rows as fit the frame at the same size.
-    var rows = Math.max(1, Math.round(cols / ar));
-    // A blind is one row of tall strips, however the frame is shaped.
-    if (style === "slits") rows = 1;
-    var sig = [cols, rows, V.swaporder, V.swaptint, paletteNow().join(",")].join(":");
+    /* The frame either holds one proportion for every work — which
+       crops them all to it — or takes each work's own, and travels
+       between the two shapes as one work gives way to the next. */
+    var auto = V.swapshape === "auto";
+    stage.auto = auto;
+    var ar = auto ? (arOf(WORKS[0]) || 0.75) : shapeAr(V.swapshape);
+    stage.ar = ar;
+    var rows = rowsFor(cols, ar, style);
+    var sig = [cols, auto ? "auto" : rows, V.swaporder, V.swaptint,
+      paletteNow().join(",")].join(":");
 
-    stage.visual.style.setProperty("--ar", V.swapshape);
+    stage.visual.dataset.fit = V.swapfit;
+    stage.visual.style.setProperty("--ar", auto ? ar.toFixed(4) : V.swapshape);
     stage.cols = cols;
     stage.rows = rows;
 
@@ -1217,6 +1261,21 @@
     var cur = WORKS[i];
     var next = WORKS[i + 1] || null;
 
+    /* With the frame on each work's own proportion, the grid is rebuilt
+       when the number of rows that keeps the cells square changes —
+       once at a crossing, not once a frame. */
+    if (stage.auto) {
+      var want = rowsFor(stage.cols, arOf(cur) || 0.75, V.swapstyle);
+      if (want !== stage.rows) {
+        stage.rows = want;
+        [stage.under, stage.over].forEach(function (layer) {
+          layer.style.setProperty("--rows", want);
+        });
+        fillStageLayer(stage.under, stage.cols, want, V.swaporder);
+        fillStageLayer(stage.over, stage.cols, want, V.swaporder);
+      }
+    }
+
     function paint(layer, work) {
       var src = work ? srcOf(work) : "";
       var cells = layer.children;
@@ -1267,7 +1326,8 @@
     // countable rather than one a frame.
     var want = Math.round(coarse + (110 - coarse) * Math.pow(t, 2));
     want = Math.max(3, Math.round(want / 3) * 3);
-    if (want === stage.blocks) return;
+    var ar = stage.auto ? (stage.ar || 0.75) : shapeAr(V.swapshape);
+    if (want === stage.blocks && Math.abs((stage.pixAr || 0) - ar) < 0.01) return;
 
     if (!stage.source || stage.sourceFor !== next.id) {
       stage.sourceFor = next.id;
@@ -1284,16 +1344,19 @@
     var source = stage.source;
     if (!source.naturalWidth) return;
 
-    var shape = V.swapshape.split("/");
-    var ar = (+shape[0]) / (+shape[1]);
     var cw = want;
     var ch = Math.max(2, Math.round(cw / ar));
     stage.blocks = want;
+    stage.pixAr = ar;
     stage.pixel.width = cw;
     stage.pixel.height = ch;
     var ctx = stage.pixel.getContext("2d");
     if (!ctx) return;
-    var scale = Math.max(cw / source.naturalWidth, ch / source.naturalHeight);
+    // Whole, or filling the frame — the same choice the photographs
+    // themselves are under, so the blocks land where the picture does.
+    var scale = V.swapfit === "contain"
+      ? Math.min(cw / source.naturalWidth, ch / source.naturalHeight)
+      : Math.max(cw / source.naturalWidth, ch / source.naturalHeight);
     var dw = source.naturalWidth * scale;
     var dh = source.naturalHeight * scale;
     ctx.clearRect(0, 0, cw, ch);
@@ -1321,6 +1384,17 @@
     if (u >= 1) { i = steps; t = 0; }
 
     showPair(i);
+    if (stage.auto) {
+      var a0 = arOf(WORKS[i]) || 0.75;
+      var a1 = arOf(WORKS[i + 1]) || a0;
+      var an = a0 + (a1 - a0) * t;
+      if (Math.abs(an - (stage.ar || 0)) > 0.0008) {
+        stage.ar = an;
+        stage.visual.style.setProperty("--ar", an.toFixed(4));
+        stage.card.style.setProperty("--arn", an.toFixed(4));
+        if (V.swapstyle === "pixels") drawStagePixels(stage.t || 0);
+      }
+    }
     var q = Math.round(t * 1000) / 1000;
     if (q !== stage.t) {
       stage.t = q;
@@ -1473,7 +1547,8 @@
       },
       swap: function () {
         return [["style", V.swapstyle], ["--cols", V.swapcols],
-          ["rows", "from " + V.swapshape],
+          ["rows", "from " + (V.swapshape === "auto" ? "each work" : V.swapshape)],
+          ["object-fit", V.swapfit],
           ["--span", (V.swapspan / 100).toFixed(2)],
           ["--soft", Math.max(0.004, (V.swapfade / 100) * (V.swapspan / 100)).toFixed(3)],
           ["order", V.swaporder], ["hold", V.swaphold + "vh a work"],
@@ -1489,7 +1564,9 @@
       // The scrolled treatments' clock doesn't run in this mode: the
       // scroll is walking through the works, not carrying one past.
       lines.push("החלפה במקום: " + WORKS.length + " עבודות, " + V.swaphold + "% מסך לכל אחת");
-      lines.push("מסגרת: ברוחב " + V.width + "%, פרופורציה " + V.swapshape);
+      lines.push("מסגרת: ברוחב " + V.width + "%, פרופורציה " +
+        (V.swapshape === "auto" ? "לפי העבודה" : V.swapshape) +
+        ", " + (V.swapfit === "contain" ? "בלי חיתוך" : "ממלא וחותך"));
     } else {
       lines.push("גלילה: " + V.cycle + ", " + V.curve + ", על פני " + V.reach + "% מהמסך");
       lines.push("כרטיס: ברוחב " + V.width + "%, קו " + (V.sketch ? "דלוק" : "כבוי"));
