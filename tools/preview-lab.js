@@ -703,32 +703,50 @@
     var cells = card.tiles.children;
     var total = cells.length;
     if (!total) return;
-    var keep = Math.round(total * (V.churnkeep / 100));
 
-    /* Start from a standing state at the share asked for, rather than
-       from nothing: an empty card that fills over the first few seconds
-       looks like a page still loading. */
-    if (!card.churnOn || card.churnOn.length !== total) {
-      card.churnOn = [];
-      for (var k = 0; k < total; k++) card.churnOn.push(false);
-    }
-    var on = card.churnOn;
+    var on = [];
+    for (var k = 0; k < total; k++) on.push(false);
+
+    /* Every tile gets its turn.
+       Picking at random each time meant a tile could go a whole scroll
+       without ever being picked, while its neighbour flickered three
+       times — which is what you see as squares that never show up at
+       all. So the order is a shuffle that is walked through to the end
+       before it is shuffled again: within one pass every tile has come
+       up exactly once. */
+    var queue = [];
+    for (var q = 0; q < total; q++) queue.push(q);
+    shuffle(queue);
+    var at = 0;
+
+    /* The order the person chose — diagonal, out of the middle, row by
+       row — as a running order, so the card still builds the way they
+       asked while the churn goes on over it. */
+    var byOrder = [];
+    for (var o = 0; o < total; o++) byOrder.push(o);
+    byOrder.sort(function (a, b) {
+      return (+cells[a].style.getPropertyValue("--d") || 0)
+           - (+cells[b].style.getPropertyValue("--d") || 0);
+    });
+    var orderAt = 0;
+
+    // The tiles that are up, oldest first: a tile that came up early is
+    // the one that goes down next, so every tile stays up as long as
+    // every other.
+    var fifo = [];
 
     var set = (function () {
       var share = V.tintshare / 100;
       var sets = paletteNow();
       return function (idx, state) {
+        if (on[idx] === state) return;
         on[idx] = state;
         var cell = cells[idx];
         cell.style.setProperty("--up", state ? 1 : 0);
         if (!state || V.tint === "none") return;
         /* A tile coming back brings a different colour with it, and
            decides afresh whether it is colour or photograph — which is
-           what makes a coloured churn worth watching. Here the choice
-           is made on the spot rather than by the hash the scrolled
-           tiles use: a tile that always came back the same colour, in
-           the same places, would read as a pattern rather than a churn.
-         */
+           what makes a coloured churn worth watching. */
         cell.style.setProperty("--c", sets[Math.floor(Math.random() * sets.length)]);
         var asColour = V.tint === "blocks" || Math.random() < share;
         if (asColour) cell.dataset.solid = "true";
@@ -736,50 +754,90 @@
       };
     })();
 
-    function pickOff(list) {
-      for (var t = 0; t < 40; t++) {
-        var i = Math.floor(Math.random() * list.length);
-        if (!list[i]) return i;
-      }
-      return list.indexOf(false);
-    }
-    function pickOn(list) {
-      for (var t = 0; t < 40; t++) {
-        var i = Math.floor(Math.random() * list.length);
-        if (list[i]) return i;
-      }
-      return list.indexOf(true);
+    function up(idx) {
+      if (on[idx]) return false;
+      set(idx, true);
+      fifo.push(idx);
+      return true;
     }
 
-    var live = 0;
-    for (var m = 0; m < total; m++) {
-      if (on[m]) live++;
+    function down(idx) {
+      if (!on[idx]) return false;
+      set(idx, false);
+      var where = fifo.indexOf(idx);
+      if (where >= 0) fifo.splice(where, 1);
+      return true;
     }
-    while (live < keep) { var a = pickOff(on); if (a < 0) break; set(a, true); live++; }
-    while (live > keep) { var b = pickOn(on); if (b < 0) break; set(b, false); live--; }
 
-    /* One turn of the churn: a tile goes down, another comes up, so the
-       share of the picture that is showing never drifts. */
-    function swap(times) {
-      for (var n = 0; n < times; n++) {
-        var off = pickOn(on);
-        var upp = pickOff(on);
-        if (off < 0 || upp < 0) return;
-        set(off, false);
-        set(upp, true);
+    // The next tile that has not had its turn this pass.
+    function nextFromQueue() {
+      for (var tries = 0; tries < total; tries++) {
+        if (at >= queue.length) { shuffle(queue); at = 0; }
+        var idx = queue[at++];
+        if (!on[idx]) return idx;
+      }
+      return -1;
+    }
+
+    // The next tile in the order the person chose.
+    function nextInOrder() {
+      for (var tries = 0; tries < total; tries++) {
+        if (orderAt >= byOrder.length) orderAt = 0;
+        var idx = byOrder[orderAt++];
+        if (!on[idx]) return idx;
+      }
+      return -1;
+    }
+
+    function oldest() {
+      return fifo.length ? fifo[0] : -1;
+    }
+
+    /* How much of the card should be up just now: the share asked for,
+       scaled by how far the card has come into the window. At the
+       bottom of the screen it is empty and it builds as it arrives,
+       rather than standing there finished before you have reached it.
+     */
+    function aim(target) {
+      target = Math.max(0, Math.min(total, Math.round(target)));
+      var guard = total + 4;
+      while (fifo.length < target && guard-- > 0) {
+        var inOrder = nextInOrder();
+        if (inOrder < 0 || !up(inOrder)) break;
+      }
+      guard = total + 4;
+      while (fifo.length > target && guard-- > 0) {
+        var old = oldest();
+        if (old < 0 || !down(old)) break;
       }
     }
 
-    // How many at a time, at the rate asked for.
+    /* One turn of the churn: a tile goes down, another comes up, so
+       what is up stays where the aim put it. */
+    function turn(times) {
+      for (var n = 0; n < times && fifo.length; n++) {
+        var coming = nextFromQueue();
+        if (coming < 0) return;
+        down(oldest());
+        up(coming);
+      }
+    }
+
     var each = Math.max(1, Math.round(total * 0.012 * (0.4 + V.churnrate / 100)));
 
     card.churn = {
-      swap: swap,
-      /* Driven by the scroll: how far the page has to move for one tile
-         to change. A fast rate is a tile every few pixels, a slow one a
-         tile every half a screen — and when the scroll stops, so does
-         the churn, which is the whole point of this setting. */
-      every: Math.max(2, Math.round(120 - (V.churnrate / 100) * 112)),
+      aim: aim,
+      turn: turn,
+      total: total,
+      keep: V.churnkeep / 100,
+      /* Driven by the scroll, the rate is counted in passes of the
+         whole grid rather than in pixels: over one crossing of the
+         window every tile comes up at least once, and at the top of the
+         dial six times over. Counted in pixels it depended on how many
+         tiles there were and how tall the card was — at fourteen across
+         there was not enough scroll in a crossing for every tile to get
+         its turn, and the ones left over never appeared at all. */
+      rounds: 1 + (V.churnrate / 100) * 5,
       each: each,
       owed: 0
     };
@@ -788,23 +846,38 @@
       // A slow rate moves a couple of tiles every half second, a fast
       // one a dozen every sixty milliseconds.
       var rate = Math.round(520 - (V.churnrate / 100) * 460);
-      card.churnTimer = setInterval(function () { swap(each); }, rate);
+      card.churnTimer = setInterval(function () { turn(each); }, rate);
     }
+  }
+
+  /* Knuth's shuffle, so a pass over the tiles is in a different order
+     each time round. */
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var k = Math.floor(Math.random() * (i + 1));
+      var swap = list[i];
+      list[i] = list[k];
+      list[k] = swap;
+    }
+    return list;
   }
 
   /* The scroll's turn of the churn, for the cards set to be driven by
      it. Called once a frame with the distance the page has moved since
      the last one. */
-  function churnByScroll(card, moved) {
+  function churnByScroll(card, moved, travel) {
     var c = card.churn;
     if (!c) return;
+    // How far the page moves for one tile to change: the card's whole
+    // crossing, shared out over as many turns as the rounds ask for.
+    var every = Math.max(1, travel / (c.rounds * c.total));
     c.owed += moved;
-    var turns = Math.floor(c.owed / c.every);
+    var turns = Math.floor(c.owed / every);
     if (turns < 1) return;
-    c.owed -= turns * c.every;
-    // A flick that throws the page half a mile shouldn't empty the
-    // whole grid in one frame.
-    c.swap(Math.min(turns, c.each * 3));
+    c.owed -= turns * every;
+    // A flick that throws the page half a mile shouldn't run the whole
+    // grid through in one frame.
+    c.turn(Math.min(turns, Math.max(8, c.each * 3)));
   }
 
   /* The mask strings. Both of the masked treatments want a shape that
@@ -1287,13 +1360,13 @@
 
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
-      // The churn runs whether or not the card's own line is being
-      // drawn, so it comes before the question of what is on screen.
-      if (moved && card.churn && V.churnby === "scroll") {
-        churnByScroll(card, moved);
-      }
       var r = card.entry.getBoundingClientRect();
-      if (r.bottom < -vh || r.top > vh * 2) continue;
+      if (r.bottom < -vh || r.top > vh * 2) {
+        // Off screen, and so empty: a churning card that stayed full
+        // out there would be finished before it was ever reached.
+        if (card.churn) card.churn.aim(0);
+        continue;
+      }
 
       // Where the card's middle is on the way up the window: 0 as it
       // comes in at the bottom, 1 as it leaves at the top.
@@ -1320,6 +1393,20 @@
       if (q !== card.p) {
         card.p = q;
         card.visual.style.setProperty("--p", q);
+      }
+
+      /* The churn, over the same arrival the other treatments use: how
+         much of the card is up follows the card into the window, so it
+         builds as it comes in rather than standing there finished. The
+         tiles still change the whole time — the aim says how many are
+         up, the churn says which. */
+      if (card.churn) {
+        card.churn.aim(card.churn.total * card.churn.keep * q);
+        // The crossing this card makes: into the window at the bottom,
+        // out of it at the top.
+        if (moved && V.churnby === "scroll") {
+          churnByScroll(card, moved, vh + r.height);
+        }
       }
     }
   }
@@ -1360,8 +1447,10 @@
           if (V.tint === "solid") out.push(["coloured-share", V.tintshare + "%"]);
         }
         if (V.churn) {
-          out.push(["churn", "on, " + V.churnkeep + "% up, driven by " + V.churnby +
-            (V.churnby === "scroll" ? " (a tile every " + Math.max(2, Math.round(120 - (V.churnrate / 100) * 112)) + "px)" : ", rate " + V.churnrate + "%")]);
+          out.push(["churn", "on, up to " + V.churnkeep + "% up, built on arrival, driven by " + V.churnby +
+            (V.churnby === "scroll"
+              ? " (" + (1 + (V.churnrate / 100) * 5).toFixed(1) + " passes of the grid per crossing)"
+              : ", rate " + V.churnrate + "%")]);
         }
         return out;
       },
