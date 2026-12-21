@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>מעבדת השם — elhanan itzkovich</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="שולחן עבודה לבחירת הפונט של השם בראש האתר. לא חלק מהאתר." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Heebo for the bench's own Hebrew; the faces being tried are
+       fetched one at a time, as each is asked for. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&amp;family=Heebo:wght@300..700&amp;display=swap" />
+  <link rel="stylesheet" href="../style.css" />
+  <!-- The bench chrome — panel, fields, readout — is the preview lab's,
+       so there is one of it rather than two. -->
+  <link rel="stylesheet" href="preview-lab.css?v=20261221d" />
+  <link rel="stylesheet" href="name-lab.css?v=20261221a" />
+</head>
+<body data-page="namelab">
+
+  <header class="lab-head">
+    <h1>מעבדת השם</h1>
+    <p>הפונט, הגודל והצורה של השם בראש האתר. לא חלק מהאתר — מה שנבחר כאן
+      נכתב למטה כ‑CSS, ואפשר להעתיק אותו לתוך <code>style.css</code>.</p>
+  </header>
+
+  <aside class="lab-panel" id="panel" data-open="true">
+    <button class="lab-panel-toggle" id="panel-toggle" type="button" aria-expanded="true">בקרות</button>
+    <div class="lab-panel-body" id="panel-body"></div>
+  </aside>
+
+  <main class="lab-stage" id="stage"></main>
+
+  <noscript><p class="lab-head">המעבדה היא הסקריפט; בלעדיו אין כאן אלא שם.</p></noscript>
+
+  <script src="../data/works.js"></script>
+  <script src="name-lab.js?v=20261221a"></script>
+</body>
+</html>

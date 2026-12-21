@@ -1,0 +1,141 @@
+/* -------------------------------------------------------------------
+   The name bench. The panel, the fields and the readout come from the
+   preview lab's stylesheet, which is linked before this one; what is
+   here is the stage and the name standing on it.
+   ----------------------------------------------------------------- */
+
+body[data-page="namelab"] {
+  --panel-w: 20rem;
+  /* Spline Sans Mono carries no Hebrew, so the bench's own words would
+     fall back to whatever the system has. The readout stays mono,
+     because it prints CSS. */
+  font-family: 'Heebo', var(--font);
+  padding-inline-end: var(--panel-w);
+}
+
+@media (max-width: 60rem) {
+  body[data-page="namelab"] { padding-inline-end: 0; padding-bottom: 54svh; }
+}
+
+/* The dark page, without waiting for the system to be in a dark mood:
+   a name is a shape, and a shape reads differently in reverse. */
+body[data-page="namelab"][data-theme="dark"] {
+  --bg: #16150f;
+  --fg: #ece7dc;
+  --fg-soft: #a9a294;
+  --fg-faint: #6f6a5e;
+  --border: rgba(236, 231, 220, 0.14);
+  --accent: #ff8042;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100svh;
+}
+
+/* The window itself, not only the page's box: a short page on a dark
+   setting otherwise ends in a band of the light one. */
+html[data-theme="dark"] { background: #16150f; }
+
+.lab-stage {
+  min-height: 60svh;
+  padding: 2rem 1.5rem 8rem;
+}
+
+/* -------------------------------------------------------------------
+   One name, big — the hero of the home page, with nothing else on it.
+   ----------------------------------------------------------------- */
+.name-hero {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 6vh 0 4vh;
+}
+
+.name-line {
+  margin: 0;
+  /* The bench reads right to left, the name does not: in an RTL box a
+     Latin name comes out with its words the other way round and the
+     full stop at the wrong end. The stage is set back to left-to-
+     right, which is how the site's own hero sets it. */
+  direction: ltr;
+  /* The knobs write font, size, tracking, leading, case and alignment
+     on this element; what is left here is what they never touch. */
+  overflow-wrap: break-word;
+}
+
+/* A word is a box of its own, so a line can only break between words
+   and never inside one. */
+.name-word { display: inline-block; }
+
+/* The gap between the names, which tight tracking would otherwise
+   close almost completely. */
+.name-space { display: inline-block; width: .34em; }
+
+.name-line[data-accent="true"] .name-stop { color: var(--accent); }
+
+/* Everything on one line, however long it runs. */
+.name-line[data-lines="one"] { white-space: nowrap; }
+
+/* Or the two names stacked, which is a different word-mark entirely. */
+.name-line[data-lines="stack"] .name-space {
+  display: block;
+  width: 0;
+  height: 0;
+}
+
+.name-tagline {
+  margin: 1.4rem 0 0;
+  direction: ltr;
+  font-family: var(--font);
+  font-size: clamp(.9rem, 1.6vw, 1.05rem);
+  letter-spacing: .02em;
+  color: var(--fg-soft);
+}
+
+/* -------------------------------------------------------------------
+   Every face at once: the view for choosing. One line each, at a size
+   where a line is a line rather than a headline.
+   ----------------------------------------------------------------- */
+.name-list {
+  max-width: 64rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+}
+
+.name-row {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  padding: 1.1rem .6rem 1.3rem;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.name-row:hover { background: var(--surface); }
+
+.name-row[data-on="true"] { background: var(--surface-strong); }
+
+.name-rowlabel {
+  display: block;
+  font-family: 'Heebo', var(--font);
+  font-size: .68rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin-block-end: .5rem;
+}
+
+.name-line.is-row {
+  display: block;
+  font-size: clamp(1.6rem, 5vw, 3.2rem);
+  /* The row is for comparing faces, so it is always one line: a name
+     that wraps in one row and not in the next is comparing layouts. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -52,6 +52,11 @@ tools/
   cue-lab.html       Bench for the beat of the arrow in a card's corner
   back-float-lab.html Bench for the back link's float on a project page
   draw-lab.html      Bench for where a sketch's line starts and ends as you scroll
+  name-lab.html      Bench for the name in the hero: eighteen faces, case,
+                     weight, size, tracking, line breaks — and the CSS it
+                     comes to, ready to copy into style.css
+  name-lab.css       Its stage (the panel's styles are preview-lab.css's)
+  name-lab.js        Its faces, its knobs and the readout
   preview-lab.html   Bench for how a card shows its work: seven treatments, live
                      (its css and js carry a ?v= stamp — bump it when they change,
                       or a browser that has been here keeps the old pair)
