@@ -1,0 +1,462 @@
+/* ---------------------------------------------------------------------
+   The preview lab: a workbench, not a page of the site.
+
+   Every treatment below is driven by one number — `--p`, the card's own
+   progress through the window, written by lab.js once a frame. The
+   effects themselves are pure CSS off that number, so a card with two
+   hundred tiles costs one custom-property write a frame rather than two
+   hundred style writes.
+
+   Progress is unitless, so `calc(var(--p) * 100%)` is how it becomes a
+   distance and `calc(var(--p) * 1px)` how it becomes a blur.
+   ------------------------------------------------------------------ */
+
+body[data-page="lab"] {
+  /* The panel sits in the right margin on a wide screen; the feed keeps
+     out of its way rather than running under it. */
+  --panel-w: 20rem;
+}
+
+/* ---------------------------------------------------------------------
+   Head and panel
+   ------------------------------------------------------------------ */
+
+.lab-head {
+  padding: 3.5rem 1.5rem 1.5rem;
+  max-width: 38rem;
+  margin-inline: auto;
+}
+
+.lab-head h1 {
+  margin: .6rem 0 .8rem;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: -.01em;
+}
+
+.lab-head p {
+  margin: 0;
+  color: var(--fg-soft);
+  font-size: .9rem;
+  line-height: 1.7;
+  max-width: 30em;
+}
+
+.lab-back {
+  font-size: .78rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  text-decoration: none;
+}
+
+.lab-back:hover { color: var(--fg); }
+
+.lab-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  width: min(var(--panel-w), 100vw);
+  max-height: 100svh;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.lab-panel-toggle {
+  flex: none;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: .9rem 1.1rem;
+  cursor: pointer;
+}
+
+.lab-panel-toggle:hover { color: var(--fg); }
+
+.lab-panel-toggle::after {
+  content: "–";
+  float: right;
+}
+
+.lab-panel[data-open="false"] .lab-panel-toggle::after { content: "+"; }
+.lab-panel[data-open="false"] .lab-panel-body { display: none; }
+
+.lab-panel-body {
+  overflow-y: auto;
+  padding: .4rem 1.1rem 1.6rem;
+  font-size: .8rem;
+}
+
+.lab-group {
+  border: 0;
+  margin: 0;
+  padding: 1rem 0 .4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lab-group:last-of-type { border-bottom: 0; }
+
+.lab-group > legend {
+  padding: 0;
+  font-size: .7rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+/* A treatment's own knobs go quiet when that treatment isn't on screen,
+   so the panel still shows everything there is without pretending each
+   of it is in play. */
+.lab-group[data-idle="true"] { opacity: .38; }
+
+.lab-field {
+  display: block;
+  margin: .85rem 0;
+}
+
+.lab-field > .lab-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  color: var(--fg-soft);
+  margin-bottom: .3rem;
+}
+
+.lab-field .lab-value {
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.lab-field select {
+  width: 100%;
+  font: inherit;
+  font-size: .8rem;
+  padding: .4rem .5rem;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.lab-field.is-toggle > .lab-label { justify-content: flex-start; }
+
+.lab-field input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin-right: .55em;
+}
+
+.lab-readout {
+  margin: 1rem 0 0;
+  padding: .7rem .8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: .7rem;
+  line-height: 1.6;
+  color: var(--fg-soft);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 11rem;
+  overflow: auto;
+}
+
+.lab-actions {
+  display: flex;
+  gap: .5rem;
+  margin-top: .7rem;
+}
+
+.lab-actions button {
+  flex: 1;
+  appearance: none;
+  font: inherit;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .5rem .4rem;
+  color: var(--fg-soft);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.lab-actions button:hover { color: var(--fg); border-color: var(--fg-faint); }
+
+/* ---------------------------------------------------------------------
+   The feed of specimens
+   ------------------------------------------------------------------ */
+
+.lab-feed {
+  padding: 1rem 1.5rem 60vh;
+  margin-inline: auto;
+  max-width: 56rem;
+}
+
+@media (min-width: 60rem) {
+  .lab-head,
+  .lab-feed { margin-right: var(--panel-w); }
+}
+
+/* On a phone the panel can't sit beside the work, and a panel on top of
+   it is useless — the whole point is watching a card while a slider
+   moves. So it becomes a sheet along the bottom, half the screen at
+   most, with the specimen above it. */
+@media (max-width: 60rem) {
+  .lab-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 52svh;
+    max-height: 52vh;
+    border-left: 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .lab-panel[data-open="true"] ~ .lab-feed { padding-bottom: 60svh; }
+}
+
+.lab-entry {
+  margin: 0 0 clamp(5rem, 16vh, 11rem);
+}
+
+/* The first specimen starts below the fold on purpose: a treatment that
+   is already half-arrived when the page opens can never be watched
+   arriving, which is the only thing this page is for. */
+.lab-entry:first-child { margin-top: 62vh; }
+
+.lab-entry > .lab-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  align-items: baseline;
+  margin-bottom: .9rem;
+  font-size: .78rem;
+}
+
+.lab-caption .lab-kicker {
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lab-caption .lab-note { color: var(--fg-faint); }
+
+.lab-visual {
+  position: relative;
+  overflow: hidden;
+  /* Written per card from the photo's own width and height, so nothing
+     is letterboxed and nothing shifts as an image arrives. */
+  aspect-ratio: var(--ar, 3 / 4);
+  background: var(--surface);
+}
+
+.lab-visual > img,
+.lab-visual > .lab-tiles,
+.lab-visual > .lab-sketch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lab-visual > img {
+  object-fit: cover;
+  display: block;
+}
+
+.lab-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: .7rem;
+  font-size: .8rem;
+  color: var(--fg-soft);
+}
+
+.lab-meta .lab-title { color: var(--fg); }
+
+/* The line, when it is asked for: the same stroke the site draws, over
+   whatever the treatment underneath is doing. */
+.lab-sketch {
+  pointer-events: none;
+}
+
+.lab-sketch path {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: calc(var(--len) * (1 - var(--p)));
+}
+
+/* ---------------------------------------------------------------------
+   1 · Tiles — squares cut from the photo, arriving and leaving
+   ------------------------------------------------------------------ */
+
+.lab-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+
+/* Each tile carries its own delay, --d, placed by the chosen order. The
+   span is how much of the scroll the arrival is spread over: at 1 every
+   tile moves together, at .1 they come in a long train. */
+.lab-tiles > i {
+  background-image: var(--src);
+  background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%);
+  background-position: var(--bx) var(--by);
+  opacity: clamp(0, calc((var(--p) - var(--d) * (1 - var(--span))) / var(--span)), 1);
+  will-change: opacity;
+}
+
+/* The arrival can bring a little size with it: a tile that grows into
+   place reads as built rather than switched on. */
+.lab-visual[data-grow="true"] .lab-tiles > i {
+  --o: clamp(0, calc((var(--p) - var(--d) * (1 - var(--span))) / var(--span)), 1);
+  transform: scale(calc(.82 + .18 * var(--o)));
+}
+
+/* A hairline between tiles, so the grid is legible as a grid when it is
+   half-built. Off at 0 — and with it off every tile is grown by half a
+   pixel, because a grid of fractional widths leaves hairline seams of
+   its own where two tiles meet, and the finished state has to be the
+   photograph and nothing else. */
+.lab-tiles > i {
+  outline: var(--gap) solid var(--bg);
+  outline-offset: calc(var(--gap) * -1);
+  margin: var(--bleed, -.5px);
+}
+
+/* ---------------------------------------------------------------------
+   2 · Dim — the plain photograph, with the reveal under your hand
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-treatment="dim"] > img {
+  opacity: var(--rest);
+  transition: opacity var(--dur-med) var(--ease);
+}
+
+.lab-visual[data-treatment="dim"][data-scrolllinked="true"] > img {
+  /* Reveal follows the scroll between the resting value and the full
+     one, rather than waiting for a pointer. */
+  opacity: calc(var(--rest) + (var(--hover) - var(--rest)) * var(--p));
+  transition: none;
+}
+
+@media (hover: hover) {
+  .lab-visual[data-treatment="dim"]:hover > img { opacity: var(--hover); }
+}
+
+/* ---------------------------------------------------------------------
+   3 · Mask — a curtain, drawn by the scroll
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-treatment="mask"] > img {
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+/* ---------------------------------------------------------------------
+   4 · Clean — nothing at all, as the thing to beat
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-treatment="clean"] > img { opacity: 1; }
+
+/* ---------------------------------------------------------------------
+   5 · Sharpen — soft and grey on the way in, itself in the middle
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-treatment="sharpen"] > img {
+  filter:
+    blur(calc((1 - var(--p)) * var(--blur) * 1px))
+    grayscale(calc((1 - var(--p)) * var(--grey) * 1%))
+    contrast(calc(100% + (1 - var(--p)) * var(--punch) * 1%));
+  /* The blur eats its own edges; a touch of scale hides that it does. */
+  transform: scale(calc(1 + (1 - var(--p)) * var(--blur) * .004));
+}
+
+/* Pixels rather than blur: the photograph really is drawn small, into a
+   canvas a few dozen pixels across, and blown back up — `blur()` with
+   `image-rendering` on the full-size photo only ever looks like blur.
+   The two layers cross-fade, so the blocks resolve into the picture
+   rather than being swapped for it. */
+.lab-pixel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab-visual[data-treatment="sharpen"][data-pixels="true"] > img {
+  filter: grayscale(calc((1 - var(--p)) * var(--grey) * 1%));
+  transform: none;
+  opacity: var(--p);
+}
+
+.lab-visual[data-treatment="sharpen"][data-pixels="true"] .lab-pixel {
+  filter: grayscale(calc((1 - var(--p)) * var(--grey) * 1%));
+  opacity: calc(1 - var(--p));
+}
+
+/* ---------------------------------------------------------------------
+   6 · Slits — blinds opening
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-treatment="slits"] .lab-tiles > i {
+  outline: 0;
+}
+
+/* ---------------------------------------------------------------------
+   7 · Window — a travelling aperture
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-treatment="window"] > img {
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  /* Width and height apart: a band is the full width of the photo and
+     only a little of its height, and a mask as tall as its box has no
+     room left to travel in. */
+  -webkit-mask-size: var(--win-w) var(--win-h);
+  mask-size: var(--win-w) var(--win-h);
+  -webkit-mask-position: var(--mask-x) var(--mask-y);
+  mask-position: var(--mask-x) var(--mask-y);
+}
+
+/* ---------------------------------------------------------------------
+   Reduced motion: every treatment lands on its finished state and stays
+   there, which for all seven is simply --p at 1.
+   ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-visual { --p: 1 !important; }
+}

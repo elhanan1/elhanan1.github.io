@@ -46,6 +46,9 @@ tools/
   cue-lab.html       Bench for the beat of the arrow in a card's corner
   back-float-lab.html Bench for the back link's float on a project page
   draw-lab.html      Bench for where a sketch's line starts and ends as you scroll
+  preview-lab.html   Bench for how a card shows its work: seven treatments, live
+  preview-lab.css    Its styles — every treatment, driven by one number
+  preview-lab.js     Its controls, its specimens and the scroll that drives them
 drafts/
   about-copy.md      Working text for the About page
   bg-lab.html        Bench for how a photo meets the page

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Preview lab — elhanan itzkovich</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="A workbench for trying card treatments. Not part of the site." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&amp;display=swap" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="preview-lab.css" />
+</head>
+<body data-page="lab">
+
+  <header class="lab-head">
+    <a class="lab-back" href="../index.html">&larr; the site</a>
+    <h1>Preview lab</h1>
+    <p>Seven ways a work can meet the page. Scroll the cards, move the
+       controls, and keep what you like — nothing here touches the
+       front page until you say so.</p>
+  </header>
+
+  <!-- Controls are built by lab.js from one spec, so a new knob is one
+       line there rather than markup here. -->
+  <aside class="lab-panel" id="panel" aria-label="Controls">
+    <button class="lab-panel-toggle" id="panel-toggle" type="button" aria-expanded="true">Controls</button>
+    <div class="lab-panel-body" id="panel-body"></div>
+  </aside>
+
+  <main class="lab-feed" id="feed"></main>
+
+  <noscript><p class="lab-head">The bench is the script; with it off there
+    is nothing here but the heading.</p></noscript>
+
+  <script src="../data/works.js"></script>
+  <script src="preview-lab.js"></script>
+</body>
+</html>

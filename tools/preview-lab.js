@@ -1,0 +1,796 @@
+/**
+ * The preview lab.
+ *
+ * A bench for the one open question in the feed: a card is a photograph
+ * with a drawn line over it, and some works don't want the line. So here
+ * are seven other ways the photograph can arrive, each with its own
+ * knobs, over the real works out of data/works.js.
+ *
+ * How it works, in one paragraph: every card is given a single number,
+ * `--p`, its progress through the window, written once a frame. Every
+ * treatment is CSS off that number — opacity, a mask position, a blur
+ * radius — so a card cut into two hundred squares still costs one
+ * property write per frame. Nothing here is imported by the site; when
+ * a treatment is chosen, what moves across is the handful of rules the
+ * readout prints.
+ */
+(function () {
+  "use strict";
+
+  var DATA = window.SITE_DATA;
+  if (!DATA) {
+    document.getElementById("feed").textContent =
+      "data/works.js did not load. Open this over a server " +
+      "(python3 -m http.server) rather than off the disk.";
+    return;
+  }
+
+  /* Every photograph in data/works.js is named from the site's own root,
+     and this bench lives a folder down. */
+  var BASE = "../";
+
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* -------------------------------------------------------------------
+     The works, flattened: the front page's own, then everything hanging
+     off the degree, so a course photograph with no line for it can be
+     tried here too — those are the cards the question is really about.
+     ----------------------------------------------------------------- */
+  function allWorks() {
+    var out = [];
+    var seen = {};
+    function take(w) {
+      if (!w || !w.id || seen[w.id]) return;
+      if (!(w.images && (w.images.medium || w.images.full))) return;
+      seen[w.id] = true;
+      out.push(w);
+    }
+    (DATA.works || []).forEach(take);
+    function walk(node) {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (node.id && node.images) take(node);
+      Object.keys(node).forEach(function (k) {
+        if (k !== "images" && k !== "gallery") walk(node[k]);
+      });
+    }
+    walk(DATA.studies || DATA.degree || DATA.courses || {});
+    return out;
+  }
+
+  var WORKS = allWorks();
+  if (!WORKS.length) return;
+
+  /* -------------------------------------------------------------------
+     The treatments. `note` is what shows above each specimen in compare
+     mode, so the thing you are looking at says what it is.
+     ----------------------------------------------------------------- */
+  var TREATMENTS = [
+    ["tiles",   "Tiles",   "squares cut from the photo, arriving out of order"],
+    ["dim",     "Dim",     "the whole photo, at a strength you set"],
+    ["mask",    "Mask",    "a curtain drawn by the scroll"],
+    ["clean",   "Clean",   "photograph and type, nothing else"],
+    ["sharpen", "Sharpen", "soft and grey on the way in, itself in the middle"],
+    ["slits",   "Slits",   "blinds opening a strip at a time"],
+    ["window",  "Window",  "one aperture travelling across the photo"]
+  ];
+
+  /* -------------------------------------------------------------------
+     Controls. One spec; the panel, the storage and the readout are all
+     built off it, so another knob is a line here and a rule in lab.css.
+     ----------------------------------------------------------------- */
+  var SPEC = [
+    {
+      group: "Bench", always: true, fields: [
+        { id: "mode", type: "select", label: "Showing", value: "compare", options: [
+          ["compare", "One work · every treatment"],
+          ["feed", "Every work · one treatment"]
+        ] },
+        { id: "work", type: "select", label: "Work", value: WORKS[0].id,
+          options: WORKS.map(function (w) { return [w.id, w.title]; }) },
+        { id: "treatment", type: "select", label: "Treatment", value: "tiles",
+          options: TREATMENTS.map(function (t) { return [t[0], t[1]]; }) },
+        { id: "width", type: "range", label: "Card width", value: 72, min: 30, max: 100, step: 1, unit: "%" },
+        { id: "sketch", type: "toggle", label: "Draw the line over it", value: false }
+      ]
+    },
+    {
+      group: "Scroll", always: true, fields: [
+        { id: "cycle", type: "select", label: "Through the window", value: "bounce", options: [
+          ["bounce", "Arrives, then leaves again"],
+          ["hold", "Arrives and stays"]
+        ] },
+        { id: "curve", type: "select", label: "Curve", value: "ease", options: [
+          ["linear", "Even"], ["ease", "Eased"], ["late", "Late and quick"]
+        ] },
+        { id: "reach", type: "range", label: "Over how much screen", value: 70, min: 25, max: 150, step: 5, unit: "%" }
+      ]
+    },
+    {
+      group: "Tiles", owner: ["tiles"], fields: [
+        { id: "cols", type: "range", label: "Squares across", value: 8, min: 2, max: 24, step: 1 },
+        { id: "order", type: "select", label: "Order", value: "scatter", options: [
+          ["scatter", "Scattered"], ["centre", "Out of the middle"],
+          ["rows", "Row by row"], ["cols", "Column by column"],
+          ["diagonal", "Diagonally"], ["edges", "In from the edges"]
+        ] },
+        { id: "span", type: "range", label: "Spread over the scroll", value: 35, min: 5, max: 100, step: 5, unit: "%" },
+        { id: "gap", type: "range", label: "Hairline between", value: 0, min: 0, max: 6, step: 1, unit: "px" },
+        { id: "grow", type: "toggle", label: "Grow into place", value: true }
+      ]
+    },
+    {
+      group: "Dim", owner: ["dim"], fields: [
+        { id: "rest", type: "range", label: "At rest", value: 50, min: 0, max: 100, step: 1, unit: "%" },
+        { id: "hover", type: "range", label: "Hovered / fully in", value: 100, min: 0, max: 100, step: 1, unit: "%" },
+        { id: "scrolllinked", type: "toggle", label: "Follow the scroll, not the pointer", value: false }
+      ]
+    },
+    {
+      group: "Mask", owner: ["mask"], fields: [
+        { id: "direction", type: "select", label: "Drawn from", value: "bottom", options: [
+          ["bottom", "The bottom up"], ["top", "The top down"],
+          ["left", "The left"], ["middle", "The middle out"],
+          ["corner", "The bottom-left corner"]
+        ] },
+        { id: "feather", type: "range", label: "Soft edge", value: 24, min: 0, max: 80, step: 2, unit: "%" }
+      ]
+    },
+    {
+      group: "Sharpen", owner: ["sharpen"], fields: [
+        { id: "blur", type: "range", label: "Blur on the way in", value: 18, min: 0, max: 60, step: 1, unit: "px" },
+        { id: "grey", type: "range", label: "Grey on the way in", value: 100, min: 0, max: 100, step: 5, unit: "%" },
+        { id: "punch", type: "range", label: "Extra contrast", value: 0, min: 0, max: 60, step: 5, unit: "%" },
+        { id: "pixels", type: "toggle", label: "Pixels instead of blur", value: false },
+        { id: "blocks", type: "range", label: "Blocks across (pixels mode)", value: 22, min: 4, max: 80, step: 2 }
+      ]
+    },
+    {
+      group: "Slits", owner: ["slits"], fields: [
+        { id: "slits", type: "range", label: "How many", value: 9, min: 2, max: 40, step: 1 },
+        { id: "slitdir", type: "select", label: "Running", value: "vertical", options: [
+          ["vertical", "Up and down"], ["horizontal", "Across"]
+        ] },
+        { id: "slitorder", type: "select", label: "Order", value: "rows", options: [
+          ["rows", "One after another"], ["scatter", "Scattered"],
+          ["centre", "Out of the middle"], ["edges", "In from the edges"]
+        ] },
+        { id: "slitspan", type: "range", label: "Spread over the scroll", value: 55, min: 5, max: 100, step: 5, unit: "%" }
+      ]
+    },
+    {
+      group: "Window", owner: ["window"], fields: [
+        { id: "win", type: "range", label: "Size of the aperture", value: 55, min: 15, max: 140, step: 5, unit: "%" },
+        { id: "winshape", type: "select", label: "Shape", value: "circle", options: [
+          ["circle", "Round"], ["square", "Square"], ["band", "A band across"]
+        ] },
+        { id: "wintravel", type: "select", label: "Travelling", value: "down", options: [
+          ["down", "Down the photo"], ["diagonal", "Corner to corner"], ["still", "Staying put"]
+        ] },
+        { id: "winfeather", type: "range", label: "Soft edge", value: 35, min: 0, max: 90, step: 5, unit: "%" }
+      ]
+    }
+  ];
+
+  /* The live values, as one flat object: id -> value. */
+  var V = {};
+  SPEC.forEach(function (g) {
+    g.fields.forEach(function (f) { V[f.id] = f.value; });
+  });
+
+  var STORE = "lab-controls-v1";
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (saved) Object.keys(V).forEach(function (k) {
+      if (saved[k] !== undefined) V[k] = saved[k];
+    });
+  } catch (e) { /* a bench with no memory is still a bench */ }
+
+  function remember() {
+    try { localStorage.setItem(STORE, JSON.stringify(V)); } catch (e) {}
+  }
+
+  /* -------------------------------------------------------------------
+     The panel
+     ----------------------------------------------------------------- */
+  var panel = document.getElementById("panel");
+  var body = document.getElementById("panel-body");
+  var toggle = document.getElementById("panel-toggle");
+  var groupEls = {};
+
+  function field(f) {
+    var wrap = document.createElement("label");
+    wrap.className = "lab-field" + (f.type === "toggle" ? " is-toggle" : "");
+    var label = document.createElement("span");
+    label.className = "lab-label";
+    var text = document.createElement("span");
+    text.textContent = f.label;
+    label.appendChild(text);
+
+    var out = null;
+    if (f.type === "range") {
+      out = document.createElement("span");
+      out.className = "lab-value";
+      label.appendChild(out);
+    }
+    wrap.appendChild(label);
+
+    var input;
+    if (f.type === "select") {
+      input = document.createElement("select");
+      f.options.forEach(function (o) {
+        var opt = document.createElement("option");
+        opt.value = o[0];
+        opt.textContent = o[1];
+        input.appendChild(opt);
+      });
+      input.value = V[f.id];
+    } else if (f.type === "toggle") {
+      input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = !!V[f.id];
+      label.insertBefore(input, text);
+    } else {
+      input = document.createElement("input");
+      input.type = "range";
+      input.min = f.min; input.max = f.max; input.step = f.step;
+      input.value = V[f.id];
+    }
+
+    function show() {
+      if (out) out.textContent = V[f.id] + (f.unit || "");
+    }
+    show();
+
+    input.addEventListener("input", function () {
+      V[f.id] = f.type === "toggle" ? input.checked
+        : f.type === "range" ? +input.value : input.value;
+      show();
+      remember();
+      apply();
+    });
+
+    if (f.type !== "toggle") wrap.appendChild(input);
+    return wrap;
+  }
+
+  SPEC.forEach(function (g) {
+    var set = document.createElement("fieldset");
+    set.className = "lab-group";
+    var legend = document.createElement("legend");
+    legend.textContent = g.group;
+    set.appendChild(legend);
+    g.fields.forEach(function (f) { set.appendChild(field(f)); });
+    body.appendChild(set);
+    if (g.owner) g.owner.forEach(function (t) { groupEls[t] = set; });
+  });
+
+  var readout = document.createElement("pre");
+  readout.className = "lab-readout";
+  body.appendChild(readout);
+
+  var actions = document.createElement("div");
+  actions.className = "lab-actions";
+  var copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.textContent = "Copy";
+  var resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.textContent = "Reset";
+  actions.appendChild(copyBtn);
+  actions.appendChild(resetBtn);
+  body.appendChild(actions);
+
+  copyBtn.addEventListener("click", function () {
+    var text = readout.textContent;
+    var done = function () {
+      copyBtn.textContent = "Copied";
+      setTimeout(function () { copyBtn.textContent = "Copy"; }, 1200);
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
+    else done();
+  });
+
+  resetBtn.addEventListener("click", function () {
+    SPEC.forEach(function (g) {
+      g.fields.forEach(function (f) { V[f.id] = f.value; });
+    });
+    remember();
+    // Every control's own element would have to be walked back to its
+    // default one by one; the bench is cheap to build, so it is rebuilt.
+    window.location.reload();
+  });
+
+  toggle.addEventListener("click", function () {
+    var open = panel.dataset.open !== "false";
+    panel.dataset.open = open ? "false" : "true";
+    toggle.setAttribute("aria-expanded", open ? "false" : "true");
+  });
+  panel.dataset.open = window.innerWidth >= 960 ? "true" : "false";
+  toggle.setAttribute("aria-expanded", panel.dataset.open);
+
+  /* -------------------------------------------------------------------
+     The specimens
+     ----------------------------------------------------------------- */
+  var feed = document.getElementById("feed");
+  var cards = [];
+
+  function workById(id) {
+    for (var i = 0; i < WORKS.length; i++) if (WORKS[i].id === id) return WORKS[i];
+    return WORKS[0];
+  }
+
+  function srcOf(work) {
+    var src = (work.images && (work.images.medium || work.images.full)) || "";
+    return src ? BASE + src : "";
+  }
+
+  function buildCard(work, treatment) {
+    var t = TREATMENTS.filter(function (x) { return x[0] === treatment; })[0];
+
+    var entry = document.createElement("article");
+    entry.className = "lab-entry";
+
+    var caption = document.createElement("div");
+    caption.className = "lab-caption";
+    var kicker = document.createElement("span");
+    kicker.className = "lab-kicker";
+    kicker.textContent = t[1];
+    var note = document.createElement("span");
+    note.className = "lab-note";
+    note.textContent = t[2];
+    caption.appendChild(kicker);
+    caption.appendChild(note);
+    entry.appendChild(caption);
+
+    var visual = document.createElement("div");
+    visual.className = "lab-visual";
+    visual.dataset.treatment = treatment;
+    var w = (work.images && work.images.w) || 3;
+    var h = (work.images && work.images.h) || 4;
+    visual.style.setProperty("--ar", w + " / " + h);
+
+    var img = document.createElement("img");
+    img.src = srcOf(work);
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    visual.appendChild(img);
+
+    // Tiles and slits are the same machine with a different grid, so one
+    // layer serves both and the controls decide its shape.
+    var tiles = null;
+    if (treatment === "tiles" || treatment === "slits") {
+      tiles = document.createElement("div");
+      tiles.className = "lab-tiles";
+      visual.appendChild(tiles);
+      // The grid covers the photo, so the photo itself only shows
+      // through the tiles.
+      img.style.opacity = "0";
+    }
+
+    /* The pixel layer, built for every card and only shown by the
+       sharpen treatment in pixels mode: a canvas is cheap while it is
+       empty, and building it here keeps the drawing out of the frame
+       loop. */
+    var pixel = document.createElement("canvas");
+    pixel.className = "lab-pixel";
+    pixel.setAttribute("aria-hidden", "true");
+    visual.appendChild(pixel);
+
+    var pathEl = null;
+    if (work.sketch) {
+      var svgNS = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("class", "lab-sketch");
+      svg.setAttribute("viewBox", work.sketch.viewBox);
+      svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      pathEl = document.createElementNS(svgNS, "path");
+      pathEl.setAttribute("d", work.sketch.path);
+      svg.appendChild(pathEl);
+      visual.appendChild(svg);
+    }
+
+    var meta = document.createElement("div");
+    meta.className = "lab-meta";
+    var title = document.createElement("span");
+    title.className = "lab-title";
+    title.textContent = work.title;
+    var tags = document.createElement("span");
+    tags.textContent = (work.year || "") + (work.category ? " · " + work.category : "");
+    meta.appendChild(title);
+    meta.appendChild(tags);
+
+    entry.appendChild(visual);
+    entry.appendChild(meta);
+    feed.appendChild(entry);
+
+    var card = {
+      entry: entry, visual: visual, img: img, tiles: tiles, pixel: pixel,
+      path: pathEl, treatment: treatment, work: work, p: -1, blocks: 0
+    };
+
+    // The canvas is drawn from a source of its own rather than from the
+    // <img> on the page. A lazily-loaded image that is still far down
+    // the page reports itself loaded but has not been decoded, and
+    // drawing one paints nothing at all — which is a blank canvas over
+    // a photo, i.e. the treatment silently doing nothing.
+    cards.push(card);
+    return card;
+  }
+
+  /* The delay each cell of a grid waits for, 0..1, by the chosen order.
+     Scatter is hashed off the cell's own position rather than random, so
+     a card keeps the same scatter when the page is scrolled past twice.
+   */
+  function delayFor(order, col, row, cols, rows) {
+    var cx = (cols - 1) / 2 || 1;
+    var cy = (rows - 1) / 2 || 1;
+    switch (order) {
+      case "rows": return rows > 1 ? row / (rows - 1) : 0;
+      case "cols": return cols > 1 ? col / (cols - 1) : 0;
+      case "diagonal":
+        return (col + row) / Math.max(1, (cols - 1) + (rows - 1));
+      case "centre": {
+        var d = Math.hypot((col - cx) / cx, (row - cy) / cy);
+        return Math.min(1, d / Math.SQRT2);
+      }
+      case "edges": {
+        var e = Math.hypot((col - cx) / cx, (row - cy) / cy);
+        return 1 - Math.min(1, e / Math.SQRT2);
+      }
+      default: {
+        // A cheap, stable hash of the cell.
+        var n = Math.sin((col + 1) * 12.9898 + (row + 1) * 78.233) * 43758.5453;
+        return n - Math.floor(n);
+      }
+    }
+  }
+
+  /* The photograph at a few dozen pixels across. Drawn `cover`, the
+     same crop the full-size photo is given, so the blocks sit exactly
+     where the picture under them does. */
+  function drawPixels(card) {
+    if (card.treatment !== "sharpen" || !V.pixels) return;
+    var cw = Math.max(2, V.blocks);
+    if (card.blocks === cw) return;
+
+    var source = card.source;
+    if (!source) {
+      source = card.source = new Image();
+      source.decoding = "async";
+      source.addEventListener("load", function () {
+        // Whatever the block count has become by the time it lands.
+        card.blocks = 0;
+        drawPixels(card);
+      });
+      source.src = srcOf(card.work);
+    }
+    if (!source.naturalWidth) return;
+
+    var h = (card.work.images && card.work.images.h) || source.naturalHeight;
+    var w = (card.work.images && card.work.images.w) || source.naturalWidth;
+    var ch = Math.max(2, Math.round(cw * (h / w)));
+    card.blocks = cw;
+    card.pixel.width = cw;
+    card.pixel.height = ch;
+    var ctx = card.pixel.getContext("2d");
+    if (!ctx) return;
+    // Cover: fill on the tighter axis and let the other overflow, the
+    // same crop `object-fit: cover` gives the photo underneath.
+    var scale = Math.max(cw / source.naturalWidth, ch / source.naturalHeight);
+    var dw = source.naturalWidth * scale;
+    var dh = source.naturalHeight * scale;
+    ctx.clearRect(0, 0, cw, ch);
+    try {
+      ctx.drawImage(source, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+    } catch (e) { /* a photo that never arrived has nothing to draw */ }
+  }
+
+  function fillTiles(card) {
+    var cols, rows, order, span;
+    if (card.treatment === "slits") {
+      var n = V.slits;
+      var vertical = V.slitdir === "vertical";
+      cols = vertical ? n : 1;
+      rows = vertical ? 1 : n;
+      order = V.slitorder === "rows" ? (vertical ? "cols" : "rows") : V.slitorder;
+      span = V.slitspan / 100;
+    } else {
+      cols = V.cols;
+      var w = (card.work.images && card.work.images.w) || 3;
+      var h = (card.work.images && card.work.images.h) || 4;
+      rows = Math.max(1, Math.round(cols * (h / w)));
+      order = V.order;
+      span = V.span / 100;
+    }
+
+    var el = card.tiles;
+    var signature = [cols, rows, order].join(":");
+    el.style.setProperty("--cols", cols);
+    el.style.setProperty("--rows", rows);
+    el.style.setProperty("--span", span);
+    var gap = card.treatment === "slits" ? 0 : V.gap;
+    el.style.setProperty("--gap", gap + "px");
+    // Tiles meet edge to edge only when no hairline is asked for.
+    el.style.setProperty("--bleed", gap ? "0px" : "-.5px");
+    el.style.setProperty("--src", 'url("' + srcOf(card.work) + '")');
+    card.visual.dataset.grow = card.treatment === "tiles" && V.grow ? "true" : "false";
+
+    // Only rebuilt when the grid itself changed; a slider that moves the
+    // spread or the hairline just writes a property.
+    if (el.dataset.sig === signature) return;
+    el.dataset.sig = signature;
+    el.textContent = "";
+
+    var frag = document.createDocumentFragment();
+    for (var row = 0; row < rows; row++) {
+      for (var col = 0; col < cols; col++) {
+        var i = document.createElement("i");
+        // A one-column or one-row grid has no fraction to slide along:
+        // the background must not be positioned at all, or the single
+        // strip shows the whole photo squeezed into it.
+        i.style.setProperty("--bx", cols > 1 ? (col / (cols - 1)) * 100 + "%" : "0%");
+        i.style.setProperty("--by", rows > 1 ? (row / (rows - 1)) * 100 + "%" : "0%");
+        i.style.setProperty("--d", delayFor(order, col, row, cols, rows).toFixed(3));
+        frag.appendChild(i);
+      }
+    }
+    el.appendChild(frag);
+  }
+
+  /* The mask strings. Both of the masked treatments want a shape that
+     moves with --p, and a mask is a string, so they are written here
+     and handed to the CSS as one property. */
+  function maskFor(treatment) {
+    if (treatment === "mask") {
+      var f = V.feather;
+      var reach = 100 + f;
+      var lead = "calc(var(--p) * " + reach + "% - " + f + "%)";
+      var edge = "calc(var(--p) * " + reach + "%)";
+      switch (V.direction) {
+        case "top":
+          return "linear-gradient(to bottom, #000 " + lead + ", transparent " + edge + ")";
+        case "left":
+          return "linear-gradient(to right, #000 " + lead + ", transparent " + edge + ")";
+        case "corner":
+          return "linear-gradient(to top right, #000 " + lead + ", transparent " + edge + ")";
+        case "middle":
+          return "linear-gradient(to bottom," +
+            " transparent calc(50% - var(--p) * 50%)," +
+            " #000 calc(50% - var(--p) * 50% + " + (f / 2) + "%)," +
+            " #000 calc(50% + var(--p) * 50% - " + (f / 2) + "%)," +
+            " transparent calc(50% + var(--p) * 50%))";
+        default:
+          return "linear-gradient(to top, #000 " + lead + ", transparent " + edge + ")";
+      }
+    }
+    // The travelling window.
+    var soft = Math.max(0, 100 - V.winfeather);
+    if (V.winshape === "square") {
+      return "linear-gradient(#000, #000)";
+    }
+    if (V.winshape === "band") {
+      // Soft at both lips, solid between them, across the full width.
+      var lip = (100 - soft) / 2;
+      return "linear-gradient(to bottom, transparent 0, #000 " + lip +
+        "%, #000 " + (100 - lip) + "%, transparent 100%)";
+    }
+    // closest-side keeps it a real circle inside its own tile; the
+    // default (farthest-corner) leaves the sides solid where the tile
+    // is not square, which reads as a rounded rectangle.
+    return "radial-gradient(circle closest-side at 50% 50%, #000 " + soft + "%, transparent 100%)";
+  }
+
+  /* Everything the controls say, written onto one card. */
+  function dress(card) {
+    var t = card.treatment;
+    var v = card.visual;
+
+    if (card.tiles) fillTiles(card);
+
+    if (t === "dim") {
+      v.style.setProperty("--rest", V.rest / 100);
+      v.style.setProperty("--hover", V.hover / 100);
+      v.dataset.scrolllinked = V.scrolllinked ? "true" : "false";
+    }
+
+    if (t === "mask") {
+      v.style.setProperty("--mask", maskFor("mask"));
+    }
+
+    if (t === "sharpen") {
+      v.style.setProperty("--blur", V.blur);
+      v.style.setProperty("--grey", V.grey);
+      v.style.setProperty("--punch", V.punch);
+      v.dataset.pixels = V.pixels ? "true" : "false";
+      if (V.pixels) {
+        // A new block count is a different canvas, not a redraw of the
+        // same one.
+        if (card.blocks !== Math.max(2, V.blocks)) card.blocks = 0;
+        drawPixels(card);
+      }
+    }
+
+    if (t === "window") {
+      var band = V.winshape === "band";
+      v.style.setProperty("--mask", maskFor("window"));
+      // A band spans the photo and is only as deep as the aperture; a
+      // circle or a square is the aperture both ways.
+      v.style.setProperty("--win-w", band ? "100%" : V.win + "%");
+      v.style.setProperty("--win-h", V.win + "%");
+      var travel = V.wintravel;
+      v.style.setProperty("--mask-x",
+        travel === "diagonal" ? "calc(var(--p) * 100%)" : "50%");
+      v.style.setProperty("--mask-y",
+        travel === "still" ? "50%" : "calc(var(--p) * 100%)");
+    }
+
+    // The line, over whatever is underneath, when it is asked for.
+    if (card.path) {
+      var on = !!V.sketch;
+      card.path.parentNode.style.display = on ? "" : "none";
+      if (on && !card.path.dataset.len) {
+        var len = 0;
+        try { len = card.path.getTotalLength(); } catch (e) { len = 0; }
+        card.path.dataset.len = len;
+        v.style.setProperty("--len", len);
+      }
+    }
+
+    v.style.setProperty("--p", reduceMotion ? 1 : 0);
+  }
+
+  function build() {
+    feed.textContent = "";
+    cards = [];
+    if (V.mode === "compare") {
+      var work = workById(V.work);
+      TREATMENTS.forEach(function (t) { buildCard(work, t[0]); });
+    } else {
+      WORKS.forEach(function (w) { buildCard(w, V.treatment); });
+    }
+    cards.forEach(dress);
+    measure();
+    frame();
+  }
+
+  /* -------------------------------------------------------------------
+     Progress: one scroll listener, one frame, one number per card.
+     ----------------------------------------------------------------- */
+  var queued = false;
+
+  function curve(x) {
+    if (V.curve === "linear") return x;
+    if (V.curve === "late") return x * x * x;
+    return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  }
+
+  function frame() {
+    queued = false;
+    if (reduceMotion) return;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var reach = (V.reach / 100) * vh;
+
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var r = card.entry.getBoundingClientRect();
+      if (r.bottom < -vh || r.top > vh * 2) continue;
+
+      // Where the card's middle is on the way up the window: 0 as it
+      // comes in at the bottom, 1 as it leaves at the top.
+      var mid = r.top + r.height / 2;
+      var t = 1 - (mid + reach / 2) / (vh + reach);
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+
+      var p;
+      if (V.cycle === "bounce") {
+        // Arrives on the way in and leaves again on the way out, with a
+        // flat middle where the work is simply there to be looked at.
+        var hold = .22;
+        if (t < .5 - hold) p = t / (.5 - hold);
+        else if (t > .5 + hold) p = (1 - t) / (.5 - hold);
+        else p = 1;
+      } else {
+        p = Math.min(1, t / .55);
+      }
+      p = curve(Math.max(0, Math.min(1, p)));
+
+      // Two decimals is finer than any eye on a 1000px card, and keeps
+      // the style write off frames where nothing actually moved.
+      var q = Math.round(p * 100) / 100;
+      if (q !== card.p) {
+        card.p = q;
+        card.visual.style.setProperty("--p", q);
+      }
+    }
+  }
+
+  function queue() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(frame);
+  }
+
+  function measure() {
+    feed.querySelectorAll(".lab-entry").forEach(function (el) {
+      el.style.width = V.width + "%";
+    });
+  }
+
+  /* What the readout prints: the rules that would travel to style.css if
+     this is the one. Only the treatment actually on screen, so it is
+     something you could paste rather than a dump of the bench. */
+  function describe() {
+    var t = V.mode === "compare" ? null : V.treatment;
+    var lines = [];
+    function say(name, pairs) {
+      lines.push("/* " + name + " */");
+      pairs.forEach(function (p) { lines.push("  " + p[0] + ": " + p[1] + ";"); });
+    }
+    var all = {
+      tiles: function () {
+        return [["--cols", V.cols], ["--span", (V.span / 100).toFixed(2)],
+          ["--gap", V.gap + "px"], ["order", V.order], ["grow", V.grow]];
+      },
+      dim: function () {
+        return [["--preview-dim", (V.rest / 100).toFixed(2)],
+          ["--preview-full", (V.hover / 100).toFixed(2)],
+          ["driven-by", V.scrolllinked ? "scroll" : "pointer"]];
+      },
+      mask: function () {
+        return [["mask-image", maskFor("mask")], ["from", V.direction]];
+      },
+      clean: function () { return [["nothing", "the photograph as it is"]]; },
+      sharpen: function () {
+        return [["blur", V.blur + "px"], ["grayscale", V.grey + "%"],
+          ["contrast", "+" + V.punch + "%"], ["mode", V.pixels ? "pixelated" : "blur"]];
+      },
+      slits: function () {
+        return [["count", V.slits], ["running", V.slitdir],
+          ["order", V.slitorder], ["--span", (V.slitspan / 100).toFixed(2)]];
+      },
+      window: function () {
+        return [["mask-image", maskFor("window")],
+          ["mask-size", (V.winshape === "band" ? "100% " : V.win + "% ") + V.win + "%"],
+          ["travel", V.wintravel]];
+      }
+    };
+    lines.push("scroll: " + V.cycle + ", " + V.curve + ", over " + V.reach + "% of the screen");
+    lines.push("card: " + V.width + "% wide, line " + (V.sketch ? "on" : "off"));
+    lines.push("");
+    if (t) say(t, all[t]());
+    else Object.keys(all).forEach(function (k) { say(k, all[k]()); });
+    readout.textContent = lines.join("\n");
+  }
+
+  /* Which groups of knobs are in play, so the rest can go quiet. */
+  function markGroups() {
+    var live = V.mode === "compare" ? null : V.treatment;
+    Object.keys(groupEls).forEach(function (t) {
+      groupEls[t].dataset.idle = live && live !== t ? "true" : "false";
+    });
+  }
+
+  var shape = "";
+  function apply() {
+    // A change of what is on the bench rebuilds it; a change of a knob
+    // only re-dresses what is already there.
+    var next = V.mode + "|" + V.work + "|" + V.treatment;
+    if (next !== shape) {
+      shape = next;
+      build();
+    } else {
+      cards.forEach(dress);
+      measure();
+      frame();
+    }
+    markGroups();
+    describe();
+  }
+
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", function () { measure(); queue(); });
+
+  apply();
+})();
