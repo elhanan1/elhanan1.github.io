@@ -911,9 +911,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 .works-feed:has(.swap-stage) { padding: 0; }
 
 /* A scrollbar would measure a page that is mostly one frame held
-   still, which says nothing true about where the reader is. */
-body:has(.swap-stage) { scrollbar-width: none; -ms-overflow-style: none; }
-body:has(.swap-stage)::-webkit-scrollbar { width: 0; height: 0; display: none; }
+   still, which says nothing true about where the reader is. On the
+   root element, not on the body: the bar down the side of the window
+   is the root's, and a rule on the body is read and then ignored. */
+html:has(.swap-stage) { scrollbar-width: none; -ms-overflow-style: none; }
+html:has(.swap-stage)::-webkit-scrollbar { width: 0; height: 0; display: none; }
+html:has(.swap-stage) body { scrollbar-width: none; }
 
 .swap-stage {
   position: relative;
