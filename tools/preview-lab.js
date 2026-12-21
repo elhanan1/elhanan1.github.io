@@ -185,6 +185,11 @@
           ["cover", "ממלא את המסגרת וחותך"], ["contain", "התמונה כולה, בלי לחתוך"]
         ] },
         { id: "swapdrift", type: "range", label: "כל עבודה יושבת במקום אחר", value: 0, min: 0, max: 20, step: 1, unit: "vw" },
+        { id: "swapmove", type: "select", label: "זזות במרחב תוך כדי הגלילה", value: "none", options: [
+          ["none", "עומדות במקום"], ["side", "ימינה ושמאלה"],
+          ["vertical", "למעלה ולמטה"], ["both", "באלכסון"]
+        ] },
+        { id: "swapmoveamt", type: "range", label: "כמה הן זזות", value: 12, min: 2, max: 40, step: 2, unit: "vw" },
         { id: "swaptext", type: "toggle", label: "הטקסט מתחלף יחד", value: true }
       ]
     },
@@ -1601,6 +1606,21 @@
     var size = m0.size + (m1.size - m0.size) * t;
     var dx = m0.dx + (m1.dx - m0.dx) * t;
     var dy = m0.dy + (m1.dy - m0.dy) * t;
+
+    /* And the travel itself: through a crossing the frame slides across
+       the window rather than standing still while its squares change.
+       The direction turns over at every crossing, so where one ends is
+       where the next begins and the run never jumps — right, then left,
+       then right again. */
+    if (V.swapmove !== "none") {
+      var amt = V.swapmoveamt;
+      var way = (i % 2 === 0) ? 1 : -1;
+      var travelled = (t - 0.5) * amt * way;
+      if (V.swapmove !== "vertical") dx += travelled;
+      // Less room above and below than across, and the other way about,
+      // so "both" reads as a diagonal rather than as one slide.
+      if (V.swapmove !== "side") dy -= travelled * 0.45;
+    }
     var had = stage.metrics;
     if (!had || Math.abs(had.size - size) > 0.002 ||
         Math.abs(had.dx - dx) > 0.02 || Math.abs(had.dy - dy) > 0.02) {
@@ -1821,7 +1841,8 @@
           ["order", V.swaporder], ["hold", V.swaphold + "vh a work"],
           ["gap-to-background", V.swapgap], ["text-swaps", V.swaptext],
           ["size-vary", V.sizes === "random" ? V.sizespread + "%" : "none"],
-          ["place", V.swapdrift + "vw"]];
+          ["place", V.swapdrift + "vw"],
+          ["travel", V.swapmove === "none" ? "none" : V.swapmove + " " + V.swapmoveamt + "vw"]];
       },
       window: function () {
         return [["mask-image", maskFor("window")],
