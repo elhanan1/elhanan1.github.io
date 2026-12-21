@@ -117,12 +117,34 @@
         ] },
         { id: "span", type: "range", label: "נמרח על פני הגלילה", value: 35, min: 5, max: 100, step: 5, unit: "%" },
         { id: "gap", type: "range", label: "קו שיער ביניהם", value: 0, min: 0, max: 6, step: 1, unit: "px" },
-        { id: "grow", type: "toggle", label: "לגדול לתוך המקום", value: true }
+        { id: "tilesoft", type: "range", label: "רכות של ריבוע בודד", value: 100, min: 0, max: 100, step: 5, unit: "%" },
+        { id: "grow", type: "toggle", label: "לגדול לתוך המקום", value: true },
+        { id: "tint", type: "select", label: "צבע", value: "none", options: [
+          ["none", "בלי צבע"],
+          ["flash", "הבזק צבע ואז התמונה"],
+          ["solid", "חלק מהריבועים נשארים צבע"],
+          ["blocks", "הכל צבע, בלי תמונה"]
+        ] },
+        { id: "palette", type: "select", label: "פלטה", value: "pop", options: [
+          ["pop", "פופ"], ["site", "של האתר"], ["paper", "נייר"], ["mono", "שחור־לבן"]
+        ] },
+        { id: "tintshare", type: "range", label: "כמה ריבועים צבועים", value: 35, min: 5, max: 100, step: 5, unit: "%" },
+        { id: "flash", type: "range", label: "כמה הצבע מקדים את התמונה", value: 18, min: 0, max: 100, step: 2, unit: "%" },
+        { id: "churn", type: "toggle", label: "בלי סוף: ריבועים מתחלפים כל הזמן", value: false },
+        { id: "churnkeep", type: "range", label: "כמה מהתמונה גלוי בכל רגע", value: 45, min: 5, max: 95, step: 5, unit: "%" },
+        { id: "churnrate", type: "range", label: "קצב", value: 50, min: 5, max: 100, step: 5, unit: "%" },
+        { id: "churnsoft", type: "range", label: "רכות ההחלפה", value: 30, min: 0, max: 100, step: 10, unit: "%" }
       ]
     },
     {
       group: "החלפה במקום", owner: ["swap"], fields: [
-        { id: "swapcols", type: "range", label: "ריבועים לרוחב", value: 10, min: 2, max: 24, step: 1 },
+        { id: "swapstyle", type: "select", label: "איך העבודה נבנית", value: "tiles", options: [
+          ["tiles", "ריבועים"], ["pixels", "פיקסלים"], ["mask", "מסכה"],
+          ["slits", "תריס"], ["window", "צוהר"], ["sharpen", "חידוד"],
+          ["fade", "הצלבה רכה"]
+        ] },
+        { id: "swapcols", type: "range", label: "ריבועים לרוחב (או רצועות)", value: 10, min: 2, max: 24, step: 1 },
+        { id: "swaptint", type: "toggle", label: "הבזק צבע לפני התמונה", value: false },
         { id: "swaporder", type: "select", label: "סדר", value: "scatter", options: [
           ["scatter", "מפוזר"], ["centre", "מהמרכז החוצה"],
           ["rows", "שורה אחר שורה"], ["cols", "עמודה אחר עמודה"],
@@ -329,6 +351,37 @@
   toggle.setAttribute("aria-expanded", panel.dataset.open);
 
   /* -------------------------------------------------------------------
+     Colour
+
+     Four sets, and a tile takes one at random — but by a hash of where
+     it is, not by Math.random, so a card keeps its colours when it is
+     dressed again. The site's own accent leads its set; the pop set is
+     there to be louder than anything else on the page, which is the
+     whole request.
+     ----------------------------------------------------------------- */
+  var PALETTES = {
+    pop: ["#ff3b30", "#ff9500", "#ffd60a", "#32d74b", "#0a84ff", "#bf5af2", "#ff2d55"],
+    site: ["#d2561c", "#e8a33d", "#6b705c", "#a5a58d", "#2f3e46"],
+    paper: ["#e7e2d6", "#d6cfc0", "#c2b9a6", "#a79e8b", "#8d8775"],
+    mono: ["#111111", "#3d3d3d", "#6e6e6e", "#a8a8a8", "#efefef"]
+  };
+
+  function colourFor(col, row) {
+    var set = PALETTES[V.palette] || PALETTES.pop;
+    var n = Math.sin((col + 1) * 45.233 + (row + 1) * 19.7) * 10403.77;
+    n = n - Math.floor(n);
+    return set[Math.floor(n * set.length) % set.length];
+  }
+
+  /* Whether this tile is one of the coloured ones, at the share asked
+     for — again a hash, so the same tiles stay coloured. */
+  function isSolid(col, row, share) {
+    var n = Math.sin((col + 1) * 7.919 + (row + 1) * 33.1) * 7817.13;
+    n = n - Math.floor(n);
+    return n < share;
+  }
+
+  /* -------------------------------------------------------------------
      The specimens
      ----------------------------------------------------------------- */
   var feed = document.getElementById("feed");
@@ -525,37 +578,154 @@
     }
 
     var el = card.tiles;
-    var signature = [cols, rows, order].join(":");
+    var tint = card.treatment === "tiles" ? V.tint : "none";
+    var share = V.tintshare / 100;
+    var signature = [cols, rows, order, tint, V.palette, share].join(":");
     el.style.setProperty("--cols", cols);
     el.style.setProperty("--rows", rows);
     el.style.setProperty("--span", span);
+    /* A tile's own fade, apart from how far apart the tiles are spread.
+       At 100% it is as long as the spread, which is how this started
+       and still the default; at nothing a tile simply changes, which is
+       what a block of colour wants — a colour that fades up over a
+       third of a scroll never looks like a colour. */
+    el.style.setProperty("--tsoft",
+      Math.max(0.004, span * (V.tilesoft / 100)).toFixed(4));
+    el.style.setProperty("--flash", (V.flash / 100).toFixed(3));
     var gap = card.treatment === "slits" ? 0 : V.gap;
     el.style.setProperty("--gap", gap + "px");
     // Tiles meet edge to edge only when no hairline is asked for.
     el.style.setProperty("--bleed", gap ? "0px" : "-.5px");
-    el.style.setProperty("--src", 'url("' + srcOf(card.work) + '")');
     card.visual.dataset.grow = card.treatment === "tiles" && V.grow ? "true" : "false";
+    card.visual.dataset.tint = tint;
+
+    var churning = card.treatment === "tiles" && V.churn;
+    card.visual.dataset.churn = churning ? "true" : "false";
+    el.style.setProperty("--churn-ease", (V.churnsoft / 100 * 0.8).toFixed(2) + "s");
 
     // Only rebuilt when the grid itself changed; a slider that moves the
     // spread or the hairline just writes a property.
-    if (el.dataset.sig === signature) return;
-    el.dataset.sig = signature;
-    el.textContent = "";
-
-    var frag = document.createDocumentFragment();
-    for (var row = 0; row < rows; row++) {
-      for (var col = 0; col < cols; col++) {
-        var i = document.createElement("i");
-        // A one-column or one-row grid has no fraction to slide along:
-        // the background must not be positioned at all, or the single
-        // strip shows the whole photo squeezed into it.
-        i.style.setProperty("--bx", cols > 1 ? (col / (cols - 1)) * 100 + "%" : "0%");
-        i.style.setProperty("--by", rows > 1 ? (row / (rows - 1)) * 100 + "%" : "0%");
-        i.style.setProperty("--d", delayFor(order, col, row, cols, rows).toFixed(3));
-        frag.appendChild(i);
+    if (el.dataset.sig !== signature) {
+      el.dataset.sig = signature;
+      el.textContent = "";
+      var src = srcOf(card.work);
+      var frag = document.createDocumentFragment();
+      for (var row = 0; row < rows; row++) {
+        for (var col = 0; col < cols; col++) {
+          var i = document.createElement("i");
+          i.style.setProperty("--col", col);
+          i.style.setProperty("--row", row);
+          i.style.setProperty("--d", delayFor(order, col, row, cols, rows).toFixed(3));
+          if (tint !== "none") {
+            i.style.setProperty("--c", colourFor(col, row));
+            if (tint === "solid" && isSolid(col, row, share)) i.dataset.solid = "true";
+          }
+          var img = document.createElement("img");
+          img.alt = "";
+          img.decoding = "async";
+          img.src = src;
+          i.appendChild(img);
+          frag.appendChild(i);
+        }
       }
+      el.appendChild(frag);
+      card.churnOn = null;
     }
-    el.appendChild(frag);
+
+    if (churning) startChurn(card);
+    else stopChurn(card);
+  }
+
+  /* -------------------------------------------------------------------
+     The churn.
+
+     A few tiles change their minds every so often, for as long as the
+     page is open, and the photograph is never whole. It is on a timer
+     rather than the frame loop: the point is that it keeps going while
+     nothing is happening, and a tick that touches six tiles is cheaper
+     on its own clock than a frame that walks all three hundred.
+     ----------------------------------------------------------------- */
+  function stopChurn(card) {
+    if (card.churnTimer) {
+      clearInterval(card.churnTimer);
+      card.churnTimer = null;
+    }
+  }
+
+  function startChurn(card) {
+    stopChurn(card);
+    var cells = card.tiles.children;
+    var total = cells.length;
+    if (!total) return;
+    var keep = Math.round(total * (V.churnkeep / 100));
+
+    /* Start from a standing state at the share asked for, rather than
+       from nothing: an empty card that fills over the first few seconds
+       looks like a page still loading. */
+    if (!card.churnOn || card.churnOn.length !== total) {
+      card.churnOn = [];
+      for (var k = 0; k < total; k++) card.churnOn.push(false);
+    }
+    var on = card.churnOn;
+
+    var set = (function () {
+      var share = V.tintshare / 100;
+      var sets = PALETTES[V.palette] || PALETTES.pop;
+      return function (idx, state) {
+        on[idx] = state;
+        var cell = cells[idx];
+        cell.style.setProperty("--up", state ? 1 : 0);
+        if (!state || V.tint === "none") return;
+        /* A tile coming back brings a different colour with it, and
+           decides afresh whether it is colour or photograph — which is
+           what makes a coloured churn worth watching. Here the choice
+           is made on the spot rather than by the hash the scrolled
+           tiles use: a tile that always came back the same colour, in
+           the same places, would read as a pattern rather than a churn.
+         */
+        cell.style.setProperty("--c", sets[Math.floor(Math.random() * sets.length)]);
+        var asColour = V.tint === "blocks" || Math.random() < share;
+        if (asColour) cell.dataset.solid = "true";
+        else delete cell.dataset.solid;
+      };
+    })();
+
+    var live = 0;
+    for (var m = 0; m < total; m++) {
+      if (on[m]) live++;
+    }
+    while (live < keep) { var a = pickOff(on); if (a < 0) break; set(a, true); live++; }
+    while (live > keep) { var b = pickOn(on); if (b < 0) break; set(b, false); live--; }
+
+    function pickOff(list) {
+      for (var t = 0; t < 40; t++) {
+        var i = Math.floor(Math.random() * list.length);
+        if (!list[i]) return i;
+      }
+      return list.indexOf(false);
+    }
+    function pickOn(list) {
+      for (var t = 0; t < 40; t++) {
+        var i = Math.floor(Math.random() * list.length);
+        if (list[i]) return i;
+      }
+      return list.indexOf(true);
+    }
+
+    // How often, and how many at a time: a slow rate moves two tiles
+    // every half second, a fast one a dozen every sixty milliseconds.
+    var rate = Math.round(520 - (V.churnrate / 100) * 460);
+    var each = Math.max(1, Math.round(total * 0.012 * (0.4 + V.churnrate / 100)));
+
+    card.churnTimer = setInterval(function () {
+      for (var n = 0; n < each; n++) {
+        var off = pickOn(on);
+        var upp = pickOff(on);
+        if (off < 0 || upp < 0) return;
+        set(off, false);
+        set(upp, true);
+      }
+    }, rate);
   }
 
   /* The mask strings. Both of the masked treatments want a shape that
@@ -661,9 +831,15 @@
   }
 
   function build() {
+    cards.forEach(stopChurn);
     feed.textContent = "";
     cards = [];
     stage = null;
+    /* The scroll bar is the one thing on screen that keeps saying the
+       page is moving, and in this mode the whole idea is that it is
+       not: the works stand still and change in place. The scroll still
+       works — the bar is only hidden, and only here. */
+    document.documentElement.dataset.swap = V.mode === "swap" ? "true" : "";
     if (V.mode === "swap") {
       buildStage();
       dressStage();
@@ -717,12 +893,31 @@
     var visual = document.createElement("div");
     visual.className = "lab-visual lab-swap";
 
+    /* Two ways to hold a work, and the style decides which is in use.
+       A grid of squares, for the crossings that are made of squares;
+       and plain images, for the ones that are made of a mask, a blur or
+       a fade — those want one photograph they can act on, not three
+       hundred. Both are built; only one is shown. */
     var under = document.createElement("div");
     under.className = "lab-tiles lab-under";
     var over = document.createElement("div");
     over.className = "lab-tiles lab-over";
+
+    var plainUnder = document.createElement("img");
+    plainUnder.className = "lab-plain lab-plain-under";
+    plainUnder.alt = "";
+    var pixel = document.createElement("canvas");
+    pixel.className = "lab-plain lab-pixel-over";
+    pixel.setAttribute("aria-hidden", "true");
+    var plainOver = document.createElement("img");
+    plainOver.className = "lab-plain lab-plain-over";
+    plainOver.alt = "";
+
     visual.appendChild(under);
+    visual.appendChild(plainUnder);
     visual.appendChild(over);
+    visual.appendChild(pixel);
+    visual.appendChild(plainOver);
 
     // Two meta lines in the same place, crossing over with the photo.
     var meta = document.createElement("div");
@@ -753,8 +948,10 @@
 
     stage = {
       el: el, inner: inner, card: card, visual: visual,
-      under: under, over: over, lineA: lineA, lineB: lineB,
-      count: count, index: -1, t: -1, sig: ""
+      under: under, over: over,
+      plainUnder: plainUnder, plainOver: plainOver, pixel: pixel,
+      lineA: lineA, lineB: lineB,
+      count: count, index: -1, t: -1, sig: "", blocks: 0, source: null
     };
   }
 
@@ -768,6 +965,7 @@
         cell.style.setProperty("--col", col);
         cell.style.setProperty("--row", row);
         cell.style.setProperty("--d", delayFor(order, col, row, cols, rows).toFixed(3));
+        if (V.swaptint) cell.style.setProperty("--c", colourFor(col, row));
         var img = document.createElement("img");
         img.alt = "";
         img.decoding = "async";
@@ -779,12 +977,21 @@
   }
 
   function dressStage() {
+    var style = V.swapstyle;
+    // Squares, or one photograph the crossing acts on.
+    var form = (style === "tiles" || style === "slits") ? "tiles" : "plain";
+    stage.visual.dataset.style = style;
+    stage.visual.dataset.form = form;
+    stage.visual.dataset.tint = V.swaptint ? "flash" : "none";
+
     var cols = V.swapcols;
     var shape = V.swapshape.split("/");
     var ar = (+shape[0]) / (+shape[1]);
     // Square-ish cells: as many rows as fit the frame at the same size.
     var rows = Math.max(1, Math.round(cols / ar));
-    var sig = [cols, rows, V.swaporder].join(":");
+    // A blind is one row of tall strips, however the frame is shaped.
+    if (style === "slits") rows = 1;
+    var sig = [cols, rows, V.swaporder, V.swaptint, V.palette].join(":");
 
     stage.visual.style.setProperty("--ar", V.swapshape);
     stage.cols = cols;
@@ -820,6 +1027,27 @@
     stage.el.style.setProperty("--steps", Math.max(1, WORKS.length - 1));
     stage.visual.dataset.text = V.swaptext ? "true" : "false";
 
+    /* The masks the two masked styles use are the same strings the
+       scrolled treatments use, written against --p — so the card lends
+       --t to --p (see the CSS) and the strings need no second version.
+       Their knobs live in their own groups, which is where the bench
+       lights up when one of these styles is chosen. */
+    if (style === "mask") stage.visual.style.setProperty("--mask", maskFor("mask"));
+    if (style === "window") {
+      var band = V.winshape === "band";
+      stage.visual.style.setProperty("--mask", maskFor("window"));
+      stage.visual.style.setProperty("--win-w", band ? "100%" : V.win + "%");
+      stage.visual.style.setProperty("--win-h", V.win + "%");
+      stage.visual.style.setProperty("--mask-x",
+        V.wintravel === "diagonal" ? "calc(var(--t) * 100%)" : "50%");
+      stage.visual.style.setProperty("--mask-y",
+        V.wintravel === "still" ? "50%" : "calc(var(--t) * 100%)");
+    }
+    if (style === "sharpen") {
+      stage.visual.style.setProperty("--blur", V.blur);
+      stage.visual.style.setProperty("--grey", V.grey);
+    }
+
     if (stage.sig !== sig) {
       stage.sig = sig;
       fillStageLayer(stage.under, cols, rows, V.swaporder);
@@ -849,6 +1077,20 @@
     paint(stage.under, cur);
     paint(stage.over, next);
 
+    function plain(img, work) {
+      var src = work ? srcOf(work) : "";
+      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      img.style.visibility = work ? "" : "hidden";
+    }
+    plain(stage.plainUnder, cur);
+    plain(stage.plainOver, next);
+
+    // The pixels are of the work coming, so they are redrawn for it.
+    stage.source = null;
+    stage.blocks = 0;
+    stage.pixel.style.visibility = next ? "" : "hidden";
+    if (next && V.swapstyle === "pixels") drawStagePixels(0);
+
     function say(line, work) {
       line.title.textContent = work ? work.title : "";
       line.tags.textContent = work
@@ -857,6 +1099,55 @@
     say(stage.lineA, cur);
     say(stage.lineB, next);
     stage.count.textContent = (i + 1) + " / " + WORKS.length;
+  }
+
+  /* The work coming, drawn small and blown back up — and getting finer
+     as the crossing goes on, so it resolves rather than appears. The
+     canvas is a few dozen pixels across, so redrawing it as the count
+     changes costs next to nothing; it is drawn from a source of its
+     own, since a lazily-loaded image reports itself loaded long before
+     it can be drawn. */
+  function drawStagePixels(t) {
+    var next = WORKS[stage.index + 1];
+    if (!next) return;
+    var coarse = Math.max(3, V.blocks);
+    // Coarse at the start, fine by the end, in steps so the redraws are
+    // countable rather than one a frame.
+    var want = Math.round(coarse + (110 - coarse) * Math.pow(t, 2));
+    want = Math.max(3, Math.round(want / 3) * 3);
+    if (want === stage.blocks) return;
+
+    if (!stage.source || stage.sourceFor !== next.id) {
+      stage.sourceFor = next.id;
+      stage.blocks = 0;
+      var img = stage.source = new Image();
+      img.decoding = "async";
+      img.addEventListener("load", function () {
+        stage.blocks = 0;
+        drawStagePixels(stage.t > 0 ? stage.t : 0);
+      });
+      img.src = srcOf(next);
+      return;
+    }
+    var source = stage.source;
+    if (!source.naturalWidth) return;
+
+    var shape = V.swapshape.split("/");
+    var ar = (+shape[0]) / (+shape[1]);
+    var cw = want;
+    var ch = Math.max(2, Math.round(cw / ar));
+    stage.blocks = want;
+    stage.pixel.width = cw;
+    stage.pixel.height = ch;
+    var ctx = stage.pixel.getContext("2d");
+    if (!ctx) return;
+    var scale = Math.max(cw / source.naturalWidth, ch / source.naturalHeight);
+    var dw = source.naturalWidth * scale;
+    var dh = source.naturalHeight * scale;
+    ctx.clearRect(0, 0, cw, ch);
+    try {
+      ctx.drawImage(source, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+    } catch (e) { /* nothing to draw yet */ }
   }
 
   /* The scroll, turned into a place in the run of works: which pair the
@@ -885,6 +1176,7 @@
       // sibling, and a property set on the frame inherits downwards
       // only — the two lines would never see the crossing.
       stage.card.style.setProperty("--t", q);
+      if (V.swapstyle === "pixels") drawStagePixels(q);
     }
   }
 
@@ -966,8 +1258,19 @@
     }
     var all = {
       tiles: function () {
-        return [["--cols", V.cols], ["--span", (V.span / 100).toFixed(2)],
-          ["--gap", V.gap + "px"], ["order", V.order], ["grow", V.grow]];
+        var out = [["--cols", V.cols], ["--span", (V.span / 100).toFixed(2)],
+          ["--gap", V.gap + "px"], ["order", V.order], ["grow", V.grow],
+          ["--tsoft", Math.max(0.004, (V.span / 100) * (V.tilesoft / 100)).toFixed(3)],
+          ["tint", V.tint]];
+        if (V.tint !== "none") {
+          out.push(["palette", V.palette + ": " + (PALETTES[V.palette] || []).join(" ")]);
+          out.push(["--flash", (V.flash / 100).toFixed(2)]);
+          if (V.tint === "solid") out.push(["coloured-share", V.tintshare + "%"]);
+        }
+        if (V.churn) {
+          out.push(["churn", "on, " + V.churnkeep + "% up, rate " + V.churnrate + "%"]);
+        }
+        return out;
       },
       dim: function () {
         return [["--preview-dim", (V.rest / 100).toFixed(2)],
@@ -987,7 +1290,8 @@
           ["order", V.slitorder], ["--span", (V.slitspan / 100).toFixed(2)]];
       },
       swap: function () {
-        return [["--cols", V.swapcols], ["rows", "from " + V.swapshape],
+        return [["style", V.swapstyle], ["--cols", V.swapcols],
+          ["rows", "from " + V.swapshape],
           ["--span", (V.swapspan / 100).toFixed(2)],
           ["--soft", Math.max(0.004, (V.swapfade / 100) * (V.swapspan / 100)).toFixed(3)],
           ["order", V.swaporder], ["hold", V.swaphold + "vh a work"],
@@ -1014,12 +1318,22 @@
     readout.textContent = lines.join("\n");
   }
 
-  /* Which groups of knobs are in play, so the rest can go quiet. */
+  /* Which groups of knobs are in play, so the rest can go quiet. A
+     crossing made of a mask is steered from the mask's own group, so in
+     that mode two groups are live at once. */
   function markGroups() {
-    var live = V.mode === "swap" ? "swap"
-      : V.mode === "compare" ? null : V.treatment;
+    var live = null;
+    if (V.mode === "swap") {
+      live = { swap: true };
+      if (V.swapstyle !== "tiles" && V.swapstyle !== "fade") {
+        live[V.swapstyle === "slits" ? "slits" : V.swapstyle] = true;
+      }
+    } else if (V.mode !== "compare") {
+      live = {};
+      live[V.treatment] = true;
+    }
     Object.keys(groupEls).forEach(function (t) {
-      groupEls[t].dataset.idle = live && live !== t ? "true" : "false";
+      groupEls[t].dataset.idle = live && !live[t] ? "true" : "false";
     });
   }
 

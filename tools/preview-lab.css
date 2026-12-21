@@ -346,15 +346,49 @@ body[data-page="lab"] {
   direction: ltr;
 }
 
+/* A tile is a window onto an image the size of the whole card: the
+   image is laid out cols x rows tiles wide and shifted up and across
+   until the tile's own part is the part showing. That is what lets
+   `cover` do the cropping — a photograph whose proportions aren't the
+   card's is cropped exactly as it is everywhere else on the site —
+   and it leaves the tile's own background free to hold a colour.
+
+   A hairline between tiles, so the grid is legible as a grid when it
+   is half-built. Off at 0, and with it off every tile is grown by half
+   a pixel, because a grid of fractional widths leaves seams of its own
+   where two tiles meet, and the finished state has to be the
+   photograph and nothing else. */
+.lab-tiles > i {
+  position: relative;
+  overflow: hidden;
+  background: var(--c, transparent);
+  outline: var(--gap) solid var(--bg);
+  outline-offset: calc(var(--gap) * -1);
+  margin: var(--bleed, -.5px);
+  will-change: opacity;
+}
+
+.lab-tiles > i > img {
+  position: absolute;
+  width: calc(var(--cols) * 100%);
+  height: calc(var(--rows) * 100%);
+  max-width: none;
+  object-fit: cover;
+  inset-inline-start: calc(var(--col) * -100%);
+  top: calc(var(--row) * -100%);
+}
+
 /* Each tile carries its own delay, --d, placed by the chosen order. The
    span is how much of the scroll the arrival is spread over: at 1 every
    tile moves together, at .1 they come in a long train. */
-.lab-tiles > i {
-  background-image: var(--src);
-  background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%);
-  background-position: var(--bx) var(--by);
-  opacity: clamp(0, calc((var(--p) - var(--d) * (1 - var(--span))) / var(--span)), 1);
-  will-change: opacity;
+/* The scrolled tiles, and only those: the swap stage runs its squares
+   off the crossing instead, with its own spread and its own softness.
+   Without the exclusion this rule wins on specificity over the stage's,
+   and since the properties it reads are never set there the whole
+   declaration is invalid — which is not nothing, it is opacity 1, so
+   every square of the work coming stood lit from the first frame. */
+.lab-visual:not(.lab-swap):not([data-churn="true"]) .lab-tiles > i {
+  opacity: clamp(0, calc((var(--p) - var(--d) * (1 - var(--span))) / var(--tsoft)), 1);
 }
 
 /* The arrival can bring a little size with it: a tile that grows into
@@ -364,15 +398,48 @@ body[data-page="lab"] {
   transform: scale(calc(.82 + .18 * var(--o)));
 }
 
-/* A hairline between tiles, so the grid is legible as a grid when it is
-   half-built. Off at 0 — and with it off every tile is grown by half a
-   pixel, because a grid of fractional widths leaves hairline seams of
-   its own where two tiles meet, and the finished state has to be the
-   photograph and nothing else. */
-.lab-tiles > i {
-  outline: var(--gap) solid var(--bg);
-  outline-offset: calc(var(--gap) * -1);
-  margin: var(--bleed, -.5px);
+/* ---------------------------------------------------------------------
+   Colour in the tiles
+
+   A tile has a colour behind its photograph. With the flash on, the
+   photograph lands a moment after the tile does, so each square arrives
+   as a block of colour and then becomes the work. With solid squares,
+   the ones marked keep their colour and never show a photograph at all.
+   ------------------------------------------------------------------ */
+
+.lab-visual:not(.lab-swap)[data-tint="flash"] .lab-tiles > i > img {
+  opacity: clamp(0, calc((var(--p) - var(--d) * (1 - var(--span)) - var(--flash)) / var(--tsoft)), 1);
+}
+
+.lab-visual[data-tint="solid"] .lab-tiles > i[data-solid="true"] > img,
+.lab-visual[data-tint="blocks"] .lab-tiles > i > img { opacity: 0; }
+
+/* ---------------------------------------------------------------------
+   The churn
+
+   Tiles that never settle: instead of a scroll position deciding which
+   of them are up, a few of them change their minds every so often, for
+   as long as the page is open. The photograph is never whole — that is
+   the point of it — so nothing here reads the scroll at all. Each tile
+   is driven by --o, written by the script when that tile's turn comes.
+   ------------------------------------------------------------------ */
+
+.lab-visual[data-churn="true"] .lab-tiles > i {
+  /* --up, not --o: the grow transform already writes --o on every tile
+     from the scroll, so a tile that the churn had never touched read
+     that value instead of its fallback and stood there lit. */
+  opacity: var(--up, 0);
+  transition: opacity var(--churn-ease, .35s) ease, background-color var(--churn-ease, .35s) ease;
+}
+
+/* In a churn a tile is simply itself: the photograph, or a block of
+   colour it chose when it came back. The flash belongs to the scrolled
+   tiles, where a tile arrives once and there is a moment to flash in. */
+.lab-visual[data-churn="true"] .lab-tiles > i > img { opacity: 1; }
+.lab-visual[data-churn="true"] .lab-tiles > i[data-solid="true"] > img { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-visual[data-churn="true"] .lab-tiles > i { transition: none; }
 }
 
 /* ---------------------------------------------------------------------
@@ -537,22 +604,6 @@ body[data-page="lab"] {
    until its own part is the part showing. `cover` then crops a
    photograph whose proportions aren't the frame's exactly as the rest
    of the site would. */
-.lab-swap .lab-tiles > i {
-  position: relative;
-  overflow: hidden;
-  margin: -.5px;
-}
-
-.lab-swap .lab-tiles > i > img {
-  position: absolute;
-  width: calc(var(--cols) * 100%);
-  height: calc(var(--rows) * 100%);
-  max-width: none;
-  object-fit: cover;
-  inset-inline-start: calc(var(--col) * -100%);
-  top: calc(var(--row) * -100%);
-}
-
 /* The work standing there: whole, until the next one takes its squares.
    With the gap on, a square leaves a moment before its replacement
    lands, so the page shows through in between. */
@@ -589,15 +640,19 @@ body[data-page="lab"] {
   inset: 0;
 }
 
-/* The one goes before the other comes. Crossing them over the same
-   stretch leaves both titles legible on top of each other in the
-   middle, which reads as a mistake rather than a change. */
+/* The handover is quick and in one place: the middle of the crossing.
+   Crossing the two lines slowly leaves both titles legible on top of
+   each other, which reads as a mistake; leaving a gap between them
+   leaves the work with no title at all for a stretch of the scroll,
+   which reads as one too. So they trade in about a twentieth of the
+   crossing — long enough not to flicker, short enough that there is
+   never a moment with two titles or none. */
 .lab-swap[data-text="true"] ~ .lab-swap-meta .is-under {
-  opacity: clamp(0, calc((.45 - var(--t)) / .2), 1);
+  opacity: clamp(0, calc((.52 - var(--t)) / .04), 1);
 }
 
 .lab-swap[data-text="true"] ~ .lab-swap-meta .is-over {
-  opacity: clamp(0, calc((var(--t) - .55) / .2), 1);
+  opacity: clamp(0, calc((var(--t) - .48) / .04), 1);
 }
 
 .lab-swap[data-text="false"] ~ .lab-swap-meta .is-over { opacity: 0; }
@@ -614,4 +669,106 @@ body[data-page="lab"] {
 /* Reduced motion: no crossing to watch, so each work simply stands. */
 @media (prefers-reduced-motion: reduce) {
   .lab-swap { --t: 0 !important; }
+}
+
+/* ---------------------------------------------------------------------
+   Swap in place: the crossing, in each of its forms
+
+   The card lends --t to --p, so the mask strings written for the
+   scrolled treatments — which read --p — work here unchanged, with the
+   crossing driving them instead of the scroll.
+   ------------------------------------------------------------------ */
+
+.lab-stage-card { --p: var(--t); }
+
+.lab-plain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* One form or the other, never both. */
+.lab-swap[data-form="tiles"] .lab-plain { display: none; }
+.lab-swap[data-form="plain"] .lab-tiles { display: none; }
+.lab-swap:not([data-style="pixels"]) .lab-pixel-over { display: none; }
+
+/* The work standing there, underneath whatever is arriving. */
+.lab-swap .lab-plain-under { opacity: 1; }
+
+/* A square of the work coming can arrive as a block of colour first,
+   the same flash the scrolled tiles have, timed off the crossing. */
+.lab-swap[data-tint="flash"] .lab-tiles.lab-over > i > img {
+  opacity: clamp(0, calc((var(--t) - var(--d) * var(--spread) - .12) / max(var(--soft), .06)), 1);
+}
+
+/* Fade: the plainest crossing there is. */
+.lab-swap[data-style="fade"] .lab-plain-over { opacity: var(--t); }
+
+/* Sharpen: the work coming arrives soft and grey and resolves. */
+.lab-swap[data-style="sharpen"] .lab-plain-over {
+  opacity: clamp(0, calc(var(--t) / .35), 1);
+  filter:
+    blur(calc((1 - var(--t)) * var(--blur) * 1px))
+    grayscale(calc((1 - var(--t)) * var(--grey) * 1%));
+}
+
+/* Pixels: blocks that get finer as the crossing goes on, with the
+   photograph itself taking over at the end. */
+.lab-swap[data-style="pixels"] .lab-pixel-over {
+  image-rendering: pixelated;
+  opacity: clamp(0, calc(var(--t) / .18), 1);
+}
+
+.lab-swap[data-style="pixels"] .lab-plain-over {
+  opacity: clamp(0, calc((var(--t) - .82) / .18), 1);
+}
+
+/* Mask and window: the strings from the treatments above, acting on the
+   work coming rather than on the page's one photograph. */
+.lab-swap[data-style="mask"] .lab-plain-over {
+  opacity: 1;
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+}
+
+.lab-swap[data-style="window"] .lab-plain-over {
+  opacity: 1;
+  -webkit-mask-image: var(--mask);
+  mask-image: var(--mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: var(--win-w) var(--win-h);
+  mask-size: var(--win-w) var(--win-h);
+  -webkit-mask-position: var(--mask-x) var(--mask-y);
+  mask-position: var(--mask-x) var(--mask-y);
+}
+
+/* The travelling window shows only what it is over, so the work coming
+   never finishes arriving — which is right for looking at, and wrong
+   for a run of works. At the end of the crossing it is handed over. */
+.lab-swap[data-style="window"] .lab-plain-under {
+  opacity: clamp(0, calc((.94 - var(--t)) / .06), 1);
+}
+
+/* ---------------------------------------------------------------------
+   No scroll bar while the works stand still
+
+   In swap mode the card doesn't move, and a bar sliding down the edge
+   of the window is the one thing still saying the page is scrolling.
+   The scroll itself is untouched — wheel, drag, keys and the phone's
+   flick all work as they did — so this takes away the sight of it and
+   nothing else. Only in that mode, and only on this page.
+   ------------------------------------------------------------------ */
+
+html[data-swap="true"] {
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* old Edge */
+}
+
+html[data-swap="true"]::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;                /* Chrome, Safari */
 }
