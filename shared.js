@@ -75,22 +75,31 @@
     { href: "about.html", nav: "about", label: "About" }
   ];
 
-  /* The mark: two discs with a chevron cut out of each, and a line down
-     the middle where they meet. It is drawn in the page's own two
-     colours rather than in black and white — the discs take the ink
-     and the cuts take the paper — so it turns over with the theme
-     instead of staying a black blob on a dark page. */
+  /* The mark: two discs, each with a chevron cut clean out of it and a
+     gap down the middle where they meet. The cuts are holes rather
+     than strokes of the background colour, so whatever the mark sits
+     on shows through them; the ink is the page's own, so the mark
+     turns over with the theme rather than staying black on a dark
+     page. Drawn at 288.631 x 178.183 and scaled by the nav. */
   function logoSvg() {
-    return '<svg viewBox="0 0 283.344 178.063" aria-hidden="true"'
-      + ' focusable="false">'
-      + '<circle cx="89.031" cy="89.031" r="89.031" fill="var(--fg)"/>'
-      + '<circle cx="194.313" cy="89.031" r="89.031" fill="var(--fg)"/>'
-      + '<g fill="none" stroke="var(--bg)" stroke-width="18"'
-      + ' stroke-miterlimit="10">'
-      + '<polyline points="28.236,23.988 89.031,89.031 23.988,149.826"/>'
-      + '<polyline points="255.108,23.988 194.313,89.031 259.356,149.826"/>'
-      + '<line x1="141.672" y1="0" x2="141.672" y2="178.063"/>'
-      + '</g>'
+    var left = "M26.077 26.077 C42.188 9.965 64.446 0 89.031 0"
+      + " C105.145 0 120.259 4.281 133.298 11.767 L133.298 166.295"
+      + " C120.259 173.782 105.145 178.063 89.031 178.063"
+      + " C64.548 178.063 42.372 168.18 26.277 152.186 L89.031 89.431"
+      + " L88.831 89.231 L89.031 89.031 Z"
+      + " M0 89.031 C0 70.972 5.377 54.168 14.617 40.134"
+      + " L63.715 89.231 L14.777 138.169 C5.439 124.087 0 107.194 0 89.031 Z";
+    var right = "M152.018 13.888 C165.782 5.168 182.101 0.12 199.6 0.12"
+      + " C224.185 0.12 246.443 10.086 262.554 26.197 L199.6 89.152"
+      + " L199.8 89.352 L199.6 89.551 L262.354 152.306"
+      + " C246.259 168.3 224.083 178.183 199.6 178.183"
+      + " C182.101 178.183 165.782 173.135 152.018 164.415 Z"
+      + " M224.917 89.352 L274.014 40.254 C283.254 54.289 288.631 71.092"
+      + " 288.631 89.152 C288.631 107.315 283.192 124.207 273.855 138.29 Z";
+    return '<svg viewBox="0 0 288.631 178.183" aria-hidden="true"'
+      + ' focusable="false" fill="var(--fg)">'
+      + '<path d="' + left + '"/>'
+      + '<path d="' + right + '"/>'
       + '</svg>';
   }
 
