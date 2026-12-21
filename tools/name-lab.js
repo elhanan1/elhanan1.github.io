@@ -366,7 +366,7 @@
     lines.push("}");
     lines.push("");
     if (V.font !== "Spline Sans Mono") {
-      lines.push("<!-- and the face itself, in every page's <head> -->");
+      lines.push("<!-- and the face itself, in the <head> of the page that shows the name -->");
       lines.push('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family='
         + V.font.replace(/ /g, "+") + ":wght@" + V.weight + '&display=swap" />');
       lines.push("");

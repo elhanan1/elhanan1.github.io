@@ -850,19 +850,33 @@ ul { margin: 0; padding: 0; list-style: none; }
   padding: 8rem var(--page-pad) 4rem;
 }
 
+/* The name is the one thing on the site set in a face of its own:
+   Unbounded, light and wide, against the mono everything else is in.
+   Chosen on the bench at tools/name-lab.html, which prints this rule;
+   the face is asked for in index.html's <head>, at this one weight,
+   and there alone: the name stands on the home page and nowhere else. */
 .hero .name {
-  font-weight: 700;
-  font-size: clamp(2.8rem, 10vw, 7rem);
-  /* Set tight: the letters close up into one shape rather than standing
-     apart as a line of them. A monospace carries every letter in a cell
-     of the same width, so an i sits in as much room as an m and the
-     word falls apart at default tracking — it takes a good deal of
-     negative spacing here to pull the letters back against each other,
-     far more than the proportional face it replaced needed. */
-  letter-spacing: -.085em;
-  line-height: .98;
+  font-family: 'Unbounded', system-ui, sans-serif;
+  font-weight: 300;
+  font-size: calc(0.96 * clamp(2.8rem, 10vw, 7rem));
+  /* Set tight, so the letters close up into one shape rather than
+     standing apart as a line of them — though nothing like as tight as
+     the monospace needed, a face whose every letter sat in a cell of
+     the same width. */
+  letter-spacing: -.035em;
+  line-height: .86;
   margin: 0;
+  /* Capitals at the head of each name, and the rest small. Not
+     text-transform: capitalize, which reads the first letter of every
+     word — and here every letter is a word as far as the browser is
+     concerned, each one being set in a box of its own so the wave has
+     something to move. It made the whole name capitals. So: all of it
+     small, and the first letter of each word put back up. */
   text-transform: lowercase;
+}
+
+.hero .name .wave-word > .wave-letter:first-child {
+  text-transform: uppercase;
 }
 
 /* The wave is scrolled rather than played: as the name leaves the top
