@@ -807,3 +807,30 @@ html[data-swap="true"]::-webkit-scrollbar {
 .lab-swatches input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
 .lab-swatches input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 1px; }
 .lab-swatches input[type="color"]::-moz-color-swatch { border: 0; border-radius: 1px; }
+
+/* A saved look: one button, and what it is in a line under it. */
+.lab-preset {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  margin-block-end: .9rem;
+}
+
+.lab-preset button {
+  font: inherit;
+  font-size: .82rem;
+  text-align: start;
+  padding: .5rem .7rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.lab-preset button:hover { border-color: var(--accent); color: var(--accent); }
+
+.lab-preset .lab-note {
+  font-size: .72rem;
+  line-height: 1.5;
+  color: var(--muted);
+}

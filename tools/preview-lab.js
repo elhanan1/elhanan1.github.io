@@ -341,6 +341,57 @@
     if (g.owner) g.owner.forEach(function (t) { groupEls[t] = set; });
   });
 
+  /* -------------------------------------------------------------------
+     Saved looks. A setting that earned its keep, written down, so it
+     survives a reset and a new machine — the bench's own memory only
+     holds the last thing touched.
+     ----------------------------------------------------------------- */
+  var PRESETS = [
+    {
+      name: "ריבועים צבעוניים, 3 לרוחב",
+      note: "הגלילה בונה את התמונה מריבועים גדולים שמתחלפים בלי סוף",
+      values: {
+        mode: "feed", treatment: "tiles",
+        cycle: "bounce", curve: "linear", reach: 100,
+        width: 62, sketch: false,
+        cols: 3, span: 70, gap: 0, order: "diagonal", grow: false, tilesoft: 0,
+        tint: "solid", palette: "mine",
+        custom: ["#ac443e", "#918446", "#394d60", "#5d9265", "#bf5af2", "#f7fdfd"],
+        customcount: 6, tintshare: 10, flash: 0,
+        churn: true, churnby: "scroll", churnkeep: 45, churnrate: 100
+      }
+    }
+  ];
+
+  var saved = document.createElement("fieldset");
+  saved.className = "lab-group";
+  var savedLegend = document.createElement("legend");
+  savedLegend.textContent = "שמורות";
+  saved.appendChild(savedLegend);
+  PRESETS.forEach(function (preset) {
+    var row = document.createElement("div");
+    row.className = "lab-preset";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = preset.name;
+    var note = document.createElement("span");
+    note.className = "lab-note";
+    note.textContent = preset.note;
+    btn.addEventListener("click", function () {
+      Object.keys(preset.values).forEach(function (k) {
+        if (V[k] !== undefined) V[k] = preset.values[k];
+      });
+      remember();
+      // Walking every control back to a stored value one by one is more
+      // code than the bench costs to build again.
+      window.location.reload();
+    });
+    row.appendChild(btn);
+    row.appendChild(note);
+    saved.appendChild(row);
+  });
+  body.insertBefore(saved, body.firstChild);
+
   var readout = document.createElement("pre");
   readout.className = "lab-readout";
   body.appendChild(readout);
