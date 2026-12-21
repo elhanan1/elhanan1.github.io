@@ -26,18 +26,17 @@ static HTML/CSS/JS.
 ## File structure
 
 ```
-index.html           Home page — name, tagline, scrolling work feed
+index.html           Home page — name, tagline, and the works: one frame,
+                     held in the middle of the window, in which each work
+                     is built out of squares cut from its own photograph
+                     as the scroll carries the one before it away. The
+                     course pages show their works the same way. A reader
+                     who has asked for less movement gets the feed of
+                     drawn cards instead.
 project.html         Project template, loads a work by ?id= in the URL
 studies.html         The degree, year by year, each course a link
 course.html          One course's works, in the same feed as the home page
 about.html           About / contact page
-preview-home.html    A home page under consideration: every work built in
-                     the same place as the one before it, out of squares
-                     cut from its own photograph. Nothing links to it, and
-                     index.html is untouched — the two are meant to be
-                     opened side by side.
-preview-home.css     Its styles, all driven by one number: --t
-preview-home.js      Its works, its frame and the scroll that builds them
 admin.html           The studio: edit the site and publish, from the browser
 style.css            All styles (design tokens at the top)
 shared.js            Everything the pages do, and everything they share

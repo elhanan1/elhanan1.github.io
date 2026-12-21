@@ -902,7 +902,146 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 /* ---------------------------------------------------------------------
+   One frame, and the works built in it.
+
+   Everything here is read off one number, --t: how far the scroll is
+   through the crossing between the work standing in the frame and the
+   work arriving. The script writes that number and nothing else.
+   ------------------------------------------------------------------- */
+.works-feed:has(.swap-stage) { padding: 0; }
+
+/* A scrollbar would measure a page that is mostly one frame held
+   still, which says nothing true about where the reader is. */
+body:has(.swap-stage) { scrollbar-width: none; -ms-overflow-style: none; }
+body:has(.swap-stage)::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+.swap-stage {
+  position: relative;
+  /* One window to stand in, and a stretch of scroll for every work
+     after the first to be built in. */
+  height: calc(100svh + var(--steps) * var(--hold));
+}
+
+/* Where a work stands finished: what "#w-<id>" means on this page, so
+   a project's Back link returns to its own work. */
+.swap-anchor {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(var(--at) * var(--hold));
+  width: 1px;
+  height: 1px;
+}
+
+.swap-inner {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.swap-card {
+  display: block;
+  width: 72%;
+  color: inherit;
+  text-decoration: none;
+  /* Capped by the height of the window as well as its width, so the
+     title under the photograph stays on screen. The cap is written as
+     a width worked out from the proportion: capping the height of a
+     box that has an aspect ratio distorts it instead of shrinking it. */
+  max-width: calc(var(--arn, .75) * 66svh * var(--size, 1));
+  /* And each work sits a little off the middle, its own place every
+     time, so a run of works doesn't read as a slideshow in a box. */
+  transform: translate(calc(var(--dx, 0) * 1vw), calc(var(--dy, 0) * 1vh));
+}
+
+.swap-visual {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ar, 3 / 4);
+}
+
+/* The work standing there: the photograph itself, whole. Never a crop
+   — a work is shown at the proportion it was photographed at. */
+.swap-plain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.swap-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+
+.swap-tiles > i {
+  position: relative;
+  overflow: hidden;
+  /* Fractional column widths otherwise leave hairlines between the
+     squares at the moment they are all in place. */
+  margin: -.5px;
+  /* Each square waits its turn and is then simply there; the last one
+     lands as the crossing ends. */
+  opacity: clamp(0, calc((var(--t) - var(--d) * var(--spread)) / var(--soft)), 1);
+}
+
+/* A square carries the whole photograph, sized to the frame and
+   shifted so that its own part of it shows. */
+.swap-tiles > i > img {
+  position: absolute;
+  width: calc(var(--cols) * 100%);
+  height: calc(var(--rows) * 100%);
+  max-width: none;
+  object-fit: contain;
+  inset-inline-start: calc(var(--col) * -100%);
+  top: calc(var(--row) * -100%);
+}
+
+/* The two titles, in the same place. One hands over to the other at
+   the middle of the crossing, near enough instantly: a long crossfade
+   leaves both legible at once, which reads as a mistake rather than as
+   a moment. */
+.swap-meta {
+  position: relative;
+  margin-block-start: .9rem;
+  min-height: 2.6em;
+}
+
+.swap-line {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: .82rem;
+  letter-spacing: .02em;
+}
+
+.swap-title { color: var(--fg); }
+.swap-tags { color: var(--fg-soft); }
+
+.swap-line.is-under { opacity: clamp(0, calc((.52 - var(--t)) / .04), 1); }
+.swap-line.is-over { opacity: clamp(0, calc((var(--t) - .48) / .04), 1); }
+
+@media (max-width: 40rem) {
+  .swap-card {
+    width: 84%;
+    max-width: calc(var(--arn, .75) * 58svh * var(--size, 1));
+  }
+  .swap-meta { font-size: .78rem; }
+}
+
+/* ---------------------------------------------------------------------
    Works feed: asymmetric, alternating layout
+   (what a reader who has asked for less movement gets, and what a run
+   of works with a photograph missing falls back to)
    ------------------------------------------------------------------- */
 .works-feed {
   position: relative;

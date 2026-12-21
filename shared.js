@@ -575,7 +575,335 @@
      sketch drawn on scroll, the photo behind it, the lift into the
      work's own page and back — is the same either way.
      ----------------------------------------------------------------- */
+  /* How a run of works is shown. One frame, held in the middle of the
+     window, in which every work is built out of squares cut from its
+     own photograph as the scroll carries the one before it away — on
+     the home page and on a course's page alike. A reader who has asked
+     for less movement gets the feed of cards instead, which is what
+     this was and is still the whole of below. */
   function buildFeed(feed, works) {
+    if (reduceMotion || !works || works.length < 1) return buildScrollFeed(feed, works);
+    var photos = works.filter(function (w) {
+      return w.images && (w.images.medium || w.images.full);
+    });
+    // Squares are cut from a photograph; a run without one has nothing
+    // to build with and is better off as the feed of drawn cards.
+    if (photos.length !== works.length) return buildScrollFeed(feed, works);
+    return buildSwapFeed(feed, works);
+  }
+
+  /* -------------------------------------------------------------------
+     One frame, and the works built in it.
+
+     The scroll is the only thing that moves: it is turned into a place
+     in the run of works — which two the frame is holding, and how far
+     through their crossing it is — and that single number, --t, is
+     written on the card. Everything the frame does is read off it in
+     CSS, so a frame of scroll writes one property and no more.
+
+     The work standing there is a photograph. The work arriving is the
+     same photograph cut into squares, each of which waits its turn and
+     is then simply there. When the last square lands the two change
+     places and the next work starts arriving.
+     ----------------------------------------------------------------- */
+  function buildSwapFeed(feed, works) {
+    /* Settled on the bench at tools/preview-lab.html, which is where to
+       go to argue with any of them. */
+    var LOOK = {
+      cols: 2,        // squares across
+      span: 0.65,     // how much of a crossing the squares are spread over
+      soft: 0.004,    // a single square's own crossing
+      hold: 40,       // vh of scroll a work holds
+      vary: 0.425,    // how much of a work's size is its own
+      place: 8        // vw a work sits from the middle, its own each time
+    };
+
+    var steps = Math.max(0, works.length - 1);
+
+    function arOf(work) {
+      var im = work && work.images;
+      return im && im.w && im.h ? im.w / im.h : 0.75;
+    }
+
+    function srcOf(work) {
+      var im = work && work.images;
+      return (im && (im.medium || im.full)) || "";
+    }
+
+    /* A number between 0 and 1 that is this work's own and the same on
+       every visit, so a work keeps its size and its place in the run
+       rather than being dealt a new one each time the page loads. */
+    function hash01(id, salt) {
+      var n = 0;
+      var text = String(id) + "|" + salt;
+      for (var i = 0; i < text.length; i++) n = (n * 31 + text.charCodeAt(i)) % 100000;
+      var x = Math.sin(n) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function metricsOf(work) {
+      if (!work) return { size: 1, dx: 0, dy: 0 };
+      return {
+        size: 1 - LOOK.vary * hash01(work.id, "size"),
+        dx: (hash01(work.id, "x") * 2 - 1) * LOOK.place,
+        // Less room above and below than across, so the title stays put.
+        dy: (hash01(work.id, "y") * 2 - 1) * LOOK.place * 0.6
+      };
+    }
+
+    // Which square goes first: scattered, but the same scatter each time.
+    function delayFor(col, row) {
+      var x = Math.sin((col + 1) * 12.9898 + (row + 1) * 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    var stage = document.createElement("div");
+    stage.className = "swap-stage";
+    stage.style.setProperty("--steps", steps);
+    stage.style.setProperty("--hold", LOOK.hold + "vh");
+
+    /* One marker per work, standing at the scroll position where that
+       work is finished and at rest. They are what "#w-<id>" means on
+       this page: a project's Back link lands on its own work rather
+       than at the top of the run. */
+    works.forEach(function (work, i) {
+      var mark = document.createElement("div");
+      mark.className = "swap-anchor";
+      mark.id = "w-" + work.id;
+      mark.style.setProperty("--at", i);
+      stage.appendChild(mark);
+    });
+
+    var inner = document.createElement("div");
+    inner.className = "swap-inner";
+    var card = document.createElement("a");
+    card.className = "swap-card";
+    var visual = document.createElement("div");
+    visual.className = "swap-visual";
+
+    // The work standing there: the photograph itself, whole.
+    var plain = document.createElement("img");
+    plain.className = "swap-plain";
+    plain.alt = "";
+    visual.appendChild(plain);
+
+    // The work arriving: the same photograph, in squares.
+    var tiles = document.createElement("div");
+    tiles.className = "swap-tiles";
+    visual.appendChild(tiles);
+    card.appendChild(visual);
+
+    var meta = document.createElement("div");
+    meta.className = "swap-meta";
+    function metaLine(cls) {
+      var line = document.createElement("div");
+      line.className = "swap-line " + cls;
+      var title = textEl("span", "swap-title", "");
+      var tags = textEl("span", "swap-tags", "");
+      line.appendChild(title);
+      line.appendChild(tags);
+      meta.appendChild(line);
+      return { title: title, tags: tags };
+    }
+    var lineA = metaLine("is-under");
+    var lineB = metaLine("is-over");
+    card.appendChild(meta);
+
+    inner.appendChild(card);
+    stage.appendChild(inner);
+    feed.appendChild(stage);
+
+    visual.style.setProperty("--cols", LOOK.cols);
+    visual.style.setProperty("--spread", Math.max(0, LOOK.span - LOOK.soft));
+    visual.style.setProperty("--soft", LOOK.soft);
+
+    /* The squares. As many rows as keep them square in the frame the
+       work is in, so the grid is rebuilt when a work of another
+       proportion arrives — once at a crossing, not once a frame. */
+    var rows = 0;
+    function setRows(count) {
+      if (count === rows) return;
+      rows = count;
+      visual.style.setProperty("--rows", count);
+      tiles.textContent = "";
+      var frag = document.createDocumentFragment();
+      for (var row = 0; row < count; row++) {
+        for (var col = 0; col < LOOK.cols; col++) {
+          var cell = document.createElement("i");
+          cell.style.setProperty("--col", col);
+          cell.style.setProperty("--row", row);
+          cell.style.setProperty("--d", delayFor(col, row).toFixed(4));
+          var img = document.createElement("img");
+          img.alt = "";
+          img.decoding = "async";
+          cell.appendChild(img);
+          frag.appendChild(cell);
+        }
+      }
+      tiles.appendChild(frag);
+    }
+
+    var index = -1;
+    function showPair(i) {
+      if (index === i) return;
+      index = i;
+      var cur = works[i];
+      var next = works[i + 1] || null;
+
+      setRows(Math.max(1, Math.round(LOOK.cols / arOf(next || cur))));
+
+      plain.alt = cur ? cur.title : "";
+      paintThenSharpen(plain, cur && cur.images, true);
+
+      var src = next ? srcOf(next) : "";
+      var cells = tiles.children;
+      for (var k = 0; k < cells.length; k++) {
+        var img = cells[k].firstChild;
+        if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      }
+      tiles.style.visibility = next ? "" : "hidden";
+
+      function say(line, work) {
+        line.title.textContent = work ? work.title : "";
+        line.tags.textContent = work
+          ? work.year + " · " + work.category : "";
+      }
+      say(lineA, cur);
+      say(lineB, next);
+    }
+
+    /* The frame is a link, and halfway through a crossing it stops
+       leading to the work leaving and starts leading to the one
+       arriving — the same moment the title changes over. */
+    var showing = null;
+    function leadTo(work) {
+      if (!work || work === showing) return;
+      showing = work;
+      card.href = workHref(work);
+      card.setAttribute("aria-label", work.title + ", " + work.year);
+    }
+    tapToOpen(card, function () {
+      document.documentElement.dataset.settling = "";
+    });
+
+    var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0 };
+
+    function frame() {
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var r = stage.getBoundingClientRect();
+      var travel = r.height - vh;
+      var i = 0;
+      var t = 0;
+      if (travel > 0) {
+        var u = -r.top / travel;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        var x = u * steps;
+        i = Math.min(steps - 1, Math.floor(x));
+        t = x - i;
+        if (u >= 1) { i = steps; t = 0; }
+      }
+
+      showPair(i);
+      leadTo(t > 0.5 ? (works[i + 1] || works[i]) : works[i]);
+
+      /* Proportion, size and place all travel across the crossing, so
+         the work arriving settles into its own rather than snapping to
+         it when the last square lands. */
+      var a0 = arOf(works[i]);
+      var a1 = works[i + 1] ? arOf(works[i + 1]) : a0;
+      var ar = a0 + (a1 - a0) * t;
+      var m0 = metricsOf(works[i]);
+      var m1 = works[i + 1] ? metricsOf(works[i + 1]) : m0;
+      var size = m0.size + (m1.size - m0.size) * t;
+      var dx = m0.dx + (m1.dx - m0.dx) * t;
+      var dy = m0.dy + (m1.dy - m0.dy) * t;
+
+      if (Math.abs(ar - at.ar) > 0.0008) {
+        at.ar = ar;
+        visual.style.setProperty("--ar", ar.toFixed(4));
+        card.style.setProperty("--arn", ar.toFixed(4));
+      }
+      if (Math.abs(size - at.size) > 0.002
+          || Math.abs(dx - at.dx) > 0.02 || Math.abs(dy - at.dy) > 0.02) {
+        at.size = size; at.dx = dx; at.dy = dy;
+        card.style.setProperty("--size", size.toFixed(3));
+        card.style.setProperty("--dx", dx.toFixed(2));
+        card.style.setProperty("--dy", dy.toFixed(2));
+      }
+      var q = Math.round(t * 1000) / 1000;
+      if (q !== at.t) {
+        at.t = q;
+        card.style.setProperty("--t", q);
+      }
+    }
+
+    var queued = false;
+    function queue() {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(function () { queued = false; frame(); });
+    }
+
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    frame();
+
+    /* -----------------------------------------------------------------
+       The lift. Only one work is ever on screen here, so only one work
+       can travel to its page and back: the photograph, the title and
+       the line under it are named when the frame is holding the work
+       being opened, and nameless the rest of the time.
+       --------------------------------------------------------------- */
+    function liftCurrent(id) {
+      var on = showing && showing.id === id;
+      plain.style.viewTransitionName = on ? "lift-visual" : "";
+      lineA.title.style.viewTransitionName = on ? "lift-title" : "";
+      lineA.tags.style.viewTransitionName = on ? "lift-meta" : "";
+      return on;
+    }
+
+    window.addEventListener("pageswap", function (e) {
+      var going = e.activation && e.activation.entry && e.activation.entry.url;
+      var id = workIdFromUrl(going);
+      if (id) liftCurrent(id);
+    });
+
+    var askedFor = window.location.hash;
+
+    function restoreFromWork() {
+      var id = workIdFromUrl(cameFrom());
+      if (!id) return;
+      var asked = askedFor === "#w-" + id;
+      var nav = window.navigation;
+      var traversal = !!(nav && nav.activation
+        && nav.activation.navigationType === "traverse");
+      if (!asked && !traversal) return;
+
+      /* Back to the work you came from means back to the scroll
+         position where it stands finished, which is where its marker
+         is. Done before the lift is named, so the frame is holding
+         that work by the time the browser takes its snapshot. */
+      var mark = document.getElementById("w-" + id);
+      if (mark && asked) {
+        try {
+          window.history.replaceState(window.history.state, "",
+            window.location.pathname + window.location.search);
+        } catch (e) {}
+        window.scrollTo(0, window.scrollY + mark.getBoundingClientRect().top);
+        frame();
+      }
+      if (!liftCurrent(id)) return;
+      document.documentElement.dataset.lift = "pair";
+      // The photograph rests at full strength here, unlike a card's,
+      // so the lift has nothing to fade to on the way in.
+      document.documentElement.style.setProperty("--lift-photo-end", "1");
+    }
+
+    restoreFromWork();
+    window.addEventListener("pagereveal", restoreFromWork);
+  }
+
+  function buildScrollFeed(feed, works) {
     /* Only the load that has a photo on its way in: arriving from a
        work. A visit that starts at the feed has nothing to wait for. */
     if (workIdFromUrl(cameFrom())) holdTheLines();
