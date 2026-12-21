@@ -823,7 +823,14 @@ html[data-swap="true"]::-webkit-scrollbar {
   margin-block-end: .9rem;
 }
 
-.lab-preset button {
+.lab-preset-line {
+  display: flex;
+  gap: .35rem;
+  align-items: stretch;
+}
+
+.lab-preset button,
+.lab-preset-keep {
   font: inherit;
   font-size: .82rem;
   text-align: start;
@@ -834,7 +841,26 @@ html[data-swap="true"]::-webkit-scrollbar {
   cursor: pointer;
 }
 
-.lab-preset button:hover { border-color: var(--accent); color: var(--accent); }
+.lab-preset-load { flex: 1 1 auto; }
+
+/* The one that throws a saved look away: narrow, quiet, and only as
+   loud as the rest of the row when the pointer is on it. */
+.lab-preset-drop {
+  flex: 0 0 auto;
+  width: 2rem;
+  text-align: center;
+  padding: .5rem 0;
+  color: var(--muted);
+}
+
+.lab-preset-keep {
+  width: 100%;
+  text-align: center;
+  margin-block-start: .2rem;
+}
+
+.lab-preset button:hover,
+.lab-preset-keep:hover { border-color: var(--accent); color: var(--accent); }
 
 .lab-preset .lab-note {
   font-size: .72rem;

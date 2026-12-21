@@ -359,10 +359,12 @@
 
   /* -------------------------------------------------------------------
      Saved looks. A setting that earned its keep, written down, so it
-     survives a reset and a new machine — the bench's own memory only
-     holds the last thing touched.
+     survives a reset and a new machine. Two kinds live in the same
+     list: the ones written into this file, which are always there, and
+     the ones saved here from whatever is on the bench, which live in
+     the browser and can be thrown away again.
      ----------------------------------------------------------------- */
-  var PRESETS = [
+  var BUILT_IN = [
     {
       name: "ריבועים צבעוניים, 3 לרוחב",
       note: "הגלילה בונה את התמונה מריבועים גדולים שמתחלפים בלי סוף",
@@ -376,37 +378,120 @@
         customcount: 6, tintshare: 10, flash: 0,
         churn: true, churnby: "scroll", churnkeep: 45, churnrate: 100
       }
+    },
+    {
+      name: "החלפה במקום, כל עבודה כמו שהיא",
+      note: "כל עבודה בפרופורציה ובגודל שלה, בלי חיתוך, 40% מסך לכל אחת",
+      values: {
+        mode: "swap", width: 62,
+        swapstyle: "tiles", swapcols: 9, swapshape: "auto", swapfit: "contain",
+        swapspan: 65, swapfade: 0, swaporder: "scatter", swaphold: 40,
+        swapgap: false, swaptext: true, swaptint: false,
+        sizes: "random", sizespread: 30, swapdrift: 0
+      }
     }
   ];
+
+  var MINE = "lab-presets-v1";
+
+  function myPresets() {
+    try {
+      var list = JSON.parse(localStorage.getItem(MINE) || "[]");
+      return Object.prototype.toString.call(list) === "[object Array]" ? list : [];
+    } catch (e) { return []; }
+  }
+
+  function keepPresets(list) {
+    try { localStorage.setItem(MINE, JSON.stringify(list)); } catch (e) {}
+  }
 
   var saved = document.createElement("fieldset");
   saved.className = "lab-group";
   var savedLegend = document.createElement("legend");
   savedLegend.textContent = "שמורות";
   saved.appendChild(savedLegend);
-  PRESETS.forEach(function (preset) {
-    var row = document.createElement("div");
-    row.className = "lab-preset";
+  var savedList = document.createElement("div");
+  saved.appendChild(savedList);
+
+  function load(values) {
+    Object.keys(values).forEach(function (k) {
+      if (V[k] !== undefined) V[k] = values[k];
+    });
+    remember();
+    // Walking every control back to a stored value one by one is more
+    // code than the bench costs to build again.
+    window.location.reload();
+  }
+
+  function row(preset, mine, index) {
+    var el = document.createElement("div");
+    el.className = "lab-preset";
+    var line = document.createElement("div");
+    line.className = "lab-preset-line";
     var btn = document.createElement("button");
     btn.type = "button";
+    btn.className = "lab-preset-load";
     btn.textContent = preset.name;
-    var note = document.createElement("span");
-    note.className = "lab-note";
-    note.textContent = preset.note;
-    btn.addEventListener("click", function () {
-      Object.keys(preset.values).forEach(function (k) {
-        if (V[k] !== undefined) V[k] = preset.values[k];
+    btn.addEventListener("click", function () { load(preset.values); });
+    line.appendChild(btn);
+    if (mine) {
+      var drop = document.createElement("button");
+      drop.type = "button";
+      drop.className = "lab-preset-drop";
+      drop.title = "למחוק את השמורה הזאת";
+      drop.setAttribute("aria-label", "למחוק את " + preset.name);
+      drop.textContent = "×";
+      drop.addEventListener("click", function () {
+        var list = myPresets();
+        list.splice(index, 1);
+        keepPresets(list);
+        renderPresets();
       });
-      remember();
-      // Walking every control back to a stored value one by one is more
-      // code than the bench costs to build again.
-      window.location.reload();
+      line.appendChild(drop);
+    }
+    el.appendChild(line);
+    if (preset.note) {
+      var note = document.createElement("span");
+      note.className = "lab-note";
+      note.textContent = preset.note;
+      el.appendChild(note);
+    }
+    return el;
+  }
+
+  function renderPresets() {
+    savedList.textContent = "";
+    BUILT_IN.forEach(function (preset) { savedList.appendChild(row(preset, false)); });
+    myPresets().forEach(function (preset, i) {
+      savedList.appendChild(row(preset, true, i));
     });
-    row.appendChild(btn);
-    row.appendChild(note);
-    saved.appendChild(row);
+  }
+
+  var keepBtn = document.createElement("button");
+  keepBtn.type = "button";
+  keepBtn.className = "lab-preset-keep";
+  keepBtn.textContent = "לשמור את מה שעל השולחן";
+  keepBtn.addEventListener("click", function () {
+    var name = window.prompt("שם לשמורה:", "שמורה " + (myPresets().length + 1));
+    if (!name) return;
+    var values = {};
+    // Everything, so a saved look is the whole bench and not a few
+    // knobs that happen to matter in the mode it was saved in.
+    Object.keys(V).forEach(function (k) {
+      values[k] = Object.prototype.toString.call(V[k]) === "[object Array]"
+        ? V[k].slice() : V[k];
+    });
+    var list = myPresets();
+    list.push({ name: String(name).slice(0, 60), note: describeShort(), values: values });
+    keepPresets(list);
+    renderPresets();
+    keepBtn.textContent = "נשמר";
+    setTimeout(function () { keepBtn.textContent = "לשמור את מה שעל השולחן"; }, 1200);
   });
+  saved.appendChild(keepBtn);
+  renderPresets();
   body.insertBefore(saved, body.firstChild);
+
 
   var readout = document.createElement("pre");
   readout.className = "lab-readout";
@@ -1783,6 +1868,19 @@
     Object.keys(groupEls).forEach(function (t) {
       groupEls[t].dataset.idle = live && !live[t] ? "true" : "false";
     });
+  }
+
+  /* The line printed under a saved look: enough to tell two of them
+     apart in the list without opening either. */
+  function describeShort() {
+    if (V.mode === "swap") {
+      return "החלפה במקום · " + V.swapstyle + " · " + V.swapcols + " לרוחב · " +
+        (V.swapshape === "auto" ? "פרופורציה לפי העבודה" : V.swapshape) +
+        (V.swapfit === "contain" ? " · בלי חיתוך" : "");
+    }
+    return (V.mode === "feed" ? "כל העבודות" : "כל התצוגות") + " · " +
+      V.treatment + (V.treatment === "tiles" ? " · " + V.cols + " לרוחב" : "") +
+      (V.churn ? " · מתחלפים בלי סוף" : "");
   }
 
   var shape = "";
