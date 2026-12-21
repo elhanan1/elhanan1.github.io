@@ -1,0 +1,146 @@
+/* -------------------------------------------------------------------
+   The home page where each work is built over the one before it.
+
+   One number drives the whole frame: --t, how far the scroll is
+   through the crossing between two works. Everything else is read off
+   it in CSS, so a frame of scroll writes one property and no more.
+   ----------------------------------------------------------------- */
+
+/* The scrollbar would measure a page that is mostly a held still
+   frame, which says nothing true about where the reader is. */
+body[data-view="swap"] { scrollbar-width: none; -ms-overflow-style: none; }
+body[data-view="swap"]::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+.swap-stage {
+  /* One window to stand in, and a stretch of scroll for every work
+     after the first to be built in. */
+  height: calc(100svh + var(--steps) * var(--hold));
+}
+
+.swap-inner {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.swap-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  /* Capped by the height of the window as well as its width, so the
+     title under the photograph stays on screen. The cap is written as
+     a width worked out from the proportion: capping the height of a
+     box that has an aspect ratio distorts it instead of shrinking it. */
+  max-width: calc(var(--arn, .75) * 66svh * var(--size, 1));
+  /* Each work sits a little off the middle, its own place every time. */
+  transform: translate(calc(var(--dx, 0) * 1vw), calc(var(--dy, 0) * 1vh));
+}
+
+.swap-visual {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ar, 3 / 4);
+}
+
+.swap-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  /* The grid fills from the left however the page is written, because
+     --col counts from the left. */
+  direction: ltr;
+}
+
+.swap-tiles > i {
+  position: relative;
+  overflow: hidden;
+  /* Fractional column widths leave hairlines between the squares at
+     the moment they are all in place. */
+  margin: -.5px;
+}
+
+/* Each square carries the whole photograph, sized to the frame and
+   shifted so its own part of it shows: object-fit does the cutting,
+   and asking for the whole picture rather than a crop is one word. */
+.swap-tiles > i > img {
+  position: absolute;
+  width: calc(var(--cols) * 100%);
+  height: calc(var(--rows) * 100%);
+  max-width: none;
+  object-fit: cover;
+  inset-inline-start: calc(var(--col) * -100%);
+  top: calc(var(--row) * -100%);
+}
+
+.swap-visual[data-fit="contain"] .swap-tiles > i > img { object-fit: contain; }
+
+/* The work arriving: each square waits its turn and then is simply
+   there. The last one lands as the crossing ends. */
+.swap-tiles.is-over > i {
+  opacity: clamp(0, calc((var(--t) - var(--d) * var(--spread)) / var(--soft)), 1);
+}
+
+/* -------------------------------------------------------------------
+   The two titles. One hands over to the other at the middle of the
+   crossing, near enough instantly: a long crossfade leaves both
+   legible at once, which reads as a mistake rather than a moment.
+   ----------------------------------------------------------------- */
+.swap-meta {
+  position: relative;
+  margin-block-start: .9rem;
+  /* Both lines stand in the same place, so nothing below them moves. */
+  min-height: 2.6em;
+}
+
+.swap-line {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: .82rem;
+  letter-spacing: .02em;
+}
+
+.swap-title { color: var(--fg); }
+.swap-tags { color: var(--fg-soft); }
+
+.swap-line.is-under { opacity: clamp(0, calc((.52 - var(--t)) / .04), 1); }
+.swap-line.is-over { opacity: clamp(0, calc((var(--t) - .48) / .04), 1); }
+
+/* -------------------------------------------------------------------
+   Asked for less movement: the works as they are, one after another.
+   ----------------------------------------------------------------- */
+.swap-plain-entry {
+  display: block;
+  margin: 0 auto 4rem;
+  max-width: 46rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.swap-plain-entry img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.swap-plain-entry span {
+  display: block;
+  margin-block-start: .6rem;
+  font-size: .82rem;
+  color: var(--fg-soft);
+}
+
+/* On a narrow screen the frame wants the width it is given, and the
+   title wants room under it. */
+@media (max-width: 40rem) {
+  .swap-card { max-width: calc(var(--arn, .75) * 58svh * var(--size, 1)); }
+  .swap-meta { font-size: .78rem; }
+}
