@@ -900,11 +900,15 @@ ul { margin: 0; padding: 0; list-style: none; }
    words, never between letters. */
 .hero .name .wave-word { display: inline-block; }
 
-/* The gap between the names, which the tight tracking would otherwise
-   close almost completely. */
+/* The two names stand one under the other rather than side by side,
+   so the space between them is a line break: a block of no width and
+   no height, with the space it holds hidden inside it. The line
+   height above does the spacing between them. */
 .hero .name .wave-space {
-  display: inline-block;
-  width: .26em;
+  display: block;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 .hero .tagline {
