@@ -47,6 +47,8 @@ tools/
   back-float-lab.html Bench for the back link's float on a project page
   draw-lab.html      Bench for where a sketch's line starts and ends as you scroll
   preview-lab.html   Bench for how a card shows its work: seven treatments, live
+                     (its css and js carry a ?v= stamp — bump it when they change,
+                      or a browser that has been here keeps the old pair)
   preview-lab.css    Its styles — every treatment, driven by one number
   preview-lab.js     Its controls, its specimens and the scroll that drives them
 drafts/
