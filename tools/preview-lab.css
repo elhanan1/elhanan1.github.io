@@ -772,3 +772,29 @@ html[data-swap="true"]::-webkit-scrollbar {
   height: 0;
   display: none;                /* Chrome, Safari */
 }
+
+/* A row of colour wells, for a palette mixed by hand. */
+.lab-swatches {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+
+.lab-swatches input[type="color"] {
+  flex: 1 1 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+  /* Chrome puts a swatch inside a box inside the control; without this
+     the colour is a stamp in the middle of a grey field. */
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.lab-swatches input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+.lab-swatches input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 1px; }
+.lab-swatches input[type="color"]::-moz-color-swatch { border: 0; border-radius: 1px; }

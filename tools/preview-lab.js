@@ -126,11 +126,19 @@
           ["blocks", "הכל צבע, בלי תמונה"]
         ] },
         { id: "palette", type: "select", label: "פלטה", value: "pop", options: [
-          ["pop", "פופ"], ["site", "של האתר"], ["paper", "נייר"], ["mono", "שחור־לבן"]
+          ["pop", "פופ"], ["site", "של האתר"], ["paper", "נייר"],
+          ["mono", "שחור־לבן"], ["mine", "שלי"]
         ] },
+        { id: "custom", type: "swatches", label: "הצבעים שלי",
+          value: ["#ff3b30", "#ffd60a", "#0a84ff", "#32d74b", "#bf5af2", "#111111"] },
+        { id: "customcount", type: "range", label: "כמה מהם בשימוש", value: 5, min: 2, max: 6, step: 1 },
         { id: "tintshare", type: "range", label: "כמה ריבועים צבועים", value: 35, min: 5, max: 100, step: 5, unit: "%" },
         { id: "flash", type: "range", label: "כמה הצבע מקדים את התמונה", value: 18, min: 0, max: 100, step: 2, unit: "%" },
         { id: "churn", type: "toggle", label: "בלי סוף: ריבועים מתחלפים כל הזמן", value: false },
+        { id: "churnby", type: "select", label: "מה מניע את ההחלפה", value: "time", options: [
+          ["time", "הזמן — גם כשלא נוגעים"],
+          ["scroll", "הגלילה — רק כשגוללים"]
+        ] },
         { id: "churnkeep", type: "range", label: "כמה מהתמונה גלוי בכל רגע", value: 45, min: 5, max: 95, step: 5, unit: "%" },
         { id: "churnrate", type: "range", label: "קצב", value: 50, min: 5, max: 100, step: 5, unit: "%" },
         { id: "churnsoft", type: "range", label: "רכות ההחלפה", value: 30, min: 0, max: 100, step: 10, unit: "%" }
@@ -257,6 +265,29 @@
     wrap.appendChild(label);
 
     var input;
+    if (f.type === "swatches") {
+      /* A row of colour wells: the browser's own picker, one per
+         colour, and the row is as long as the palette is. Stored as an
+         array on the same values object as everything else, so it is
+         remembered with the rest. */
+      var row = document.createElement("div");
+      row.className = "lab-swatches";
+      if (!Array.isArray(V[f.id])) V[f.id] = f.value.slice();
+      f.value.forEach(function (_, idx) {
+        var well = document.createElement("input");
+        well.type = "color";
+        well.value = V[f.id][idx] || f.value[idx];
+        well.setAttribute("aria-label", f.label + " " + (idx + 1));
+        well.addEventListener("input", function () {
+          V[f.id][idx] = well.value;
+          remember();
+          apply();
+        });
+        row.appendChild(well);
+      });
+      wrap.appendChild(row);
+      return wrap;
+    }
     if (f.type === "select") {
       input = document.createElement("select");
       f.options.forEach(function (o) {
@@ -366,8 +397,19 @@
     mono: ["#111111", "#3d3d3d", "#6e6e6e", "#a8a8a8", "#efefef"]
   };
 
+  /* The set in play, which may be the one the person mixed themselves.
+     Read through a function rather than off PALETTES, so a swatch moved
+     on the panel is in the next tile that comes up. */
+  function paletteNow() {
+    if (V.palette === "mine") {
+      var mine = (V.custom || []).slice(0, Math.max(2, V.customcount));
+      return mine.length ? mine : PALETTES.pop;
+    }
+    return PALETTES[V.palette] || PALETTES.pop;
+  }
+
   function colourFor(col, row) {
-    var set = PALETTES[V.palette] || PALETTES.pop;
+    var set = paletteNow();
     var n = Math.sin((col + 1) * 45.233 + (row + 1) * 19.7) * 10403.77;
     n = n - Math.floor(n);
     return set[Math.floor(n * set.length) % set.length];
@@ -580,7 +622,10 @@
     var el = card.tiles;
     var tint = card.treatment === "tiles" ? V.tint : "none";
     var share = V.tintshare / 100;
-    var signature = [cols, rows, order, tint, V.palette, share].join(":");
+    /* The colours themselves, not the palette's name: a swatch moved by
+       hand leaves the name 'mine' exactly where it was, and the grid
+       would keep the colours it was built with. */
+    var signature = [cols, rows, order, tint, paletteNow().join(","), share].join(":");
     el.style.setProperty("--cols", cols);
     el.style.setProperty("--rows", rows);
     el.style.setProperty("--span", span);
@@ -650,6 +695,7 @@
       clearInterval(card.churnTimer);
       card.churnTimer = null;
     }
+    card.churn = null;
   }
 
   function startChurn(card) {
@@ -670,7 +716,7 @@
 
     var set = (function () {
       var share = V.tintshare / 100;
-      var sets = PALETTES[V.palette] || PALETTES.pop;
+      var sets = paletteNow();
       return function (idx, state) {
         on[idx] = state;
         var cell = cells[idx];
@@ -690,13 +736,6 @@
       };
     })();
 
-    var live = 0;
-    for (var m = 0; m < total; m++) {
-      if (on[m]) live++;
-    }
-    while (live < keep) { var a = pickOff(on); if (a < 0) break; set(a, true); live++; }
-    while (live > keep) { var b = pickOn(on); if (b < 0) break; set(b, false); live--; }
-
     function pickOff(list) {
       for (var t = 0; t < 40; t++) {
         var i = Math.floor(Math.random() * list.length);
@@ -712,20 +751,60 @@
       return list.indexOf(true);
     }
 
-    // How often, and how many at a time: a slow rate moves two tiles
-    // every half second, a fast one a dozen every sixty milliseconds.
-    var rate = Math.round(520 - (V.churnrate / 100) * 460);
-    var each = Math.max(1, Math.round(total * 0.012 * (0.4 + V.churnrate / 100)));
+    var live = 0;
+    for (var m = 0; m < total; m++) {
+      if (on[m]) live++;
+    }
+    while (live < keep) { var a = pickOff(on); if (a < 0) break; set(a, true); live++; }
+    while (live > keep) { var b = pickOn(on); if (b < 0) break; set(b, false); live--; }
 
-    card.churnTimer = setInterval(function () {
-      for (var n = 0; n < each; n++) {
+    /* One turn of the churn: a tile goes down, another comes up, so the
+       share of the picture that is showing never drifts. */
+    function swap(times) {
+      for (var n = 0; n < times; n++) {
         var off = pickOn(on);
         var upp = pickOff(on);
         if (off < 0 || upp < 0) return;
         set(off, false);
         set(upp, true);
       }
-    }, rate);
+    }
+
+    // How many at a time, at the rate asked for.
+    var each = Math.max(1, Math.round(total * 0.012 * (0.4 + V.churnrate / 100)));
+
+    card.churn = {
+      swap: swap,
+      /* Driven by the scroll: how far the page has to move for one tile
+         to change. A fast rate is a tile every few pixels, a slow one a
+         tile every half a screen — and when the scroll stops, so does
+         the churn, which is the whole point of this setting. */
+      every: Math.max(2, Math.round(120 - (V.churnrate / 100) * 112)),
+      each: each,
+      owed: 0
+    };
+
+    if (V.churnby === "time") {
+      // A slow rate moves a couple of tiles every half second, a fast
+      // one a dozen every sixty milliseconds.
+      var rate = Math.round(520 - (V.churnrate / 100) * 460);
+      card.churnTimer = setInterval(function () { swap(each); }, rate);
+    }
+  }
+
+  /* The scroll's turn of the churn, for the cards set to be driven by
+     it. Called once a frame with the distance the page has moved since
+     the last one. */
+  function churnByScroll(card, moved) {
+    var c = card.churn;
+    if (!c) return;
+    c.owed += moved;
+    var turns = Math.floor(c.owed / c.every);
+    if (turns < 1) return;
+    c.owed -= turns * c.every;
+    // A flick that throws the page half a mile shouldn't empty the
+    // whole grid in one frame.
+    c.swap(Math.min(turns, c.each * 3));
   }
 
   /* The mask strings. Both of the masked treatments want a shape that
@@ -991,7 +1070,7 @@
     var rows = Math.max(1, Math.round(cols / ar));
     // A blind is one row of tall strips, however the frame is shaped.
     if (style === "slits") rows = 1;
-    var sig = [cols, rows, V.swaporder, V.swaptint, V.palette].join(":");
+    var sig = [cols, rows, V.swaporder, V.swaptint, paletteNow().join(",")].join(":");
 
     stage.visual.style.setProperty("--ar", V.swapshape);
     stage.cols = cols;
@@ -1191,6 +1270,8 @@
     return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
   }
 
+  var lastY = null;
+
   function frame() {
     queued = false;
     if (stage) { frameStage(); return; }
@@ -1198,8 +1279,19 @@
     var vh = window.innerHeight || document.documentElement.clientHeight;
     var reach = (V.reach / 100) * vh;
 
+    /* How far the page has moved since the last frame, for the churn
+       that is driven by the scroll rather than by a clock. */
+    var y = window.scrollY || window.pageYOffset || 0;
+    var moved = lastY === null ? 0 : Math.abs(y - lastY);
+    lastY = y;
+
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
+      // The churn runs whether or not the card's own line is being
+      // drawn, so it comes before the question of what is on screen.
+      if (moved && card.churn && V.churnby === "scroll") {
+        churnByScroll(card, moved);
+      }
       var r = card.entry.getBoundingClientRect();
       if (r.bottom < -vh || r.top > vh * 2) continue;
 
@@ -1263,12 +1355,13 @@
           ["--tsoft", Math.max(0.004, (V.span / 100) * (V.tilesoft / 100)).toFixed(3)],
           ["tint", V.tint]];
         if (V.tint !== "none") {
-          out.push(["palette", V.palette + ": " + (PALETTES[V.palette] || []).join(" ")]);
+          out.push(["palette", V.palette + ": " + paletteNow().join(" ")]);
           out.push(["--flash", (V.flash / 100).toFixed(2)]);
           if (V.tint === "solid") out.push(["coloured-share", V.tintshare + "%"]);
         }
         if (V.churn) {
-          out.push(["churn", "on, " + V.churnkeep + "% up, rate " + V.churnrate + "%"]);
+          out.push(["churn", "on, " + V.churnkeep + "% up, driven by " + V.churnby +
+            (V.churnby === "scroll" ? " (a tile every " + Math.max(2, Math.round(120 - (V.churnrate / 100) * 112)) + "px)" : ", rate " + V.churnrate + "%")]);
         }
         return out;
       },
