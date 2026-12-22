@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-page="spacelab">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>מעבדת הרווח · elhanan itzkovich</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@300..700&amp;family=Heebo:wght@300..700&amp;display=swap" />
+  <link rel="stylesheet" href="../style.css" />
+  <!-- The bench chrome — panel, fields, readout — is the preview lab's,
+       so there is one of it rather than two. -->
+  <link rel="stylesheet" href="preview-lab.css?v=20261221d" />
+  <link rel="stylesheet" href="space-lab.css?v=20261222a" />
+</head>
+<body data-page="spacelab">
+  <aside class="lab-panel" id="panel">
+    <button type="button" class="lab-panel-toggle" id="panel-toggle" aria-expanded="true">בקרות</button>
+    <div class="lab-panel-body" id="panel-body"></div>
+  </aside>
+
+  <main class="space-stage">
+    <div class="space-head">
+      <a class="lab-back" href="../index.html">חזרה לאתר</a>
+      <h1>מעבדת הרווח</h1>
+      <p>העמוד הראשי עצמו, חי, בתוך המסגרת. הבקרות מזיזות את מרחק המסגרת של
+        העבודות מהלוגו — מה שנבחר כאן נכתב למטה כ‑CSS להדבקה ב‑style.css.</p>
+    </div>
+    <div class="space-frame" id="frame">
+      <iframe id="site" title="העמוד הראשי" src="../index.html"></iframe>
+    </div>
+  </main>
+
+  <noscript>המעבדה צריכה JavaScript.</noscript>
+  <script src="space-lab.js?v=20261222a"></script>
+</body>
+</html>

@@ -842,13 +842,36 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* ---------------------------------------------------------------------
    Hero
    ------------------------------------------------------------------- */
+/* Three numbers decide how far the frame of works sits below the logo,
+   and they are knobs rather than literals because that distance is a
+   thing to be tried rather than reasoned out: the bench at
+   tools/space-lab.html drives them live on the real page. */
+:root {
+  /* How tall the name's own stretch of page is. Nothing beyond what
+     the name and its line need: the frame of works comes up into the
+     logo's own part of the page rather than waiting below the fold. */
+  --hero-min: 0vh;
+  /* Above the name, clearing the header. */
+  --hero-top: 8rem;
+  /* Between the name and the frame of works. It can go negative, and
+     then the frame comes up over the name's own stretch of page —
+     which is the only way the frame reaches the logo itself. */
+  --hero-gap: 1.5rem;
+  /* How far the frame rides above the middle of its window. */
+  --stage-rise: 0px;
+}
+
 .hero {
-  min-height: 72vh;
+  min-height: var(--hero-min);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 8rem var(--page-pad) 4rem;
+  padding: var(--hero-top) var(--page-pad) 0;
 }
+
+/* The gap belongs to the frame rather than to the name, so that it can
+   be a negative number and pull the frame up. */
+.hero + .works-feed { margin-block-start: var(--hero-gap); }
 
 /* The name is the one thing on the site set in a face of its own:
    Unbounded, light and wide, against the mono everything else is in.
@@ -960,6 +983,10 @@ html:has(.swap-stage) body { scrollbar-width: none; }
   display: flex;
   align-items: center;
   justify-content: center;
+  /* The frame stands in the middle of its window; room taken off the
+     bottom lifts it towards the logo without moving the window. */
+  padding-block-end: var(--stage-rise);
+  box-sizing: border-box;
 }
 
 .swap-card {
