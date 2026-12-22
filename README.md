@@ -52,6 +52,10 @@ tools/
   cue-lab.html       Bench for the beat of the arrow in a card's corner
   back-float-lab.html Bench for the back link's float on a project page
   draw-lab.html      Bench for where a sketch's line starts and ends as you scroll
+  (Every page links style.css, shared.js and data/works.js with a ?v=
+  stamp. Bump it in all five pages when you change one of them, or a
+  browser that has been here before keeps serving its old copy.)
+
   space-lab.html     Bench for how far the frame of works sits below the
                      logo: the real home page runs in a frame inside it and
                      the knobs write --hero-top / --hero-min / --hero-gap /

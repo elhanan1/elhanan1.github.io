@@ -201,6 +201,13 @@
 
   site.addEventListener("load", paint);
 
+  /* The page is asked for afresh every time the bench opens. Without
+     this the browser serves the copy it already has — stylesheet and
+     all — and the knobs write variables into a page whose CSS has
+     never heard of them, which looks exactly like a bench that does
+     nothing. */
+  site.src = "../index.html?lab=" + Date.now();
+
   function apply() {
     frame.style.setProperty("--view-w", V.view + "px");
     frame.style.setProperty("--view-h", V.tall + "px");
