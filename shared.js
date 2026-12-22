@@ -1007,8 +1007,18 @@
 
     /* Put the work's own marker at the top of the window, which is
        where that work stands finished, and let the frame catch up. */
+    /* The feed is already showing this work, whole and at rest: there
+       is nothing to put right, and moving the page would only take
+       what is above the frame — a course's own title, on a course
+       page — off the screen. */
+    function restsOn(id) {
+      if (!showing || showing.id !== id) return false;
+      return at.t < 0.02 || at.t > 0.98;
+    }
+
     function place(mark) {
       if (!mark) return;
+      if (restsOn(mark.id.replace(/^w-/, ""))) return;
       var off = mark.getBoundingClientRect().top;
       if (Math.abs(off) < 1) return;
       window.scrollTo(0, window.scrollY + off);
