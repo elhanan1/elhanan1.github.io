@@ -247,10 +247,16 @@ html[data-lift="pair"][data-page="home"]::view-transition-old(lift-visual) {
    the size it will land at, and all it does from there is move. The
    photo is not in this: it is the same picture at both ends, so it has
    nothing to swap and goes on being carried across whole. */
+/* On the way back the work's own heading is not in the trip at all.
+   Fading it over a quarter second left the words of the work you had
+   just left standing in their old place, up at the top of the page,
+   while the photograph was already on its way — text arriving ahead
+   of the picture and then going. It leaves with the press. */
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-title),
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-meta),
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-blurb) {
-  animation: lift-text-out var(--dur-fast) var(--ease) both;
+  animation: none;
+  opacity: 0;
 }
 
 /* And the card's own line does not come in early to meet it. Handing
