@@ -953,10 +953,28 @@
     function clearOnArrival(vt) {
       var root = document.documentElement;
       root.dataset.landing = "";
-      function done() { delete root.dataset.landing; }
+      function done() {
+        // Last word before the frame is uncovered: the work you came
+        // back to is the one standing in it.
+        place(landingOn);
+        landingOn = null;
+        delete root.dataset.landing;
+      }
       if (vt && vt.finished && vt.finished.then) vt.finished.then(done, done);
       else window.setTimeout(done, 1000);
     }
+
+    /* Put the work's own marker at the top of the window, which is
+       where that work stands finished, and let the frame catch up. */
+    function place(mark) {
+      if (!mark) return;
+      var off = mark.getBoundingClientRect().top;
+      if (Math.abs(off) < 1) return;
+      window.scrollTo(0, window.scrollY + off);
+      frame();
+    }
+
+    var landingOn = null;
 
     function restoreFromWork(e) {
       var id = workIdFromUrl(cameFrom());
@@ -972,13 +990,38 @@
          is. Done before the lift is named, so the frame is holding
          that work by the time the browser takes its snapshot. */
       var mark = document.getElementById("w-" + id);
-      if (mark && asked) {
-        try {
-          window.history.replaceState(window.history.state, "",
-            window.location.pathname + window.location.search);
-        } catch (e) {}
-        window.scrollTo(0, window.scrollY + mark.getBoundingClientRect().top);
-        frame();
+      if (mark) {
+        if (asked) {
+          try {
+            window.history.replaceState(window.history.state, "",
+              window.location.pathname + window.location.search);
+          } catch (e) {}
+        }
+        /* Back and forward put the scroll back where it was when the
+           work was opened — and a work is often opened from the middle
+           of a crossing, where the frame stands on the work before it.
+           The photograph coming back was then the right one and the
+           line under it the wrong one. So the feed goes to the work's
+           own marker on every return, however it was asked for, and
+           the browser is told not to put the old position back. Told
+           here, while the arrival is still being set up, and let go of
+           again on the next turn, so an ordinary visit keeps the
+           scroll the browser remembers for it. */
+        try { window.history.scrollRestoration = "manual"; } catch (e) {}
+        place(mark);
+        // The browser puts its own remembered position back a moment
+        // after this, whatever it has been told, so the work is put
+        // back under the frame on the next two turns as well — while
+        // the trip is still running and nothing of the page is being
+        // drawn anyway — and once more before the frame is uncovered.
+        window.requestAnimationFrame(function () {
+          place(mark);
+          window.requestAnimationFrame(function () {
+            place(mark);
+            try { window.history.scrollRestoration = "auto"; } catch (e) {}
+          });
+        });
+        landingOn = mark;
       }
       if (!liftCurrent(id)) return;
       document.documentElement.dataset.lift = "pair";
