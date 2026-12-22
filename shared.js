@@ -839,9 +839,38 @@
       if (wanted) leadTo(wanted);
     });
 
+    /* Which work this feed was last left for, kept where it survives
+       the trip and the browser's own cache of the page. A phone keeps
+       the page alive while you are inside a work and hands it back
+       whole on Back, so nothing here runs again and there is no
+       referrer to read: this is the only thing left that knows where
+       the reader has just been. */
+    var LEFT_FOR = "feed-left-for";
+
+    var leftFor = null;
+    try { leftFor = window.sessionStorage.getItem(LEFT_FOR) || null; } catch (e) {}
+
+    function remember(work) {
+      if (!work) return;
+      leftFor = work.id;
+      try { window.sessionStorage.setItem(LEFT_FOR, work.id); } catch (e) {}
+    }
+
+    /* Used once. Otherwise a reader who comes back to the feed from
+       somewhere else entirely — About, say, by the same Back — would
+       be put at the last work they opened rather than where they
+       left off. */
+    function forgetLeftFor() {
+      leftFor = null;
+      try { window.sessionStorage.removeItem(LEFT_FOR); } catch (e) {}
+    }
+
     tapToOpen(card, function () {
       document.documentElement.dataset.settling = "";
+      remember(showing);
     });
+
+    card.addEventListener("click", function () { remember(showing); });
 
     var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0 };
 
@@ -1011,14 +1040,29 @@
       })();
     }
 
+    /* Back and forward, by whichever name this browser knows them. */
+    function wentBack() {
+      var nav = window.navigation;
+      if (nav && nav.activation
+        && nav.activation.navigationType === "traverse") return true;
+      var entries = window.performance && window.performance.getEntriesByType
+        ? window.performance.getEntriesByType("navigation") : null;
+      if (entries && entries[0] && entries[0].type === "back_forward") return true;
+      // The oldest of them, still the only one some browsers answer.
+      var legacy = window.performance && window.performance.navigation;
+      return !!(legacy && legacy.type === 2);
+    }
+
     function restoreFromWork(e) {
-      var id = workIdFromUrl(cameFrom());
+      var traversal = wentBack();
+      // On the way back the work is named in the link; coming back by
+      // Back there is no name to read, and the one the feed was left
+      // for is the work being returned to.
+      var id = workIdFromUrl(cameFrom()) || (traversal ? leftFor : null);
       if (!id) return;
       var asked = askedFor === "#w-" + id;
-      var nav = window.navigation;
-      var traversal = !!(nav && nav.activation
-        && nav.activation.navigationType === "traverse");
       if (!asked && !traversal) return;
+      forgetLeftFor();
 
       /* Back to the work you came from means back to the scroll
          position where it stands finished, which is where its marker
@@ -1060,6 +1104,23 @@
 
     restoreFromWork();
     window.addEventListener("pagereveal", restoreFromWork);
+
+    /* A page handed back from the browser's cache is the page as it
+       was left: standing in the middle of the crossing the work was
+       opened from, with that crossing's line under it. Nothing above
+       runs for it — the page was never built again — so the work is
+       put back under the frame here, before the reader sees it. */
+    window.addEventListener("pageshow", function (e) {
+      if (!e || !e.persisted) return;
+      var id = leftFor;
+      var mark = id && document.getElementById("w-" + id);
+      if (!mark) return;
+      forgetLeftFor();
+      delete document.documentElement.dataset.landing;
+      try { window.history.scrollRestoration = "manual"; } catch (err) {}
+      place(mark);
+      hold(mark);
+    });
   }
 
   function buildScrollFeed(feed, works) {
