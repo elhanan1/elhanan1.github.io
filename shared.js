@@ -743,6 +743,18 @@
       tiles.appendChild(frag);
     }
 
+    /* A return from a work places itself, so the browser is told at
+       once — while the page is still being parsed, which is the only
+       moment early enough — not to put its own remembered scroll back.
+       Where there is no view transition to hide it, as on an iPhone,
+       the restore landed the feed in the middle of a crossing a
+       moment after the work had been placed: the right photograph
+       with the line of the work before it under it, for half a
+       second, and then a jump. */
+    if (workIdFromUrl(cameFrom())) {
+      try { window.history.scrollRestoration = "manual"; } catch (e) {}
+    }
+
     var index = -1;
     function showPair(i) {
       if (index === i) return;
@@ -976,6 +988,29 @@
 
     var landingOn = null;
 
+    /* Some browsers put their remembered scroll back a moment after
+       the page is handed over, whatever they have been told, so the
+       work is put back under the frame on every frame for a short
+       while — and let go of the moment the reader touches the page,
+       which is their scroll, not the browser's. */
+    function hold(mark) {
+      var until = (window.performance && performance.now ? performance.now() : Date.now()) + 600;
+      var done = false;
+      function stop() { done = true; }
+      var events = ["wheel", "touchstart", "keydown", "pointerdown"];
+      events.forEach(function (name) {
+        window.addEventListener(name, stop, { passive: true, once: true });
+      });
+      (function again() {
+        if (done) return;
+        place(mark);
+        var now = window.performance && performance.now ? performance.now() : Date.now();
+        if (now < until) { window.requestAnimationFrame(again); return; }
+        try { window.history.scrollRestoration = "auto"; } catch (e) {}
+        events.forEach(function (name) { window.removeEventListener(name, stop); });
+      })();
+    }
+
     function restoreFromWork(e) {
       var id = workIdFromUrl(cameFrom());
       if (!id) return;
@@ -1009,18 +1044,7 @@
            scroll the browser remembers for it. */
         try { window.history.scrollRestoration = "manual"; } catch (e) {}
         place(mark);
-        // The browser puts its own remembered position back a moment
-        // after this, whatever it has been told, so the work is put
-        // back under the frame on the next two turns as well — while
-        // the trip is still running and nothing of the page is being
-        // drawn anyway — and once more before the frame is uncovered.
-        window.requestAnimationFrame(function () {
-          place(mark);
-          window.requestAnimationFrame(function () {
-            place(mark);
-            try { window.history.scrollRestoration = "auto"; } catch (e) {}
-          });
-        });
+        hold(mark);
         landingOn = mark;
       }
       if (!liftCurrent(id)) return;
