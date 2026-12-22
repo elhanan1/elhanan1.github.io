@@ -253,10 +253,17 @@ html[data-lift="pair"][data-page="home"]::view-transition-old(lift-blurb) {
   animation: lift-text-out var(--dur-fast) var(--ease) both;
 }
 
+/* And the card's own line does not come in early to meet it. Handing
+   over at the start put the work's heading and the card's line on
+   screen together, at their own two sizes, a little apart — a doubled
+   line that appeared ahead of the photograph and then went. Only the
+   photograph travels back to the feed now; the line is there when it
+   lands, with everything else the frame draws. */
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-title),
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-meta),
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-blurb) {
-  animation: lift-text-in var(--dur-fast) var(--ease) both;
+  animation: none;
+  opacity: 0;
 }
 
 @keyframes lift-text-out { to { opacity: 0; } }
@@ -1065,7 +1072,8 @@ html:has(.swap-stage) body { scrollbar-width: none; }
    so there is one picture on screen rather than two. shared.js takes
    this off the moment the transition finishes. */
 html[data-landing] .swap-plain,
-html[data-landing] .swap-tiles { opacity: 0; }
+html[data-landing] .swap-tiles,
+html[data-landing] .swap-meta { opacity: 0; }
 
 /* The two titles, in the same place. One hands over to the other at
    the middle of the crossing, near enough instantly: a long crossfade
