@@ -678,24 +678,21 @@
     inner.className = "swap-inner";
     var card = document.createElement("a");
     card.className = "swap-card";
-    var visual = document.createElement("div");
-    visual.className = "swap-visual";
 
-    // The work standing there: the photograph itself, whole.
-    var plain = document.createElement("img");
-    plain.className = "swap-plain";
-    plain.alt = "";
-    visual.appendChild(plain);
+    /* Two frames, one for each of the works a crossing holds, and each
+       one standing at its own proportion, its own size and its own
+       place. The work leaving does not travel towards the work
+       arriving: it stays exactly where it had been standing while the
+       new one builds itself where it will stand. */
+    function makeFrame(cls) {
+      var one = document.createElement("div");
+      one.className = "swap-one " + cls;
+      var visual = document.createElement("div");
+      visual.className = "swap-visual";
+      one.appendChild(visual);
 
-    // The work arriving: the same photograph, in squares.
-    var tiles = document.createElement("div");
-    tiles.className = "swap-tiles";
-    visual.appendChild(tiles);
-    card.appendChild(visual);
-
-    var meta = document.createElement("div");
-    meta.className = "swap-meta";
-    function metaLine(cls) {
+      var meta = document.createElement("div");
+      meta.className = "swap-meta";
       var line = document.createElement("div");
       line.className = "swap-line " + cls;
       var title = textEl("span", "swap-title", "");
@@ -703,19 +700,36 @@
       line.appendChild(title);
       line.appendChild(tags);
       meta.appendChild(line);
-      return { title: title, tags: tags };
+      one.appendChild(meta);
+      card.appendChild(one);
+
+      return { box: one, visual: visual, title: title, tags: tags };
     }
-    var lineA = metaLine("is-under");
-    var lineB = metaLine("is-over");
-    card.appendChild(meta);
+
+    var under = makeFrame("is-under");
+    var over = makeFrame("is-over");
+
+    // The work standing there: the photograph itself, whole.
+    var plain = document.createElement("img");
+    plain.className = "swap-plain";
+    plain.alt = "";
+    under.visual.appendChild(plain);
+
+    // The work arriving: its own photograph, in squares.
+    var tiles = document.createElement("div");
+    tiles.className = "swap-tiles";
+    over.visual.appendChild(tiles);
+
+    var lineA = under;
+    var lineB = over;
 
     inner.appendChild(card);
     stage.appendChild(inner);
     feed.appendChild(stage);
 
-    visual.style.setProperty("--cols", LOOK.cols);
-    visual.style.setProperty("--spread", Math.max(0, LOOK.span - LOOK.soft));
-    visual.style.setProperty("--soft", LOOK.soft);
+    over.visual.style.setProperty("--cols", LOOK.cols);
+    over.visual.style.setProperty("--spread", Math.max(0, LOOK.span - LOOK.soft));
+    over.visual.style.setProperty("--soft", LOOK.soft);
 
     /* The squares. As many rows as keep them square in the frame the
        work is in, so the grid is rebuilt when a work of another
@@ -724,7 +738,7 @@
     function setRows(count) {
       if (count === rows) return;
       rows = count;
-      visual.style.setProperty("--rows", count);
+      over.visual.style.setProperty("--rows", count);
       tiles.textContent = "";
       var frag = document.createDocumentFragment();
       for (var row = 0; row < count; row++) {
@@ -743,6 +757,21 @@
       tiles.appendChild(frag);
     }
 
+    /* A work's frame: the proportion it was photographed at, the size
+       that is its own, and the place it stands in. Written once, when
+       the pair changes, rather than every frame of the scroll — there
+       is nothing left to interpolate. */
+    function dress(frame, work) {
+      if (!work) return;
+      var ar = arOf(work);
+      var m = metricsOf(work);
+      frame.visual.style.setProperty("--ar", ar.toFixed(4));
+      frame.box.style.setProperty("--arn", ar.toFixed(4));
+      frame.box.style.setProperty("--size", m.size.toFixed(3));
+      frame.box.style.setProperty("--dx", m.dx.toFixed(2));
+      frame.box.style.setProperty("--dy", m.dy.toFixed(2));
+    }
+
     var index = -1;
     function showPair(i) {
       if (index === i) return;
@@ -751,6 +780,8 @@
       var next = works[i + 1] || null;
 
       setRows(Math.max(1, Math.round(LOOK.cols / arOf(next || cur))));
+      dress(under, cur);
+      dress(over, next);
 
       plain.alt = cur ? cur.title : "";
       paintThenSharpen(plain, cur && cur.images, true);
@@ -761,7 +792,7 @@
         var img = cells[k].firstChild;
         if (img.getAttribute("src") !== src) img.setAttribute("src", src);
       }
-      tiles.style.visibility = next ? "" : "hidden";
+      over.box.style.visibility = next ? "" : "hidden";
 
       function say(line, work) {
         line.title.textContent = work ? work.title : "";
@@ -811,7 +842,7 @@
        frame's box, and the largest box of the work's own proportion
        that fits in the middle of it. */
     function inPicture(e, work) {
-      var box = visual.getBoundingClientRect();
+      var box = over.visual.getBoundingClientRect();
       if (!box.width || !box.height) return false;
       var ar = arOf(work);
       var w = Math.min(box.width, box.height * ar);
@@ -831,7 +862,7 @@
       document.documentElement.dataset.settling = "";
     });
 
-    var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0 };
+    var at = { t: -1 };
 
     function frame() {
       var vh = window.innerHeight || document.documentElement.clientHeight;
@@ -851,30 +882,9 @@
       showPair(i);
       leadTo(t > 0.5 ? (works[i + 1] || works[i]) : works[i]);
 
-      /* Proportion, size and place all travel across the crossing, so
-         the work arriving settles into its own rather than snapping to
-         it when the last square lands. */
-      var a0 = arOf(works[i]);
-      var a1 = works[i + 1] ? arOf(works[i + 1]) : a0;
-      var ar = a0 + (a1 - a0) * t;
-      var m0 = metricsOf(works[i]);
-      var m1 = works[i + 1] ? metricsOf(works[i + 1]) : m0;
-      var size = m0.size + (m1.size - m0.size) * t;
-      var dx = m0.dx + (m1.dx - m0.dx) * t;
-      var dy = m0.dy + (m1.dy - m0.dy) * t;
-
-      if (Math.abs(ar - at.ar) > 0.0008) {
-        at.ar = ar;
-        visual.style.setProperty("--ar", ar.toFixed(4));
-        card.style.setProperty("--arn", ar.toFixed(4));
-      }
-      if (Math.abs(size - at.size) > 0.002
-          || Math.abs(dx - at.dx) > 0.02 || Math.abs(dy - at.dy) > 0.02) {
-        at.size = size; at.dx = dx; at.dy = dy;
-        card.style.setProperty("--size", size.toFixed(3));
-        card.style.setProperty("--dx", dx.toFixed(2));
-        card.style.setProperty("--dy", dy.toFixed(2));
-      }
+      /* Nothing moves across a crossing: each work stands where it
+         stands, at its own size and proportion, and the only number
+         the scroll writes is how far the new one has been built. */
       var q = Math.round(t * 1000) / 1000;
       if (q !== at.t) {
         at.t = q;
