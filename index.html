@@ -32,5 +32,13 @@
 
   <script src="data/works.js?v=20261222a"></script>
   <script src="shared.js?v=20261222a"></script>
+  <script>
+    /* The trip log, for reading on a phone: index.html?log=1 */
+    if (window.location.search.indexOf("log=1") > -1) {
+      var trip = document.createElement("script");
+      trip.src = "tools/trip-log.js?v=20261222a";
+      document.body.appendChild(trip);
+    }
+  </script>
 </body>
 </html>

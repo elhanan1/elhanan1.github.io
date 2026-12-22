@@ -1105,6 +1105,29 @@
     restoreFromWork();
     window.addEventListener("pagereveal", restoreFromWork);
 
+    /* A phone freezes this page as it stands and hands that back. By
+       then it is too late to put the work under the frame: what the
+       reader sees first is the frozen picture, and only after it the
+       correction. So the feed is put on the work it is being left
+       for on the way OUT, while nothing of it is on screen — the
+       frame that gets frozen is already the right one, and coming
+       back there is nothing to correct.
+
+       Only where there is no cross-document transition to disturb,
+       which is the same place the freezing happens. */
+    function snapToOpened() {
+      var mark = leftFor && document.getElementById("w-" + leftFor);
+      if (!mark) return;
+      var off = mark.getBoundingClientRect().top;
+      if (Math.abs(off) >= 1) window.scrollTo(0, window.scrollY + off);
+      frame();
+    }
+
+    window.addEventListener("pagehide", function (e) {
+      if (e && e.persisted) { snapToOpened(); return; }
+      if (!("onpagereveal" in window)) snapToOpened();
+    });
+
     /* A page handed back from the browser's cache is the page as it
        was left: standing in the middle of the crossing the work was
        opened from, with that crossing's line under it. Nothing above
