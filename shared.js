@@ -882,6 +882,30 @@
       }
     }
 
+    /* The frame of works stands in the middle of a window as tall as
+       the screen, so at rest there is half a window of nothing between
+       the name and the first work on top of the gap itself. That half
+       window is measured and taken off the gap, so what you see under
+       the name is the gap and nothing else — the same distance that
+       stands above the name. The work is not whole on the first
+       screen, and is not meant to be: a little scroll centres it.
+
+       Measured rather than worked out, because how tall the frame
+       stands depends on the work's own proportion and size and on the
+       screen it is on. Only while the first work is the one standing,
+       which is the only time this distance is on screen. */
+    function setLead() {
+      // Only while the first work is the one standing, and only while
+      // the window has not yet taken hold of it: once it has, the
+      // distance being measured is not on the page any more.
+      if (index !== 0) return;
+      var top = stage.getBoundingClientRect().top;
+      if (top < 0) return;
+      var drop = card.getBoundingClientRect().top - top;
+      if (drop <= 0) return;
+      feed.style.setProperty("--lead", -Math.round(drop) + "px");
+    }
+
     var queued = false;
     function queue() {
       if (queued) return;
@@ -890,8 +914,12 @@
     }
 
     window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
+    window.addEventListener("resize", function () { queue(); setLead(); });
     frame();
+    setLead();
+    // Again once the first photograph has settled, in case it is what
+    // the frame's height ends up being measured against.
+    window.requestAnimationFrame(setLead);
 
     /* -----------------------------------------------------------------
        The lift. Only one work is ever on screen here, so only one work

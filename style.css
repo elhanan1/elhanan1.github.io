@@ -874,8 +874,13 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 /* The gap belongs to the frame rather than to the name, so that it can
-   be a negative number and pull the frame up. */
-.hero + .works-feed { margin-block-start: var(--hero-gap); }
+   be a negative number and pull the frame up. --lead is written by
+   shared.js: the half window of air the frame's own centring puts
+   above the first work, taken back off, so that what is left under
+   the name is the gap itself. */
+.hero + .works-feed {
+  margin-block-start: calc(var(--hero-gap) + var(--lead, 0px));
+}
 
 /* The name is the one thing on the site set in a face of its own:
    Unbounded, light and wide, against the mono everything else is in.
@@ -1438,7 +1443,10 @@ html[data-settling] .work-visual .work-cue {
   }
   .work-card .work-caption { max-width: none; }
   .work-entry { justify-content: center; margin-left: 0 !important; }
-  .hero { padding: 7rem var(--page-pad) 3rem; min-height: 60vh; }
+  /* On a narrow screen the band above the name is a little shorter,
+     and the one under it follows, because they are one number. The
+     hero itself is left alone here: it reads the variables. */
+  :root { --hero-top: 7rem; }
 }
 
 /* ---------------------------------------------------------------------
