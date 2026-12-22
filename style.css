@@ -853,10 +853,14 @@ ul { margin: 0; padding: 0; list-style: none; }
   --hero-min: 0vh;
   /* Above the name, clearing the header. */
   --hero-top: 8rem;
-  /* Between the name and the frame of works. It can go negative, and
-     then the frame comes up over the name's own stretch of page —
+  /* Between the name and the frame of works: the same distance as
+     stands above the name, so the name sits in an even band of its
+     own rather than closer to one edge of it than the other. Written
+     as the one number, not as two that happen to match, so that
+     moving the top moves the bottom with it. It can also go negative,
+     and then the frame comes up over the name's own stretch of page —
      which is the only way the frame reaches the logo itself. */
-  --hero-gap: 1.5rem;
+  --hero-gap: var(--hero-top);
   /* How far the frame rides above the middle of its window. */
   --stage-rise: 0px;
 }
@@ -989,40 +993,19 @@ html:has(.swap-stage) body { scrollbar-width: none; }
   box-sizing: border-box;
 }
 
-/* The card is the whole window, and the two works a crossing holds
-   each stand somewhere inside it. It is a link, so it would otherwise
-   take a press anywhere on the screen: the press is left to the frames
-   themselves, and reaches the link from them. */
 .swap-card {
   display: block;
-  position: relative;
-  width: 100%;
-  height: 100%;
+  width: 72%;
   color: inherit;
   text-decoration: none;
-  pointer-events: none;
-}
-
-/* One work, standing in its own place. The work leaving stays exactly
-   where it was while the work arriving builds itself where it will
-   stand — neither of them travels towards the other. */
-.swap-one {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 72%;
   /* Capped by the height of the window as well as its width, so the
      title under the photograph stays on screen. The cap is written as
      a width worked out from the proportion: capping the height of a
      box that has an aspect ratio distorts it instead of shrinking it. */
   max-width: calc(var(--arn, .75) * 66svh * var(--size, 1));
-  /* The middle of the window, and then the work's own place a little
-     off it — its own every time, so a run of works doesn't read as a
-     slideshow in a box. */
-  transform: translate(
-    calc(-50% + var(--dx, 0) * 1vw),
-    calc(-50% + var(--dy, 0) * 1vh));
-  pointer-events: auto;
+  /* And each work sits a little off the middle, its own place every
+     time, so a run of works doesn't read as a slideshow in a box. */
+  transform: translate(calc(var(--dx, 0) * 1vw), calc(var(--dy, 0) * 1vh));
 }
 
 .swap-visual {
@@ -1079,9 +1062,6 @@ html:has(.swap-stage) body { scrollbar-width: none; }
 html[data-landing] .swap-plain,
 html[data-landing] .swap-tiles { opacity: 0; }
 
-/* The line belongs to its own work, and goes when that work goes. */
-.swap-one.is-over .swap-meta { pointer-events: none; }
-
 /* The two titles, in the same place. One hands over to the other at
    the middle of the crossing, near enough instantly: a long crossfade
    leaves both legible at once, which reads as a mistake rather than as
@@ -1119,7 +1099,7 @@ html[data-landing] .swap-tiles { opacity: 0; }
 .swap-line.is-over { opacity: clamp(0, calc((var(--t) - .48) / .04), 1); }
 
 @media (max-width: 40rem) {
-  .swap-one {
+  .swap-card {
     width: 84%;
     max-width: calc(var(--arn, .75) * 58svh * var(--size, 1));
   }

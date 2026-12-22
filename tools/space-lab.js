@@ -16,7 +16,7 @@
           css: "--hero-top" },
         { id: "heromin", type: "range", label: "גובה אזור השם", value: 0, min: 0, max: 100, step: 1, unit: "vh",
           css: "--hero-min" },
-        { id: "herogap", type: "range", label: "מתחת לשם, עד המסגרת", value: 24, min: -320, max: 220, step: 4, unit: "px",
+        { id: "herogap", type: "range", label: "מתחת לשם, עד המסגרת", value: 128, min: -320, max: 220, step: 4, unit: "px",
           css: "--hero-gap" },
         { id: "rise", type: "range", label: "כמה המסגרת עולה במסך", value: 0, min: 0, max: 40, step: 1, unit: "vh",
           css: "--stage-rise" }
