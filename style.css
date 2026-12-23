@@ -177,6 +177,17 @@
   animation-duration: var(--dur-lift);
 }
 
+/* The words travel over the picture, never under it. The groups are
+   laid out in the order the page names them, and the photograph is
+   named first — so a title on its way between the header and the card
+   went behind the photo and came out the other side, with the middle
+   of the trip missing. */
+::view-transition-group(lift-visual) { z-index: 1; }
+::view-transition-group(lift-title),
+::view-transition-group(lift-meta),
+::view-transition-group(lift-blurb),
+::view-transition-group(project-intro) { z-index: 2; }
+
 /* Everything that isn't travelling — the rest of both pages — changes
    over faster, so what you watch is the pieces moving. Declared after
    the rules above so it wins for the root snapshot. */
@@ -259,39 +270,49 @@ html[data-lift="pair"][data-page="home"]::view-transition-old(lift-blurb) {
   opacity: 0;
 }
 
-/* And the card's own line does not come in early to meet it. Handing
-   over inside a quarter second put the work's heading and the card's
-   line on screen together, at their own two sizes and a little apart
-   — a doubled line that appeared ahead of the photograph and then
-   went. It comes in over the whole trip instead, the way the year and
-   the category already did: faint where the two lines are still far
-   apart and whole where they are not, so there is never a moment with
-   two of them to read. */
+/* And the card's line is the one you watch make the trip. The work's
+   own heading goes with the press (above), so there is never a second
+   copy of the sentence on screen and nothing for this one to be
+   confused with: it is shown whole from the first frame, at the size
+   it is landing at, and all it does from there is travel down out of
+   the header and into its place under the photograph. It used to come
+   up out of nothing over the length of the trip, which at the halfway
+   point is a line of grey text too faint to read and at the end a line
+   that appears to have arrived from nowhere.
+
+   The same for the year and the category, which leave the heading's
+   side and cross to the far end of the card's row: they are the one
+   line of the three that lands somewhere else, so they are also the
+   one that shows what the move is. */
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-title),
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-blurb) {
-  animation: lift-text-in var(--dur-lift) var(--ease) both;
+  animation: none;
+  opacity: 1;
 }
 
-@keyframes lift-text-out { to { opacity: 0; } }
-@keyframes lift-text-in { from { opacity: 0; } }
-
-/* The year and the category are the one line of the three that lands
-   away from where it started — the work's page has it under the
-   heading, the card has it at the far end of its own row — so the
-   group carrying it across moved it along a flat line, and a label
-   sliding sideways across the page is all you saw. It comes up into
-   place instead: it starts below and short of where it lands and
-   rises diagonally into it, so the line reads as coming up out of the
-   photo rather than arriving from one side. Declared after the rule
-   above, which it replaces for this one name. */
+/* The year and the category are the one piece that does not land
+   where it set off from. The heading has them under the title, at the
+   left of the page; the card has them at the far end of its own row,
+   on the other side of the photograph. A straight line between those
+   two places — which is the only line a travelling pair knows how to
+   take — goes right through the middle of the picture, and grey type
+   crossing a photograph is type you cannot see. So they wait under
+   the heading while the title makes the trip, and come up into place
+   as the photograph settles: out of the bottom edge of the picture
+   rather than across the front of it. */
 @keyframes lift-meta-in {
-  from { opacity: 0; transform: translate(-1.1em, 2.4em); }
-  to { opacity: 1; transform: none; }
+  0%, 64% { opacity: 0; transform: translate(-.8em, 1.4em); }
+  100% { opacity: 1; transform: none; }
 }
 
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-meta) {
   animation: lift-meta-in var(--dur-lift) var(--ease) both;
 }
+
+/* Still used by the studies index, where a course's name does cross
+   over to a second copy of itself. */
+@keyframes lift-text-out { to { opacity: 0; } }
+@keyframes lift-text-in { from { opacity: 0; } }
 
 /* A course opening out of the studies index, and closing back into it.
    The row's name and the course page's heading are the same words at
@@ -1076,10 +1097,24 @@ html:has(.swap-stage) body { scrollbar-width: none; }
 /* Coming back from a work: the frame stands empty until the
    photograph travelling back from that work's page has landed in it,
    so there is one picture on screen rather than two. shared.js takes
-   this off the moment the transition finishes. */
+   this off the moment the transition finishes.
+
+   The line under the frame is not in this. It is travelling too — the
+   work's own heading, coming down to sit under its photograph — and a
+   travelling piece is carried by a snapshot the browser takes of it at
+   the start. Hiding the real element is hiding what that snapshot is
+   taken of: the title had nothing to show for the whole trip and then
+   simply appeared, which is the thing that was wrong with coming back.
+   The two lines are named for the trip, so they are lifted out of the
+   page's own picture and cannot be the second copy this rule is here
+   to prevent. */
 html[data-landing] .swap-plain,
-html[data-landing] .swap-tiles,
-html[data-landing] .swap-meta { opacity: 0; }
+html[data-landing] .swap-tiles { opacity: 0; }
+
+/* The line that is not travelling — the work arriving next, which has
+   no twin on the page being left — stays out of the way until the
+   frame is uncovered. */
+html[data-landing] .swap-line.is-over { opacity: 0; }
 
 /* The two titles, in the same place. One hands over to the other at
    the middle of the crossing, near enough instantly: a long crossfade
@@ -1197,7 +1232,7 @@ html[data-landing] .swap-meta { opacity: 0; }
    states: no fade, because a fade here is a delay, and the whole point
    is that they appear exactly as the photo stops. shared.js wears
    data-settling for the length of the trip. */
-.work-visual .work-cue svg {
+.work-cue svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -1206,7 +1241,7 @@ html[data-landing] .swap-meta { opacity: 0; }
 /* One clean line, no shadow under it. Which of the two it is comes from
    shared.js, which reads the corner of the photo it lands on; until it
    has, and on a card with no photo at all, it is the page's own ink. */
-.work-visual .work-cue path {
+.work-cue path {
   fill: none;
   stroke: var(--fg);
   stroke-width: 2;
@@ -1215,12 +1250,12 @@ html[data-landing] .swap-meta { opacity: 0; }
   vector-effect: non-scaling-stroke;
 }
 
-.work-visual .work-cue.on-dark path { stroke: #fff; }
-.work-visual .work-cue.on-light path { stroke: #14130f; }
+.work-cue.on-dark path { stroke: #fff; }
+.work-cue.on-light path { stroke: #14130f; }
 
 /* The photo is a link and the card has no chrome to say so, so an
    arrow reaches into its bottom corner. */
-.work-visual .work-cue {
+.work-cue {
   position: absolute;
   left: .9rem;
   bottom: .9rem;
@@ -1240,7 +1275,7 @@ html[data-landing] .swap-meta { opacity: 0; }
    is the touch screen's answer: there is no hover there to discover
    anything with. */
 @media (hover: hover) and (pointer: fine) {
-  .work-visual .work-cue {
+  .work-cue {
     opacity: 0;
     /* It travels the way it points: in from up and to the right, down
        into the corner it is reaching for — a long enough reach, over a
@@ -1251,7 +1286,9 @@ html[data-landing] .swap-meta { opacity: 0; }
   }
 
   .work-link:hover .work-cue,
-  .work-link:focus-visible .work-cue {
+  .work-link:focus-visible .work-cue,
+  .swap-card:hover .work-cue,
+  .swap-card:focus-visible .work-cue {
     opacity: 1;
     transform: translate(0, 0);
   }
@@ -1395,7 +1432,7 @@ html[data-landing] .swap-meta { opacity: 0; }
 
      Tuned in tools/cue-lab.html, which is the same beat with every
      number in it on a dial. */
-  .work-visual .work-cue {
+  .work-cue {
     animation: cue-beat 2.8s cubic-bezier(.65, 0, .35, 1) infinite;
   }
 }
@@ -1416,7 +1453,7 @@ html[data-landing] .swap-meta { opacity: 0; }
 /* A pulse on a loop is exactly the kind of movement this setting is
    asking to be spared, and the arrow still has to be visible. */
 @media (prefers-reduced-motion: reduce) {
-  .work-visual .work-cue {
+  .work-cue {
     animation: none;
     opacity: 1;
     transform: none;
@@ -1429,7 +1466,8 @@ html[data-landing] .swap-meta { opacity: 0; }
    every one it has to beat — a running animation outranks a plain
    declaration, so the pulse above has to be called off by name. */
 html[data-settling] .work-visual .sketch-svg,
-html[data-settling] .work-visual .work-cue {
+html[data-settling] .work-cue,
+html[data-landing] .work-cue {
   opacity: 0;
   transition: none;
   animation: none;

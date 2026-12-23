@@ -691,6 +691,18 @@
     var tiles = document.createElement("div");
     tiles.className = "swap-tiles";
     visual.appendChild(tiles);
+
+    /* The frame is a link and has nothing around it that says so, the
+       same as a card: the arrow reaches into the corner of whatever
+       work is standing in it. Which of its two colours it wears is
+       read off the corner of the photograph itself, and the frame
+       shows every work in the run through one <img>, so that reading
+       is taken again each time a work arrives. At full strength here,
+       unlike a card's photo, which rests dimmed. */
+    var cue = cueEl();
+    visual.appendChild(cue);
+    var readCue = tintCue(plain, cue, 1);
+
     card.appendChild(visual);
 
     var meta = document.createElement("div");
@@ -766,6 +778,7 @@
 
       plain.alt = cur ? cur.title : "";
       paintThenSharpen(plain, cur && cur.images, true);
+      readCue();
 
       var src = next ? srcOf(next) : "";
       var cells = tiles.children;
@@ -933,16 +946,41 @@
 
        Measured rather than worked out, because how tall the frame
        stands depends on the work's own proportion and size and on the
-       screen it is on. Only while the first work is the one standing,
-       which is the only time this distance is on screen. */
+       screen it is on.
+
+       Measured against the window the frame is standing in rather than
+       against the run of scroll behind it, so the answer is the same
+       wherever the reader happens to be: the two boxes move together,
+       and the distance between them is the one the layout gives. It
+       used to be read off the top of the stage, which is only on
+       screen while the first work is — so a visit that landed
+       somewhere else, which is every return from a work, never got to
+       take the measurement at all and the whole frame sat a couple of
+       hundred pixels low for the rest of the visit.
+
+       And it is the first work's distance: the frame is as tall as
+       whichever work is standing in it, so the card is lent that
+       work's proportion and size for the length of the measurement. */
     function setLead() {
-      // Only while the first work is the one standing, and only while
-      // the window has not yet taken hold of it: once it has, the
-      // distance being measured is not on the page any more.
-      if (index !== 0) return;
-      var top = stage.getBoundingClientRect().top;
-      if (top < 0) return;
-      var drop = card.getBoundingClientRect().top - top;
+      var ar = arOf(works[0]);
+      var m = metricsOf(works[0]);
+      var wasCard = card.getAttribute("style") || "";
+      var wasVisual = visual.getAttribute("style") || "";
+      // How wide the card is allowed to be, and how tall the frame
+      // inside it stands: the height is the one that matters here and
+      // it is the shape of the photograph that sets it.
+      card.style.setProperty("--arn", ar.toFixed(4));
+      card.style.setProperty("--size", m.size.toFixed(3));
+      card.style.setProperty("--dx", m.dx.toFixed(2));
+      card.style.setProperty("--dy", m.dy.toFixed(2));
+      visual.style.setProperty("--ar", ar.toFixed(4));
+      /* How far down its window the first work actually stands: the
+         box on screen, drift and all, measured against the window
+         rather than against the run of scroll behind it. */
+      var drop = card.getBoundingClientRect().top
+        - inner.getBoundingClientRect().top;
+      card.setAttribute("style", wasCard);
+      visual.setAttribute("style", wasVisual);
       if (drop <= 0) return;
       feed.style.setProperty("--lead", -Math.round(drop) + "px");
     }
@@ -1101,15 +1139,59 @@
         hold(mark);
         landingOn = mark;
       }
-      if (!liftCurrent(id)) return;
+      /* Whether this is the moment to decide how the work arrives. A
+         browser that raises pagereveal runs this twice — once as the
+         feed is built, and again with the transition in hand — and
+         only the second of those knows whether there is one. */
+      var deciding = !!e || !("onpagereveal" in window);
+
+      if (!liftCurrent(id)) {
+        if (deciding) flyBack(id);
+        return;
+      }
+      if (!(e && e.viewTransition)) {
+        /* Named, but with no transition around the names: nothing is
+           being carried, so the frame plays the trip itself. */
+        if (deciding) {
+          unnameTheFrame();
+          flyBack(id);
+        }
+        return;
+      }
       document.documentElement.dataset.lift = "pair";
       // The photograph rests at full strength here, unlike a card's,
       // so the lift has nothing to fade to on the way in.
       document.documentElement.style.setProperty("--lift-photo-end", "1");
-      // Only where a photograph really is travelling: with no
-      // transition to wait on there is nothing to hold the frame back
-      // for, and hiding its work would be a blink and nothing more.
-      if (e && e.viewTransition) clearOnArrival(e.viewTransition);
+      clearOnArrival(e.viewTransition);
+    }
+
+    function unnameTheFrame() {
+      plain.style.viewTransitionName = "";
+      lineA.title.style.viewTransitionName = "";
+      lineA.tags.style.viewTransitionName = "";
+    }
+
+    /* The same trip the browser would have made, made by hand: the
+       photograph, the heading and the line under it go back to where
+       the work's own page was holding them and come home from there.
+       Once the frame is standing on the work and the page has been
+       laid out, so what each piece is landing on is where it really
+       is. */
+    function flyBack(id) {
+      if (reduceMotion) return;
+      var from = takeLeaving(id);
+      if (!from) return;
+      window.requestAnimationFrame(function () {
+        var root = getComputedStyle(document.documentElement);
+        var dur = parseFloat(root.getPropertyValue("--dur-lift")) * 1000;
+        if (!(dur > 0)) dur = 1200;
+        flipFrom(plain, from.visual);
+        flipFrom(lineA.title, from.title);
+        // The year and the category come up at the end of the trip,
+        // the same as under a transition, and for the same reason:
+        // their place is on the other side of the photograph.
+        flipFrom(lineA.tags, from.meta, Math.round(dur * 0.64));
+      });
     }
 
     restoreFromWork();
@@ -1153,6 +1235,10 @@
       try { window.history.scrollRestoration = "manual"; } catch (err) {}
       place(mark);
       hold(mark);
+      // Handed back whole, with nothing captured at either end: this
+      // is the return that has to make the trip itself.
+      unnameTheFrame();
+      flyBack(id);
     });
   }
 
@@ -1269,14 +1355,7 @@
          under a mouse it comes in with the photo, and on a touch
          screen, where there is no hover to find anything with, it is
          simply always there. */
-      var cue = document.createElement("span");
-      cue.className = "work-cue";
-      cue.setAttribute("aria-hidden", "true");
-      // Drawn rather than set: a glyph is as long as the face makes it,
-      // and this one wants to be a long reach into the corner. Same
-      // stroke as the sketches above it.
-      cue.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<path d="M26 6 L6 26 M6 13 L6 26 L19 26"/></svg>';
+      var cue = cueEl();
       visual.appendChild(cue);
       if (previewImg) tintCue(previewImg, cue);
 
@@ -1546,6 +1625,112 @@
       was = -1;
     });
     eachScroll(update);
+  }
+
+  /* -------------------------------------------------------------------
+     The trip back, where the browser will not make it for us.
+
+     A work's page hands its heading, its year-and-category line and
+     its photograph down to the frame on the feed, and on the way back
+     the browser carries those pieces itself: it holds a picture of
+     each at both ends and moves one into the other. Not every way
+     back gets that. A phone freezes the feed as it stands and hands
+     the frozen page straight back, and nothing is captured at either
+     end — the work simply appears, which is the one return that never
+     looked like a return at all.
+
+     So the work's page writes down where its three pieces were
+     standing as it leaves, and the feed, when it finds it has arrived
+     with no transition around it, plays the same move itself: each
+     piece is put back where it came from and let go.
+     ----------------------------------------------------------------- */
+  var LEFT_GEOM = "feed-left-geom";
+
+  function boxOf(el) {
+    if (!el || el.hidden) return null;
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return { x: Math.round(r.left), y: Math.round(r.top),
+      w: Math.round(r.width), h: Math.round(r.height) };
+  }
+
+  function rememberLeaving(id, pieces) {
+    if (!id) return;
+    try {
+      window.sessionStorage.setItem(LEFT_GEOM, JSON.stringify({
+        id: id, at: Date.now(), pieces: pieces
+      }));
+    } catch (e) {}
+  }
+
+  /* Used once, and only by the work it was written for: a reader who
+     comes back to the feed from somewhere else should not be shown a
+     piece flying out of a page they were not on. */
+  function takeLeaving(id) {
+    var raw = null;
+    try { raw = window.sessionStorage.getItem(LEFT_GEOM); } catch (e) {}
+    if (!raw) return null;
+    try { window.sessionStorage.removeItem(LEFT_GEOM); } catch (e) {}
+    var saved;
+    try { saved = JSON.parse(raw); } catch (e) { return null; }
+    if (!saved || saved.id !== id) return null;
+    // Stale enough that the window may well be a different size now.
+    if (!(Date.now() - saved.at < 5 * 60 * 1000)) return null;
+    return saved.pieces || null;
+  }
+
+  /* Put a piece back where it came from and let it go. The scale is
+     one number rather than two: these are the same words at both
+     ends, so the box grows and shrinks evenly, and scaling the two
+     axes apart would stretch the letters on the way. */
+  function flipFrom(el, box, delay) {
+    if (!el || !box || !el.animate) return;
+    var to = el.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    // A piece that was not on screen when the page was left has
+    // nowhere to come from; it arrives where it stands instead.
+    var seen = box.y + box.h > 0 && box.y < vh;
+    var root = getComputedStyle(document.documentElement);
+    var ease = root.getPropertyValue("--ease").trim() || "ease";
+    var dur = parseFloat(root.getPropertyValue("--dur-lift")) * 1000;
+    if (!(dur > 0)) dur = 1200;
+    var scale = seen ? box.w / to.width : 1;
+    var dx = seen ? box.x - to.left : 0;
+    var dy = seen ? box.y - to.top : Math.round(vh * 0.04);
+    var was = el.style.transformOrigin;
+    el.style.transformOrigin = "0 0";
+    var run = el.animate([
+      { transform: "translate(" + dx + "px, " + dy + "px) scale(" + scale + ")",
+        opacity: seen ? 1 : 0 },
+      { transform: "none", opacity: 1 }
+    ], {
+      duration: Math.max(0, dur - (delay || 0)),
+      delay: delay || 0,
+      easing: ease,
+      fill: "backwards"
+    });
+    function done() { el.style.transformOrigin = was; }
+    if (run.finished && run.finished.then) run.finished.then(done, done);
+    else run.addEventListener("finish", done);
+  }
+
+  /* The arrow that rests in the bottom corner of a work's photograph.
+     A photograph with no chrome around it has nothing that says it is
+     a link, so this points the way in: diagonally down and into the
+     corner it is reaching for. Drawn rather than set from a glyph — a
+     glyph is as long as the face makes it, and this one wants a long
+     reach — on the same stroke as the sketches. Under a pointer it
+     travels in with the photo; on a touch screen, where there is no
+     hover to find anything with, it has a beat of its own. Both are
+     in the stylesheet. */
+  function cueEl() {
+    var cue = document.createElement("span");
+    cue.className = "work-cue";
+    cue.setAttribute("aria-hidden", "true");
+    cue.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
+      '<path d="M26 6 L6 26 M6 13 L6 26 L19 26"/></svg>';
+    return cue;
   }
 
   function textEl(tag, className, text) {
@@ -1874,6 +2059,16 @@
   function paintThenSharpen(img, images, defer) {
     if (!images) return;
     var light = images.preview || images.medium || images.full;
+    /* Which picture this call is about. One <img> can be asked to show
+       one work and then another before the first one's large file has
+       arrived — the frame on the home page is a single element that
+       every work in the run passes through — and the large file landing
+       late used to overwrite whatever was standing there by then: the
+       work you had just come back to, wearing the photograph of the
+       work before it. Every late hand-off below checks that the element
+       is still showing the picture this call put there. */
+    var mine = light || images.full;
+    function stillMine() { return img.getAttribute("src") === mine; }
     if (light) {
       /* Decoded before the frame it belongs to is shown, rather than
          whenever the browser gets round to it: a cached photo is a
@@ -1887,6 +2082,7 @@
     if (!images.full || images.full === light) return;
 
     function sharpen() {
+      if (!stillMine()) return;
       /* No second file at all where the first one already holds more
          pixels than the screen can show of it — a narrow window would
          otherwise spend the better part of a megabyte sharpening a
@@ -1900,7 +2096,11 @@
       // photograph in place, and this only makes it sharper.
       sharp.fetchPriority = defer ? "low" : "high";
       sharp.addEventListener("load", function () {
-        function wear() { img.src = images.full; }
+        function wear() {
+          if (!stillMine()) return;
+          img.src = images.full;
+          mine = images.full;
+        }
         // Decoded first: the swap is then a frame the browser already
         // holds, rather than one it has to stop and make.
         if (sharp.decode) sharp.decode().then(wear, wear);
@@ -1987,7 +2187,7 @@
      A photo the canvas will not hand back — none here, but a drawing
      this far from its source should not throw — leaves the arrow at the
      page's own ink, which is the sane default either way. */
-  function tintCue(img, cue) {
+  function tintCue(img, cue, strength) {
     var ink = null;
     var cover = null;
 
@@ -2030,7 +2230,8 @@
     function decide() {
       if (!sample()) return;
       var root = getComputedStyle(document.documentElement);
-      var dim = parseFloat(root.getPropertyValue("--preview-dim"));
+      var dim = strength === undefined
+        ? parseFloat(root.getPropertyValue("--preview-dim")) : strength;
       if (!(dim >= 0 && dim <= 1)) dim = 1;
       var behind = rgbLuminance(getComputedStyle(document.body).backgroundColor);
       if (behind === null) behind = 0;
@@ -2042,12 +2243,26 @@
       cue.classList.toggle("on-dark", shown <= 140);
     }
 
-    if (img.complete && img.naturalWidth) decide();
-    else img.addEventListener("load", decide);
+    function look() {
+      if (img.complete && img.naturalWidth) decide();
+      else img.addEventListener("load", decide, { once: true });
+    }
+
+    look();
 
     var dark = window.matchMedia("(prefers-color-scheme: dark)");
     if (dark.addEventListener) dark.addEventListener("change", decide);
     else if (dark.addListener) dark.addListener(decide);
+
+    /* The one-frame feed shows every work through a single <img>, so
+       the corner it reads has to be read again each time a new work
+       stands in it. A card's own photograph never changes and never
+       calls this. */
+    return function again() {
+      ink = null;
+      cover = null;
+      look();
+    };
   }
 
   function luminance(r, g, b) {
@@ -2486,6 +2701,22 @@
          sets a lift up at the other end. */
       if (isFeedUrl(to) && to.indexOf("#w-") !== -1) nameTheTravellers();
     });
+
+    /* Where the three pieces were standing as this page was left, for
+       the feed to fly them back from when it arrives with no
+       transition around it to do the carrying. Written on pagehide,
+       which is the one event every way out of a page raises — the
+       back gesture that freezes this document included, and that is
+       exactly the way out that has no transition at the other end. */
+    function noteWhereTheyStood() {
+      rememberLeaving(work.id, {
+        title: boxOf(document.getElementById("p-title")),
+        meta: boxOf(document.getElementById("p-meta")),
+        visual: boxOf(heroImg)
+      });
+    }
+
+    window.addEventListener("pagehide", noteWhereTheyStood);
 
     /* Back out of the browser's own back/forward cache, this document is
        restored exactly as it was frozen — and it was frozen on its way
