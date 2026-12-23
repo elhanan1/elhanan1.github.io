@@ -306,11 +306,41 @@ html[data-page="project"]::view-transition-new(project-intro) {
    just left standing in their old place, up at the top of the page,
    while the photograph was already on its way — text arriving ahead
    of the picture and then going. It leaves with the press. */
-html[data-lift="pair"][data-page="home"]::view-transition-old(lift-title),
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-meta),
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-blurb) {
   animation: none;
   opacity: 0;
+}
+
+/* The heading is the exception, and putting it in with those two was
+   the mistake. A snapshot is a picture, not type: shown at any size
+   but the one it was taken at, it is a picture being stretched. The
+   rule above left the work's own heading out of the trip back and
+   showed the card's line instead — eleven pixels of text blown up to
+   the height of a title and then shrunk back down over a second. It
+   came in heavy and soft, thinned as it went, and was ordinary type
+   again only once it arrived. Which is exactly what the eye reported:
+   the name turns bold, moves, and goes back to normal.
+
+   So the trip back carries the heading, the big sharp one, the same
+   way it carries the photograph beside it — that one was always the
+   project's own picture scaling down, and the heading is the piece
+   that was out of step with it. The card's own line waits underneath
+   and takes over in the last fifth, at the size it was drawn for,
+   where the handover is between two pictures of the same words a few
+   pixels tall. */
+html[data-lift="pair"][data-page="home"]::view-transition-old(lift-title) {
+  animation: hand-over-out var(--dur-lift) var(--ease-lift) both;
+}
+
+@keyframes hand-over-out {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes hand-over-in {
+  0%, 80% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 /* And the card's line is the one you watch make the trip. The work's
@@ -327,10 +357,13 @@ html[data-lift="pair"][data-page="home"]::view-transition-old(lift-blurb) {
    side and cross to the far end of the card's row: they are the one
    line of the three that lands somewhere else, so they are also the
    one that shows what the move is. */
-html[data-lift="pair"][data-page="home"]::view-transition-new(lift-title),
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-blurb) {
   animation: none;
   opacity: 1;
+}
+
+html[data-lift="pair"][data-page="home"]::view-transition-new(lift-title) {
+  animation: hand-over-in var(--dur-lift) var(--ease-lift) both;
 }
 
 /* The year and the category are the one piece that does not land
@@ -1098,9 +1131,12 @@ html:has(.swap-stage) body { scrollbar-width: none; }
   object-fit: contain;
 }
 
+/* Over the arriving photograph, not over the whole frame: the frame's
+   shape is somewhere between two works for most of a crossing, and the
+   picture inside it keeps its own. shared.js measures the band. */
 .swap-tiles {
   position: absolute;
-  inset: 0;
+  inset: var(--tile-y, 0%) var(--tile-x, 0%);
   display: grid;
   grid-template-columns: repeat(var(--cols), 1fr);
   grid-template-rows: repeat(var(--rows), 1fr);
@@ -1661,6 +1697,44 @@ html[data-landing] .work-cue {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* A work opened while it was still arriving finishes arriving here.
+   The grid is the feed's own, at the point the feed had reached, laid
+   over this photograph — which is why it wants the photograph's box
+   and not a box of its own: the wrapper is already exactly that, since
+   the picture inside it is the full width and its own height.
+
+   The photograph underneath is taken away while the grid is up. Left
+   showing, it would be behind every square that has yet to land, and
+   there would be nothing left to build. */
+.project-hero-visual { position: relative; }
+
+.project-hero-visual.is-building > img { visibility: hidden; }
+
+.hero-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+
+.hero-tiles > i {
+  position: relative;
+  overflow: hidden;
+  margin: -.5px;
+  opacity: clamp(0, calc((var(--t) - var(--d) * var(--spread)) / var(--soft)), 1);
+}
+
+.hero-tiles > i > img {
+  position: absolute;
+  width: calc(var(--cols) * 100%);
+  height: calc(var(--rows) * 100%);
+  max-width: none;
+  object-fit: contain;
+  inset-inline-start: calc(var(--col) * -100%);
+  top: calc(var(--row) * -100%);
 }
 
 /* On a phone it runs the full width of the screen. Declared after the

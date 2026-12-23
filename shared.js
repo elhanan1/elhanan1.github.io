@@ -581,6 +581,76 @@
      the home page and on a course's page alike. A reader who has asked
      for less movement gets the feed of cards instead, which is what
      this was and is still the whole of below. */
+  /* Settled on the bench at tools/preview-lab.html, which is where to
+     go to argue with any of them. Out here rather than inside the feed
+     because a work opened in the middle of a crossing carries its
+     half-built squares onto its own page and finishes them there, and
+     the two have to be building the same grid. */
+  var LOOK = {
+    cols: 2,        // squares across
+    span: 0.65,     // how much of a crossing the squares are spread over
+    soft: 0.004,    // a single square's own crossing
+    hold: 40,       // vh of scroll a work holds
+    vary: 0.425,    // how much of a work's size is its own
+    place: 8        // vw a work sits from the middle, its own each time
+  };
+
+  /* The grid a work arrives in. The feed builds one for the work coming
+     up the page; a work opened in the middle of a crossing builds the
+     same grid over its own photograph and finishes it there, so the two
+     have to lay out their squares identically. */
+  function squaresInto(box, cols, rows, src) {
+    box.textContent = "";
+    var frag = document.createDocumentFragment();
+    for (var row = 0; row < rows; row++) {
+      for (var col = 0; col < cols; col++) {
+        var cell = document.createElement("i");
+        cell.style.setProperty("--col", col);
+        cell.style.setProperty("--row", row);
+        cell.style.setProperty("--d", delayFor(col, row).toFixed(4));
+        var img = document.createElement("img");
+        img.alt = "";
+        img.decoding = "async";
+        if (src) img.src = src;
+        cell.appendChild(img);
+        frag.appendChild(cell);
+      }
+    }
+    box.appendChild(frag);
+  }
+
+  /* How far through its arrival a work was when it was opened, left
+     where the work's own page can pick it up. Alongside feed-left-geom
+     and feed-left-for, and read once, like those. */
+  var LEFT_PART = "feed-left-part";
+
+  function rememberPart(id, part) {
+    try {
+      if (!part) { window.sessionStorage.removeItem(LEFT_PART); return; }
+      window.sessionStorage.setItem(LEFT_PART, JSON.stringify({
+        id: id, at: Date.now(), part: part
+      }));
+    } catch (e) {}
+  }
+
+  function takePart(id) {
+    var saved = null;
+    try {
+      var raw = window.sessionStorage.getItem(LEFT_PART);
+      window.sessionStorage.removeItem(LEFT_PART);
+      saved = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+    if (!saved || saved.id !== id) return null;
+    if (!(Date.now() - saved.at < 5 * 60 * 1000)) return null;
+    return saved.part;
+  }
+
+  // Which square goes first: scattered, but the same scatter each time.
+  function delayFor(col, row) {
+    var x = Math.sin((col + 1) * 12.9898 + (row + 1) * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
   function buildFeed(feed, works) {
     if (reduceMotion || !works || works.length < 1) return buildScrollFeed(feed, works);
     var photos = works.filter(function (w) {
@@ -607,17 +677,6 @@
      places and the next work starts arriving.
      ----------------------------------------------------------------- */
   function buildSwapFeed(feed, works) {
-    /* Settled on the bench at tools/preview-lab.html, which is where to
-       go to argue with any of them. */
-    var LOOK = {
-      cols: 2,        // squares across
-      span: 0.65,     // how much of a crossing the squares are spread over
-      soft: 0.004,    // a single square's own crossing
-      hold: 40,       // vh of scroll a work holds
-      vary: 0.425,    // how much of a work's size is its own
-      place: 8        // vw a work sits from the middle, its own each time
-    };
-
     var steps = Math.max(0, works.length - 1);
 
     function arOf(work) {
@@ -649,12 +708,6 @@
         // Less room above and below than across, so the title stays put.
         dy: (hash01(work.id, "y") * 2 - 1) * LOOK.place * 0.6
       };
-    }
-
-    // Which square goes first: scattered, but the same scatter each time.
-    function delayFor(col, row) {
-      var x = Math.sin((col + 1) * 12.9898 + (row + 1) * 78.233) * 43758.5453;
-      return x - Math.floor(x);
     }
 
     var stage = document.createElement("div");
@@ -737,22 +790,7 @@
       if (count === rows) return;
       rows = count;
       visual.style.setProperty("--rows", count);
-      tiles.textContent = "";
-      var frag = document.createDocumentFragment();
-      for (var row = 0; row < count; row++) {
-        for (var col = 0; col < LOOK.cols; col++) {
-          var cell = document.createElement("i");
-          cell.style.setProperty("--col", col);
-          cell.style.setProperty("--row", row);
-          cell.style.setProperty("--d", delayFor(col, row).toFixed(4));
-          var img = document.createElement("img");
-          img.alt = "";
-          img.decoding = "async";
-          cell.appendChild(img);
-          frag.appendChild(cell);
-        }
-      }
-      tiles.appendChild(frag);
+      squaresInto(tiles, LOOK.cols, count, "");
     }
 
     /* A return from a work places itself, so the browser is told at
@@ -885,7 +923,8 @@
 
     card.addEventListener("click", function () { remember(showing); });
 
-    var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0, fx: -1, fy: -1 };
+    var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0,
+               fx: -1, fy: -1, gx: -1, gy: -1 };
 
     function frame() {
       var vh = window.innerHeight || document.documentElement.clientHeight;
@@ -949,6 +988,28 @@
         at.fx = fx; at.fy = fy;
         visual.style.setProperty("--pic-x", (fx * 100).toFixed(2) + "%");
         visual.style.setProperty("--pic-y", (fy * 100).toFixed(2) + "%");
+      }
+
+      /* And the same band for the work arriving, which has its own
+         proportion and so its own band, on the other two sides as
+         often as not. The squares sit inside it rather than across the
+         whole frame.
+
+         Two things follow from that, and both are why it is measured.
+         The squares become square: the grid is as many rows as keep
+         them so in the arriving work's shape, and now that is the
+         shape they are laid over, rather than the frame's, which is
+         somewhere between two works for most of a crossing. And the
+         grid's box becomes the picture's box, which is what lets a
+         work opened mid-crossing carry its half-built squares to its
+         own page: a box padded out around a picture cannot scale into
+         a box that is the picture. */
+      var gx = ar > a1 ? (1 - a1 / ar) / 2 : 0;
+      var gy = ar < a1 ? (1 - ar / a1) / 2 : 0;
+      if (Math.abs(gx - at.gx) > 0.0008 || Math.abs(gy - at.gy) > 0.0008) {
+        at.gx = gx; at.gy = gy;
+        visual.style.setProperty("--tile-x", (gx * 100).toFixed(2) + "%");
+        visual.style.setProperty("--tile-y", (gy * 100).toFixed(2) + "%");
       }
       if (Math.abs(size - at.size) > 0.002
           || Math.abs(dx - at.dx) > 0.02 || Math.abs(dy - at.dy) > 0.02) {
@@ -1055,6 +1116,8 @@
       var going = e.activation && e.activation.entry && e.activation.entry.url;
       var id = workIdFromUrl(going);
       if (!id) return;
+      if (liftPart(id)) return;
+      rememberPart(id, null);
       settleOut(id);
       liftCurrent(id);
     });
@@ -1294,8 +1357,40 @@
 
     function unnameTheFrame() {
       plain.style.viewTransitionName = "";
+      tiles.style.viewTransitionName = "";
       lineA.title.style.viewTransitionName = "";
       lineA.tags.style.viewTransitionName = "";
+      lineB.title.style.viewTransitionName = "";
+      lineB.tags.style.viewTransitionName = "";
+    }
+
+    /* A work opened while it is still arriving — some of its squares
+       down, the rest of it not there yet.
+
+       Until now the frame went and stood on that work first, so what
+       lifted was the whole photograph, and the half-built thing the
+       reader had actually pressed was thrown away a moment before it
+       was carried. What travels now is what was on screen: the squares
+       that had landed, and the arriving half's own line of text. The
+       work's page picks the grid up where this left it and lands the
+       rest there — the picture finishes building after it arrives,
+       which is the one place it can finish without the reader having
+       to watch it happen twice.
+
+       Only from inside a crossing. At either end there is nothing
+       half-built to carry and the whole photograph is the honest
+       thing to lift, which is what settleOut is for. */
+    function liftPart(id) {
+      if (reduceMotion) return false;
+      var next = works[index + 1];
+      if (!next || next.id !== id) return false;
+      if (!(at.t > 0.02 && at.t < 0.98)) return false;
+      if (!rows) return false;
+      rememberPart(id, { t: at.t, cols: LOOK.cols, rows: rows });
+      tiles.style.viewTransitionName = "lift-visual";
+      lineB.title.style.viewTransitionName = "lift-title";
+      lineB.tags.style.viewTransitionName = "lift-meta";
+      return true;
     }
 
     /* The same trip the browser would have made, made by hand: the
@@ -2791,6 +2886,77 @@
        the page being left behind on the way back. The intro gets a name
        purely so it can have an entrance of its own (it has no twin on
        the card; see the CSS). */
+    /* A work opened in the middle of its own arrival brings its
+       half-built squares with it and finishes them here.
+
+       The feed leaves behind how far through the crossing it was and
+       the shape of the grid it was using; this lays that same grid
+       over this page's photograph, at that same point, and hides the
+       whole photograph underneath it — otherwise the squares that have
+       not landed yet would have the finished picture showing through
+       them and there would be nothing to build. The grid is what makes
+       the trip, in the photograph's place, so what the reader watches
+       growing is the thing they pressed. The rest lands once the trip
+       is over: see landTheRest. */
+    var squares = null;
+    var carried = false;
+
+    /* The grid put away and the photograph underneath given back. */
+    function dropSquares() {
+      if (!squares) return;
+      heroVisual.classList.remove("is-building");
+      if (squares.grid.parentNode) {
+        squares.grid.parentNode.removeChild(squares.grid);
+      }
+      squares = null;
+    }
+
+    function pickUpSquares() {
+      if (!heroImg || !heroVisual) return null;
+      var part = takePart(work.id);
+      if (!part || !(part.cols > 0) || !(part.rows > 0)) return null;
+      if (!(part.t >= 0) || part.t >= 1) return null;
+      var grid = document.createElement("div");
+      grid.className = "hero-tiles";
+      grid.setAttribute("aria-hidden", "true");
+      grid.style.setProperty("--cols", part.cols);
+      grid.style.setProperty("--rows", part.rows);
+      grid.style.setProperty("--spread", Math.max(0, LOOK.span - LOOK.soft));
+      grid.style.setProperty("--soft", LOOK.soft);
+      grid.style.setProperty("--t", part.t);
+      squaresInto(grid, part.cols, part.rows,
+        heroImg.currentSrc || heroImg.getAttribute("src") || "");
+      heroVisual.appendChild(grid);
+      heroVisual.classList.add("is-building");
+      return { grid: grid, from: part.t };
+    }
+
+    /* The squares that were still to come. Driven by hand rather than
+       by a transition because --t is a plain custom property and a
+       plain custom property does not interpolate: the browser would
+       jump it from where the feed left it to one. */
+    function landTheRest() {
+      if (!squares) return;
+      var grid = squares.grid;
+      var from = squares.from;
+      var root = getComputedStyle(document.documentElement);
+      var dur = parseFloat(root.getPropertyValue("--dur-med")) * 1000;
+      if (!(dur > 0)) dur = 600;
+      var began = 0;
+      function step(now) {
+        if (!began) began = now;
+        var u = Math.min(1, (now - began) / dur);
+        grid.style.setProperty("--t", (from + (1 - from) * u).toFixed(4));
+        if (u < 1) { window.requestAnimationFrame(step); return; }
+        /* The photograph underneath comes back and the grid goes: from
+           here on this is an ordinary page with an ordinary picture on
+           it, and leaving it lifts that picture as usual. */
+        dropSquares();
+        heroImg.style.viewTransitionName = "lift-visual";
+      }
+      window.requestAnimationFrame(step);
+    }
+
     function nameTheTravellers() {
       nameForTransition("p-title", "lift-title");
       nameForTransition("p-meta", "lift-meta");
@@ -2798,6 +2964,24 @@
       if (!document.getElementById("p-intro").hidden) {
         nameForTransition("p-intro", "project-intro");
       }
+      /* The grid makes one trip, the one that brought it here. This
+         runs again when the page is left for the feed, and again if
+         the page comes back out of the browser's cache; by then the
+         picture has normally been whole for a while. If it has not —
+         the reader turned straight round, inside the second it takes
+         to land the rest — the rest lands at once rather than being
+         carried back out half-built. */
+      if (!carried) {
+        carried = true;
+        squares = pickUpSquares();
+        if (squares) {
+          squares.grid.style.viewTransitionName = "lift-visual";
+          if (heroImg) heroImg.style.viewTransitionName = "";
+          afterArrival(landTheRest);
+          return;
+        }
+      }
+      dropSquares();
       if (heroImg) heroImg.style.viewTransitionName = "lift-visual";
     }
 
