@@ -1135,18 +1135,37 @@
       return index === indexOf(id) && at.t < 0.02;
     }
 
-    /* On the way out, the same, but only from the near side: a work
-       is most often opened the moment its last square lands, which is
-       the far end of a crossing — the work is whole on screen, and
-       the half of the frame holding it is the arriving one. A few
-       pixels settles that, and nobody sees the page it happens on. A
-       frame caught in the middle of a crossing is left exactly where
-       the reader stopped it; there is no leap across one to be had
-       here, and a work opened from there simply leaves without a
-       lift, the same as every page that has nothing to carry. */
+    /* On the way out, the same, from wherever the crossing stands.
+
+       A work is most often opened the moment its last square lands,
+       and that was the only case this settled: a frame caught in the
+       middle of a crossing was left where the reader had stopped it,
+       and the work opened from there left without a lift at all. But
+       the middle of a crossing is a perfectly ordinary place to open
+       a work from — half the squares of the one arriving are down,
+       you can see what it is, and you press it. The three pieces that
+       travel are the standing half's, and mid-crossing the standing
+       half is the work you are leaving, not the one you asked for, so
+       nothing was named and nothing was carried.
+
+       So: whichever work the press asked for, the frame goes and
+       stands on it before its picture is taken. Nobody sees the page
+       this happens on. The move and the browser's picture of it both
+       fall inside the last instant before the page goes, so the first
+       thing the reader sees is the work whole, at its own place in
+       the frame, already on its way up to the top of its own page.
+
+       The photograph is told to decode there and then. Everywhere
+       else the frame's picture is unpacked at the browser's leisure,
+       which is right for scrolling and wrong here: this is the one
+       frame the whole trip is drawn from, and an undecoded photograph
+       at this instant is a lift that starts from an empty box. */
     function settleOut(id) {
-      if (index === indexOf(id)) return;
-      if (at.t > 0.9) place(id);
+      if (restsOn(id)) return;
+      var was = plain.decoding;
+      plain.decoding = "sync";
+      place(id);
+      plain.decoding = was;
     }
 
     /* Put the work in the frame, finished, and let the frame catch
