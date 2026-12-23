@@ -53,6 +53,10 @@
   --dur-lift: .95s;
   /* A work sliding aside for the next one. */
   --dur-swipe: .55s;
+  /* A work opened while it was still arriving finishes building on its
+     own page. This is what a build from nothing would take; one that
+     starts half done takes the share of it that is left. */
+  --dur-build: 3.2s;
 
   --page-pad: 7vw;
 

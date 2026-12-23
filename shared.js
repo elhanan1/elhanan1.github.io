@@ -2934,19 +2934,39 @@
     /* The squares that were still to come. Driven by hand rather than
        by a transition because --t is a plain custom property and a
        plain custom property does not interpolate: the browser would
-       jump it from where the feed left it to one. */
+       jump it from where the feed left it to one.
+
+       It runs to LOOK.span, not to one. A square lands when --t passes
+       its own place in the run, and the places are spread over span —
+       so the last of them is down well before --t reaches one, and
+       running the whole way there spent the better part of the time
+       on an interval where nothing was left to happen. Half a second
+       of building and then a third of a second of a finished picture
+       sitting still, which is why it went by too fast to watch: the
+       part you could see was only ever the first stretch of it.
+
+       And it takes as long as it has left to go. A work pressed with
+       two squares down has most of itself to build and is given the
+       time to; one pressed with the last square landing has nothing
+       to do and should not dawdle over it. Eased at both ends rather
+       than run at a flat rate, so it starts out of the arrival it
+       follows instead of beginning at full speed. */
     function landTheRest() {
       if (!squares) return;
       var grid = squares.grid;
       var from = squares.from;
+      var to = LOOK.span;
+      if (!(to > from)) { dropSquares(); heroImg.style.viewTransitionName = "lift-visual"; return; }
       var root = getComputedStyle(document.documentElement);
-      var dur = parseFloat(root.getPropertyValue("--dur-med")) * 1000;
-      if (!(dur > 0)) dur = 600;
+      var full = parseFloat(root.getPropertyValue("--dur-build")) * 1000;
+      if (!(full > 0)) full = 3200;
+      var dur = Math.max(500, full * ((to - from) / to));
       var began = 0;
       function step(now) {
         if (!began) began = now;
         var u = Math.min(1, (now - began) / dur);
-        grid.style.setProperty("--t", (from + (1 - from) * u).toFixed(4));
+        var e = u * u * (3 - 2 * u);
+        grid.style.setProperty("--t", (from + (to - from) * e).toFixed(4));
         if (u < 1) { window.requestAnimationFrame(step); return; }
         /* The photograph underneath comes back and the grid goes: from
            here on this is an ordinary page with an ordinary picture on
