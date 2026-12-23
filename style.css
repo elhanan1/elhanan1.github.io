@@ -31,11 +31,26 @@
   --font: 'Spline Sans Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
+  /* The curve above is a lunge: nine tenths of the distance inside the
+     first three tenths of the time, and a crawl for the rest. On a
+     short move — a menu, a link, a hover — the crawl is too small to
+     see and the lunge is what gives the site its quickness.
+
+     On the long one it is the whole of what you watch. The photograph
+     leaving a card for the top of a work's page crossed most of the
+     screen in a third of a second, then inched the last stretch for a
+     second more, and the line under it arrived after the picture had
+     to all appearances stopped: one move, read as two or three. So
+     the trip between a card and its work has a curve of its own,
+     which eases out of rest and into it and holds a steady pace in
+     between — the picture travels the whole time it is travelling. */
+  --ease-lift: cubic-bezier(.4, 0, .2, 1);
   --dur-fast: .25s;
   --dur-med: .6s;
   /* How long the card's photo and text take to travel to the project
-     page and back. */
-  --dur-lift: 1.5s;
+     page and back. Shorter than it was, because now the whole of it
+     is movement: the old length was mostly a tail nobody could see. */
+  --dur-lift: .95s;
   /* A work sliding aside for the next one. */
   --dur-swipe: .55s;
 
@@ -111,7 +126,7 @@
      that lands in the middle of one does nothing until it ends and then
      arrives all at once. The longer it runs, the more likely that is,
      and on a phone a scroll follows almost immediately. */
-  :root { --dur-lift: 1.15s; }
+  :root { --dur-lift: 1.05s; }
 }
 
 @view-transition {
@@ -175,6 +190,7 @@
 ::view-transition-old(lift-course),
 ::view-transition-new(lift-course) {
   animation-duration: var(--dur-lift);
+  animation-timing-function: var(--ease-lift);
 }
 
 /* The words travel over the picture, never under it. The groups are
@@ -301,12 +317,12 @@ html[data-lift="pair"][data-page="home"]::view-transition-new(lift-blurb) {
    as the photograph settles: out of the bottom edge of the picture
    rather than across the front of it. */
 @keyframes lift-meta-in {
-  0%, 64% { opacity: 0; transform: translate(-.8em, 1.4em); }
+  0%, 58% { opacity: 0; transform: translate(-.8em, 1.4em); }
   100% { opacity: 1; transform: none; }
 }
 
 html[data-lift="pair"][data-page="home"]::view-transition-new(lift-meta) {
-  animation: lift-meta-in var(--dur-lift) var(--ease) both;
+  animation: lift-meta-in var(--dur-lift) var(--ease-lift) both;
 }
 
 /* Still used by the studies index, where a course's name does cross
@@ -368,20 +384,20 @@ html[data-course-lift="index"]::view-transition-new(lift-course) {
 }
 
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-visual) {
-  animation: lift-photo-settle var(--dur-lift) var(--ease) both;
+  animation: lift-photo-settle var(--dur-lift) var(--ease-lift) both;
 }
 
 /* The same on the way in, where the card's photo is the dim one and the
    work's own page is where it comes up to full strength. */
 html[data-lift="pair"][data-page="project"]::view-transition-new(lift-visual) {
-  animation: lift-photo-rise var(--dur-lift) var(--ease) both;
+  animation: lift-photo-rise var(--dur-lift) var(--ease-lift) both;
 }
 
 /* The long intro has no counterpart on the card, so instead of fading
    in and out where it stands it slides: up from below the fold as the
    work opens, and straight back down off the bottom as you leave. */
 ::view-transition-new(project-intro) {
-  animation: intro-up var(--dur-lift) var(--ease) both;
+  animation: intro-up var(--dur-lift) var(--ease-lift) both;
 }
 
 /* Nothing on the way out. It used to slide down off the bottom, which

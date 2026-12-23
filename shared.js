@@ -1298,7 +1298,7 @@
         // The year and the category come up at the end of the trip,
         // the same as under a transition, and for the same reason:
         // their place is on the other side of the photograph.
-        flipFrom(lineA.tags, from.meta, Math.round(dur * 0.64));
+        flipFrom(lineA.tags, from.meta, Math.round(dur * 0.58));
       });
     }
 
@@ -1818,7 +1818,7 @@
     // nowhere to come from; it arrives where it stands instead.
     var seen = box.y + box.h > 0 && box.y < vh;
     var root = getComputedStyle(document.documentElement);
-    var ease = root.getPropertyValue("--ease").trim() || "ease";
+    var ease = root.getPropertyValue("--ease-lift").trim() || "ease";
     var dur = parseFloat(root.getPropertyValue("--dur-lift")) * 1000;
     if (!(dur > 0)) dur = 1200;
     var scale = seen ? box.w / to.width : 1;
