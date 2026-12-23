@@ -885,7 +885,7 @@
 
     card.addEventListener("click", function () { remember(showing); });
 
-    var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0 };
+    var at = { t: -1, size: 0, dx: 0, dy: 0, ar: 0, fx: -1, fy: -1 };
 
     function frame() {
       var vh = window.innerHeight || document.documentElement.clientHeight;
@@ -931,6 +931,24 @@
         at.ar = ar;
         visual.style.setProperty("--ar", ar.toFixed(4));
         card.style.setProperty("--arn", ar.toFixed(4));
+      }
+
+      /* Where the standing photograph really lands inside the frame.
+         The frame's shape travels across a crossing — it leaves one
+         work's proportion and arrives at the next — while the
+         photograph in it keeps its own and is shown whole, never
+         cropped. So for most of a crossing there is a band of bare
+         page down two sides of the picture, and the arrow, which
+         belongs to the picture, was resting out on that band beside
+         it rather than in the corner it is reaching into. The band is
+         measured as a share of the frame, which is all the arrow
+         needs to come in off it. */
+      var fx = ar > a0 ? (1 - a0 / ar) / 2 : 0;
+      var fy = ar < a0 ? (1 - ar / a0) / 2 : 0;
+      if (Math.abs(fx - at.fx) > 0.0008 || Math.abs(fy - at.fy) > 0.0008) {
+        at.fx = fx; at.fy = fy;
+        visual.style.setProperty("--pic-x", (fx * 100).toFixed(2) + "%");
+        visual.style.setProperty("--pic-y", (fy * 100).toFixed(2) + "%");
       }
       if (Math.abs(size - at.size) > 0.002
           || Math.abs(dx - at.dx) > 0.02 || Math.abs(dy - at.dy) > 0.02) {
@@ -1442,7 +1460,30 @@
          simply always there. */
       var cue = cueEl();
       visual.appendChild(cue);
-      if (previewImg) tintCue(previewImg, cue);
+      if (previewImg) {
+        tintCue(previewImg, cue);
+        /* The arrow rests in the corner of the photograph, and the box
+           it is drawn in is not the photograph's: the sketch shares it
+           and is the taller of the two, so the corner of the box can
+           be a long way under the bottom edge of the picture. The
+           difference is measured and handed to the arrow, which comes
+           in off it — the same thing the one-frame feed does with the
+           bare band down the sides of a travelling frame. */
+        (function (visual, img) {
+          function sitOnPicture() {
+            var box = visual.getBoundingClientRect();
+            var pic = img.getBoundingClientRect();
+            if (!box.height || !pic.height) return;
+            visual.style.setProperty("--pic-y",
+              Math.max(0, Math.round(box.bottom - pic.bottom)) + "px");
+            visual.style.setProperty("--pic-x",
+              Math.max(0, Math.round(pic.left - box.left)) + "px");
+          }
+          if (img.complete && img.naturalWidth) sitOnPicture();
+          img.addEventListener("load", sitOnPicture);
+          eachResize(sitOnPicture);
+        })(visual, previewImg);
+      }
 
       if (svg) visual.appendChild(svg);
 

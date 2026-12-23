@@ -1257,8 +1257,12 @@ html[data-landing] .swap-line.is-over { opacity: 0; }
    arrow reaches into its bottom corner. */
 .work-cue {
   position: absolute;
-  left: .9rem;
-  bottom: .9rem;
+  /* In off the corner of the picture, not of the box holding it.
+     Where a photograph is shown whole inside a box of another shape —
+     which is the frame of works for most of a crossing — the two are
+     not the same corner, and shared.js writes the difference here. */
+  left: calc(.9rem + var(--pic-x, 0%));
+  bottom: calc(.9rem + var(--pic-y, 0%));
   z-index: 2;
   display: flex;
   align-items: center;
