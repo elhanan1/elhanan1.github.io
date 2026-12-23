@@ -897,6 +897,16 @@
         var u = -r.top / travel;
         u = u < 0 ? 0 : u > 1 ? 1 : u;
         var x = u * steps;
+        /* A scroll that is a fraction of a pixel short of a work's
+           own place reads as the very last thousandth of the crossing
+           before it: the work is whole in the frame, but the half of
+           the frame holding it is the arriving one, and the standing
+           half — the photograph and the line that travel — is still
+           the work before. A page cannot always be scrolled to a
+           fraction of a pixel, so anything inside one pixel of a
+           work's place is that work's place. */
+        var near = Math.round(x);
+        if (Math.abs(x - near) * (travel / steps) < 1) x = near;
         i = Math.min(steps - 1, Math.floor(x));
         t = x - i;
         if (u >= 1) { i = steps; t = 0; }
@@ -1007,7 +1017,16 @@
        being opened, and nameless the rest of the time.
        --------------------------------------------------------------- */
     function liftCurrent(id) {
-      var on = showing && showing.id === id;
+      /* The frame holds two works at once: a standing half, which is
+         the whole photograph and the first of the two lines, and an
+         arriving half, which is the squares and the second line. The
+         three pieces named here are the standing half's — so they are
+         this work's only while this work is the one standing. Named
+         off the other half, the trip is built out of the work before:
+         its heading travelled down to the feed and the right one
+         appeared in its place at the end, with the photograph
+         blinking as the frame was uncovered. */
+      var on = showing && showing.id === id && index === indexOf(id);
       plain.style.viewTransitionName = on ? "lift-visual" : "";
       lineA.title.style.viewTransitionName = on ? "lift-title" : "";
       lineA.tags.style.viewTransitionName = on ? "lift-meta" : "";
@@ -1017,7 +1036,9 @@
     window.addEventListener("pageswap", function (e) {
       var going = e.activation && e.activation.entry && e.activation.entry.url;
       var id = workIdFromUrl(going);
-      if (id) liftCurrent(id);
+      if (!id) return;
+      settleOut(id);
+      liftCurrent(id);
     });
 
     var askedFor = window.location.hash;
@@ -1043,23 +1064,82 @@
       else window.setTimeout(done, 1000);
     }
 
-    /* Put the work's own marker at the top of the window, which is
-       where that work stands finished, and let the frame catch up. */
-    /* The feed is already showing this work, whole and at rest: there
-       is nothing to put right, and moving the page would only take
-       what is above the frame — a course's own title, on a course
-       page — off the screen. */
-    function restsOn(id) {
-      if (!showing || showing.id !== id) return false;
-      return at.t < 0.02 || at.t > 0.98;
+    function indexOf(id) {
+      for (var i = 0; i < works.length; i++) {
+        if (works[i].id === id) return i;
+      }
+      return -1;
     }
 
-    function place(mark) {
-      if (!mark) return;
-      if (restsOn(mark.id.replace(/^w-/, ""))) return;
-      var off = mark.getBoundingClientRect().top;
-      if (Math.abs(off) < 1) return;
-      window.scrollTo(0, window.scrollY + off);
+    /* Where the scroll has to stand for a work to be the one in the
+       frame, finished and at the start of its own hold.
+
+       Worked out from the very numbers the frame reads, rather than
+       from the work's marker in the page. The two are the same thing
+       on paper: the run of scroll is one window plus a stretch for
+       each work after the first, and a work's marker stands at its
+       own stretch. On a phone they are not. The stretch is written in
+       svh — the window as it is with the address bar showing — and
+       the frame divides by the window as it actually is, which is
+       taller the moment the bar has gone. A marker put at the top of
+       the window then leaves the frame reading a position that is not
+       quite the work's, and the one it is nearest can be the crossing
+       before it — the work whole in the frame, and the line and the
+       photograph underneath still belonging to the work before.
+
+       That is what the trip back was being built out of: the pieces
+       named for it were the previous work's, so the previous work's
+       heading made the journey down and the right one appeared in its
+       place at the end, with the photograph blinking as the frame was
+       uncovered. */
+    function restingScroll(i) {
+      var scrolled = window.scrollY || window.pageYOffset || 0;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var r = stage.getBoundingClientRect();
+      var top = r.top + scrolled;
+      var travel = r.height - vh;
+      if (!(travel > 0) || !steps) return top;
+      return top + travel * (i / steps);
+    }
+
+    /* The feed is already showing this work, whole and at the start of
+       its own hold: there is nothing to put right, and moving the page
+       would only take what is above the frame — a course's own title,
+       on a course page — off the screen.
+
+       Only there. A frame resting at the other end of a crossing is
+       showing the same work just as finished, but it is the arriving
+       half that is showing it: the photograph is the one built out of
+       squares and the line is the second of the two. Those are not the
+       pieces that travel, so the handful of pixels to the near side of
+       the crossing is worth taking. */
+    function restsOn(id) {
+      return index === indexOf(id) && at.t < 0.02;
+    }
+
+    /* On the way out, the same, but only from the near side: a work
+       is most often opened the moment its last square lands, which is
+       the far end of a crossing — the work is whole on screen, and
+       the half of the frame holding it is the arriving one. A few
+       pixels settles that, and nobody sees the page it happens on. A
+       frame caught in the middle of a crossing is left exactly where
+       the reader stopped it; there is no leap across one to be had
+       here, and a work opened from there simply leaves without a
+       lift, the same as every page that has nothing to carry. */
+    function settleOut(id) {
+      if (index === indexOf(id)) return;
+      if (at.t > 0.9) place(id);
+    }
+
+    /* Put the work in the frame, finished, and let the frame catch
+       up. */
+    function place(id) {
+      if (!id) return;
+      var i = indexOf(id);
+      if (i < 0 || restsOn(id)) return;
+      var want = Math.round(restingScroll(i));
+      if (Math.abs((window.scrollY || window.pageYOffset || 0) - want) < 1) return;
+      window.scrollTo(0, want);
       frame();
     }
 
@@ -1070,8 +1150,18 @@
        work is put back under the frame on every frame for a short
        while — and let go of the moment the reader touches the page,
        which is their scroll, not the browser's. */
-    function hold(mark) {
-      var until = (window.performance && performance.now ? performance.now() : Date.now()) + 600;
+    function hold(id) {
+      /* For as long as the trip itself lasts, and a moment past it.
+         It used to let go after six tenths of a second, which is half
+         of a trip on a phone: a browser that put its own remembered
+         scroll back after that had the rest of the trip to itself,
+         and the frame was uncovered somewhere other than where the
+         photograph had just landed. */
+      var root = getComputedStyle(document.documentElement);
+      var trip = parseFloat(root.getPropertyValue("--dur-lift")) * 1000;
+      if (!(trip > 0)) trip = 1200;
+      var until = (window.performance && performance.now ? performance.now() : Date.now())
+        + trip + 250;
       var done = false;
       function stop() { done = true; }
       var events = ["wheel", "touchstart", "keydown", "pointerdown"];
@@ -1080,7 +1170,7 @@
       });
       (function again() {
         if (done) return;
-        place(mark);
+        place(id);
         var now = window.performance && performance.now ? performance.now() : Date.now();
         if (now < until) { window.requestAnimationFrame(again); return; }
         try { window.history.scrollRestoration = "auto"; } catch (e) {}
@@ -1116,8 +1206,8 @@
          position where it stands finished, which is where its marker
          is. Done before the lift is named, so the frame is holding
          that work by the time the browser takes its snapshot. */
-      var mark = document.getElementById("w-" + id);
-      if (mark) {
+      var standing = indexOf(id) !== -1;
+      if (standing) {
         if (asked) {
           try {
             window.history.replaceState(window.history.state, "",
@@ -1135,9 +1225,9 @@
            again on the next turn, so an ordinary visit keeps the
            scroll the browser remembers for it. */
         try { window.history.scrollRestoration = "manual"; } catch (e) {}
-        place(mark);
-        hold(mark);
-        landingOn = mark;
+        place(id);
+        hold(id);
+        landingOn = id;
       }
       /* Whether this is the moment to decide how the work arrives. A
          browser that raises pagereveal runs this twice — once as the
@@ -1208,11 +1298,7 @@
        Only where there is no cross-document transition to disturb,
        which is the same place the freezing happens. */
     function snapToOpened() {
-      var mark = leftFor && document.getElementById("w-" + leftFor);
-      if (!mark) return;
-      var off = mark.getBoundingClientRect().top;
-      if (Math.abs(off) >= 1) window.scrollTo(0, window.scrollY + off);
-      frame();
+      if (leftFor) place(leftFor);
     }
 
     window.addEventListener("pagehide", function (e) {
@@ -1228,13 +1314,12 @@
     window.addEventListener("pageshow", function (e) {
       if (!e || !e.persisted) return;
       var id = leftFor;
-      var mark = id && document.getElementById("w-" + id);
-      if (!mark) return;
+      if (!id || indexOf(id) === -1) return;
       forgetLeftFor();
       delete document.documentElement.dataset.landing;
       try { window.history.scrollRestoration = "manual"; } catch (err) {}
-      place(mark);
-      hold(mark);
+      place(id);
+      hold(id);
       // Handed back whole, with nothing captured at either end: this
       // is the return that has to make the trip itself.
       unnameTheFrame();
