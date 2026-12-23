@@ -254,11 +254,38 @@ html[data-lift="pair"][data-page="home"]::view-transition-new(lift-visual) {
 
 html[data-lift="pair"][data-page="project"]::view-transition-new(lift-title),
 html[data-lift="pair"][data-page="project"]::view-transition-new(lift-meta),
-html[data-lift="pair"][data-page="project"]::view-transition-new(lift-blurb),
 html[data-lift="pair"][data-page="project"]::view-transition-new(lift-visual),
 html[data-lift="pair"][data-page="home"]::view-transition-old(lift-visual) {
   animation: none;
   opacity: 1;
+}
+
+/* The sentence under the heading is the one piece of the header with
+   nowhere to come from. A card in the feed carries a work's name and
+   its year, and no sentence — so where the heading and the year each
+   have a box on the card to travel out of, this has none, and the
+   browser had nothing to move it from. Held whole, like the two that
+   travel, it simply stood there finished at the top of the page from
+   the first frame, before the heading it belongs to had arrived.
+
+   Below it sits the longer opening paragraph, which only some works
+   carry. That one did have an arrival — it climbed the height of the
+   screen — so the same slot under the same heading behaved in two
+   different ways depending on which work you opened. That is the
+   "sometimes it works and sometimes it doesn't".
+
+   Now both do the one thing: they wait while the heading crosses the
+   page, then rise the last short distance into their place and land
+   with it. Not gated on data-lift — a work opened from anywhere gets
+   the same arrival, which is the whole point. */
+html[data-page="project"]::view-transition-new(lift-blurb),
+html[data-page="project"]::view-transition-new(project-intro) {
+  animation: lead-in var(--dur-lift) var(--ease-lift) both;
+}
+
+@keyframes lead-in {
+  0%, 46% { opacity: 0; transform: translateY(1.1em); }
+  100% { opacity: 1; transform: none; }
 }
 
 /* The three lines of text, on the way back out to the feed. Holding the
@@ -393,14 +420,10 @@ html[data-lift="pair"][data-page="project"]::view-transition-new(lift-visual) {
   animation: lift-photo-rise var(--dur-lift) var(--ease-lift) both;
 }
 
-/* The long intro has no counterpart on the card, so instead of fading
-   in and out where it stands it slides: up from below the fold as the
-   work opens, and straight back down off the bottom as you leave. */
-::view-transition-new(project-intro) {
-  animation: intro-up var(--dur-lift) var(--ease-lift) both;
-}
+/* The long intro arrives with lead-in, declared up with the blurb's, so
+   that the two paragraphs that share this slot share one behaviour.
 
-/* Nothing on the way out. It used to slide down off the bottom, which
+   Nothing on the way out. It used to slide down off the bottom, which
    meant the long paragraph was still on screen, travelling, after the
    feed had been asked for — it read as the text turning up on the feed
    and then being taken away. It climbs in when a work opens and it is
@@ -408,10 +431,6 @@ html[data-lift="pair"][data-page="project"]::view-transition-new(lift-visual) {
 ::view-transition-old(project-intro) {
   animation: none;
   opacity: 0;
-}
-
-@keyframes intro-up {
-  from { transform: translateY(70vh); }
 }
 
 /* A sideways flick on a project moves between works, so the page claims
